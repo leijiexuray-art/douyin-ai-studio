@@ -9,3 +9,9 @@ flow_drama/output/episode01_final.mp4
 gemini_outputs/*.mp4
 hot_topic_pipeline/output/*.mp4
 *.crdownload
+.env
+.env.*
+review_studio/.env*
+review_studio/voice_profile/google_voice_clone.json
+review_studio/voice_profile/consent_raw.*
+review_studio/voice_profile/clone_sample_test.wav

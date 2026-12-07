@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 import mimetypes
+import os
 import re
 import shutil
 import subprocess
+import urllib.error
+import urllib.request
+import wave
 from datetime import datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25,6 +30,10 @@ SCHEMES_PATH = BASE_DIR / "schemes_data.json"
 FEEDBACK_PATH = BASE_DIR / "feedback.json"
 JOBS_PATH = BASE_DIR / "revision_jobs.json"
 RULES_PATH = REPO_ROOT / "VIDEO_PRODUCTION_RULES.md"
+ENV_LOCAL_PATH = BASE_DIR / ".env.local"
+CLONE_META_PATH = VOICE_DIR / "google_voice_clone.json"
+MANDARIN_CONSENT_PHRASE = "我是此声音的拥有者并授权谷歌使用此声音创建语音合成模型"
+DEFAULT_TTS_TEST_TEXT = "大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并润色后的我本人的真实声音。"
 
 
 def read_json(path: Path, default):
@@ -92,21 +101,175 @@ def get_git_status() -> dict:
     }
 
 
+def get_gemini_api_key() -> str:
+    env_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if env_key:
+        return env_key
+    if ENV_LOCAL_PATH.exists():
+        for line in ENV_LOCAL_PATH.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("GEMINI_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+
+def _post_google_json(url: str, payload: dict) -> dict:
+    raw = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=raw,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        try:
+            err_msg = json.loads(detail).get("error", {}).get("message", detail)
+        except Exception:
+            err_msg = detail
+        raise RuntimeError(f"HTTP {exc.code}: {err_msg}") from exc
+
+
+def pcm_or_wav_to_wav_bytes(raw_bytes: bytes, mime_type: str) -> bytes:
+    if raw_bytes[:4] == b"RIFF":
+        return raw_bytes
+    m = re.search(r"rate=(\d+)", mime_type or "")
+    rate = int(m.group(1)) if m else 24000
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes(raw_bytes)
+    return buf.getvalue()
+
+
+def _extract_voice_token(resp: dict) -> str:
+    voice_obj = resp.get("voice") if isinstance(resp.get("voice"), dict) else resp
+    for container in (resp, voice_obj):
+        for k in ("voiceKey", "voice_key", "id", "name"):
+            val = (container.get(k) or "").strip()
+            if val:
+                if k == "name" and val.startswith("voices/"):
+                    return val.split("/", 1)[1]
+                return val
+    return ""
+
+
+def create_google_replicated_voice(source_wav: Path, consent_wav: Path) -> dict:
+    key = get_gemini_api_key()
+    if not key:
+        raise RuntimeError("未找到 GEMINI_API_KEY，请检查 review_studio/.env.local")
+    src_b64 = base64.b64encode(source_wav.read_bytes()).decode("ascii")
+    con_b64 = base64.b64encode(consent_wav.read_bytes()).decode("ascii")
+    url = f"https://generativelanguage.googleapis.com/v1beta/voices?key={key}"
+
+    last_err = ""
+    for store_flag in (True, False):
+        payload = {
+            "store": store_flag,
+            "voice": {
+                "type": "replicated",
+                "display_name": "LaoLei Mandarin Voice",
+                "replicated": {
+                    "source_audio": {"mime_type": "audio/wav", "data": src_b64},
+                    "consent_audio": {"mime_type": "audio/wav", "data": con_b64},
+                },
+            },
+        }
+        try:
+            resp = _post_google_json(url, payload)
+            token = _extract_voice_token(resp)
+            if not token:
+                raise RuntimeError(f"谷歌接口未返回 voice_token: {json.dumps(resp, ensure_ascii=False)[:300]}")
+            meta = {
+                "voice_token": token,
+                "mode": "stateful" if store_flag else "stateless",
+                "display_name": "LaoLei Mandarin Voice",
+                "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "last_error": "",
+            }
+            VOICE_DIR.mkdir(parents=True, exist_ok=True)
+            write_json(CLONE_META_PATH, meta)
+            return meta
+        except Exception as exc:
+            last_err = str(exc)
+            if store_flag and any(w in last_err.lower() for w in ("store", "billing", "permission", "403", "400")):
+                continue
+            break
+
+    meta = read_json(CLONE_META_PATH, {})
+    meta["last_error"] = last_err
+    meta["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    VOICE_DIR.mkdir(parents=True, exist_ok=True)
+    write_json(CLONE_META_PATH, meta)
+    raise RuntimeError(last_err)
+
+
+def synthesize_google_tts(text: str, voice_token: str, out_wav: Path) -> None:
+    key = get_gemini_api_key()
+    if not key:
+        raise RuntimeError("未找到 GEMINI_API_KEY")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key={key}"
+    payload = {
+        "contents": [{"parts": [{"text": text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "voice": voice_token,
+                }
+            },
+        },
+    }
+    resp = _post_google_json(url, payload)
+    parts = (
+        resp.get("candidates", [{}])[0]
+        .get("content", {})
+        .get("parts", [])
+    )
+    inline = None
+    for part in parts:
+        if "inlineData" in part:
+            inline = part["inlineData"]
+            break
+    if not inline or not inline.get("data"):
+        raise RuntimeError(f"TTS 响应缺少音频数据: {json.dumps(resp, ensure_ascii=False)[:300]}")
+    raw_audio = base64.b64decode(inline["data"])
+    wav_bytes = pcm_or_wav_to_wav_bytes(raw_audio, inline.get("mimeType", ""))
+    out_wav.write_bytes(wav_bytes)
+
+
 def get_voice_profile() -> dict:
     clean_wav = VOICE_DIR / "my_voice_clean.wav"
-    if not clean_wav.exists():
-        return {"recorded": False, "duration_sec": 0.0, "url": None}
-    try:
-        dur = float(subprocess.check_output([
-            "ffprobe", "-v", "error", "-show_entries", "format=duration",
-            "-of", "csv=p=0", str(clean_wav),
-        ], text=True).strip())
-    except Exception:
-        dur = 0.0
+    consent_wav = VOICE_DIR / "consent_clean.wav"
+    sample_wav = VOICE_DIR / "clone_sample_test.wav"
+    clone_meta = read_json(CLONE_META_PATH, {})
+    recorded = clean_wav.is_file()
+    dur = 0.0
+    if recorded:
+        try:
+            dur = float(subprocess.check_output([
+                "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                "-of", "csv=p=0", str(clean_wav),
+            ], text=True).strip())
+        except Exception:
+            dur = 0.0
     return {
-        "recorded": True,
+        "recorded": recorded,
         "duration_sec": round(dur, 2),
-        "url": f"/voice/my_voice_clean.wav?v={int(clean_wav.stat().st_mtime)}",
+        "url": f"/voice/my_voice_clean.wav?v={int(clean_wav.stat().st_mtime)}" if recorded else None,
+        "api_key_configured": bool(get_gemini_api_key()),
+        "consent_phrase": MANDARIN_CONSENT_PHRASE,
+        "consent_recorded": consent_wav.is_file(),
+        "consent_url": f"/voice/consent_clean.wav?v={int(consent_wav.stat().st_mtime)}" if consent_wav.is_file() else None,
+        "clone_ready": bool(clone_meta.get("voice_token")),
+        "clone_mode": clone_meta.get("mode", ""),
+        "clone_error": clone_meta.get("last_error", ""),
+        "sample_tts_url": f"/voice/clone_sample_test.wav?v={int(sample_wav.stat().st_mtime)}" if sample_wav.is_file() else None,
     }
 
 
@@ -540,9 +703,52 @@ class ReviewHandler(BaseHTTPRequestHandler):
             subprocess.run([
                 "ffmpeg", "-y", "-v", "error", "-i", str(raw_path),
                 "-af", "highpass=f=80,loudnorm,aresample=24000",
-                "-ac", "1", str(clean_wav),
+                "-ac", "1", "-c:a", "pcm_s16le", str(clean_wav),
             ], check=True)
             self._send_json(HTTPStatus.OK, {"ok": True, "voice_profile": get_voice_profile()})
+            return
+
+        if parsed.path == "/api/voice/consent":
+            b64 = body.get("audio_base64") or ""
+            ext = re.sub(r"[^a-zA-Z0-9]", "", body.get("ext") or "webm") or "webm"
+            if "," in b64:
+                b64 = b64.split(",", 1)[1]
+            if not b64:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "audio_base64 required", "voice_profile": get_voice_profile()})
+                return
+            clean_wav = VOICE_DIR / "my_voice_clean.wav"
+            if not clean_wav.is_file():
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "请先完成第 1 步：录制或上传参考干声", "voice_profile": get_voice_profile()})
+                return
+            VOICE_DIR.mkdir(parents=True, exist_ok=True)
+            raw_path = VOICE_DIR / f"consent_raw.{ext}"
+            raw_path.write_bytes(base64.b64decode(b64))
+            consent_wav = VOICE_DIR / "consent_clean.wav"
+            subprocess.run([
+                "ffmpeg", "-y", "-v", "error", "-i", str(raw_path),
+                "-af", "highpass=f=80,loudnorm,aresample=24000",
+                "-ac", "1", "-c:a", "pcm_s16le", str(consent_wav),
+            ], check=True)
+            try:
+                meta = create_google_replicated_voice(clean_wav, consent_wav)
+                synthesize_google_tts(DEFAULT_TTS_TEST_TEXT, meta["voice_token"], VOICE_DIR / "clone_sample_test.wav")
+                self._send_json(HTTPStatus.OK, {"ok": True, "voice_profile": get_voice_profile()})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "voice_profile": get_voice_profile()})
+            return
+
+        if parsed.path == "/api/voice/test_tts":
+            clone_meta = read_json(CLONE_META_PATH, {})
+            token = (clone_meta.get("voice_token") or "").strip()
+            if not token:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "尚未生成 Google 克隆音色，请先录制 5 秒授权声明", "voice_profile": get_voice_profile()})
+                return
+            text = (body.get("text") or "").strip() or DEFAULT_TTS_TEST_TEXT
+            try:
+                synthesize_google_tts(text, token, VOICE_DIR / "clone_sample_test.wav")
+                self._send_json(HTTPStatus.OK, {"ok": True, "voice_profile": get_voice_profile()})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "voice_profile": get_voice_profile()})
             return
 
         self.send_error(HTTPStatus.NOT_FOUND, "Unknown endpoint")

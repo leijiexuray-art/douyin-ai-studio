@@ -3,6 +3,8 @@ let state = { schemes: [], feedback: {}, jobs: { batch_status: "idle", schemes: 
 let currentId = "A";
 let mediaRecorder = null;
 let recordedChunks = [];
+let consentRecorder = null;
+let consentChunks = [];
 let knownJobStatuses = {};
 let pollInitialized = false;
 
@@ -299,6 +301,41 @@ function renderInspector() {
     vBadge.textContent = "未录制";
     vWrap.classList.add("hidden");
   }
+
+  const gBadge = document.getElementById("googleCloneBadge");
+  const cMsg = document.getElementById("cloneStatusMsg");
+  const cWrap = document.getElementById("cloneSampleWrap");
+  if (vp.consent_phrase) {
+    document.getElementById("consentPhraseText").textContent = vp.consent_phrase;
+  }
+  if (vp.clone_ready) {
+    gBadge.className = "status-badge approved";
+    gBadge.textContent = `✓ 已激活 (${vp.clone_mode || "gemini-3.8-flash-tts"})`;
+    if (cMsg && !cMsg.dataset.busy) {
+      cMsg.style.color = "#34d399";
+      cMsg.textContent = "Google 专属声音复刻已就绪，可试听下方合成样片或随时换词测试。";
+    }
+  } else if (vp.api_key_configured) {
+    gBadge.className = "status-badge pending_review";
+    gBadge.textContent = "API Key 已绑定 · 待录 5 秒授权";
+    if (cMsg && !cMsg.dataset.busy && vp.clone_error) {
+      cMsg.style.color = "#fbbf24";
+      cMsg.textContent = `上次调用提示：${vp.clone_error}`;
+    }
+  } else {
+    gBadge.className = "status-badge";
+    gBadge.textContent = "未配置 Key";
+  }
+  if (vp.sample_tts_url && cWrap) {
+    cWrap.classList.remove("hidden");
+    const cAudio = document.getElementById("cloneSampleAudio");
+    if (cAudio && cAudio.getAttribute("data-src") !== vp.sample_tts_url) {
+      cAudio.setAttribute("data-src", vp.sample_tts_url);
+      cAudio.src = vp.sample_tts_url;
+    }
+  } else if (cWrap) {
+    cWrap.classList.add("hidden");
+  }
 }
 
 function selectScheme(id) {
@@ -529,6 +566,104 @@ document.getElementById("voiceFileInput").onchange = async (e) => {
   if (!file) return;
   const ext = (file.name.split(".").pop() || "mp3").toLowerCase();
   await uploadAudioBlob(file, ext);
+};
+
+async function uploadConsentBlob(blob, ext) {
+  const cMsg = document.getElementById("cloneStatusMsg");
+  cMsg.dataset.busy = "1";
+  cMsg.style.color = "#38bdf8";
+  cMsg.textContent = "⏳ 正在上传授权声明并调用 Google Gemini 生成你的克隆音色 + 合成试听样片...";
+  const reader = new FileReader();
+  reader.onloadend = async () => {
+    try {
+      const res = await fetch("/api/voice/consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audio_base64: reader.result, ext }),
+      });
+      const data = await res.json();
+      delete cMsg.dataset.busy;
+      if (data.ok) {
+        cMsg.style.color = "#34d399";
+        cMsg.textContent = "✓ 克隆音色生成成功！点击下方播放试听效果。";
+      } else {
+        cMsg.style.color = "#f43f5e";
+        cMsg.textContent = `✗ ${data.error || "生成失败"}`;
+      }
+    } catch (err) {
+      delete cMsg.dataset.busy;
+      cMsg.style.color = "#f43f5e";
+      cMsg.textContent = `✗ 请求失败：${err.message}`;
+    }
+    await fetchState();
+  };
+  reader.readAsDataURL(blob);
+}
+
+const recordConsentBtn = document.getElementById("recordConsentBtn");
+recordConsentBtn.onclick = async () => {
+  if (consentRecorder && consentRecorder.state === "recording") {
+    consentRecorder.stop();
+    recordConsentBtn.className = "btn primary";
+    recordConsentBtn.textContent = "● 录制 5 秒授权声明并生成克隆";
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    consentChunks = [];
+    consentRecorder = new MediaRecorder(stream);
+    consentRecorder.ondataavailable = (e) => { if (e.data.size > 0) consentChunks.push(e.data); };
+    consentRecorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(consentChunks, { type: "audio/webm" });
+      await uploadConsentBlob(blob, "webm");
+    };
+    consentRecorder.start();
+    recordConsentBtn.className = "btn danger";
+    recordConsentBtn.textContent = "■ 读完了，点此停止并生成克隆";
+  } catch (err) {
+    alert("无法访问麦克风，请检查浏览器权限或上传本地授权录音。\n" + err.message);
+  }
+};
+
+document.getElementById("consentFileInput").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const ext = (file.name.split(".").pop() || "mp3").toLowerCase();
+  await uploadConsentBlob(file, ext);
+};
+
+document.getElementById("runCloneTestBtn").onclick = async () => {
+  const inp = document.getElementById("cloneTestInput");
+  const cMsg = document.getElementById("cloneStatusMsg");
+  const btn = document.getElementById("runCloneTestBtn");
+  btn.disabled = true;
+  cMsg.dataset.busy = "1";
+  cMsg.style.color = "#38bdf8";
+  cMsg.textContent = "⏳ 正在用你的克隆真声重新合成这句试听...";
+  try {
+    const res = await fetch("/api/voice/test_tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: inp.value.trim() }),
+    });
+    const data = await res.json();
+    delete cMsg.dataset.busy;
+    if (data.ok) {
+      cMsg.style.color = "#34d399";
+      cMsg.textContent = "✓ 试听合成完毕！请点击上方播放器收听。";
+    } else {
+      cMsg.style.color = "#f43f5e";
+      cMsg.textContent = `✗ ${data.error || "合成失败"}`;
+    }
+  } catch (err) {
+    delete cMsg.dataset.busy;
+    cMsg.style.color = "#f43f5e";
+    cMsg.textContent = `✗ 请求失败：${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+  await fetchState();
 };
 
 updateNotifyButtonLabel();

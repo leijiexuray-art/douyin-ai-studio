@@ -155,6 +155,33 @@
           <audio id="voicePreviewAudio" controls></audio>
           <span id="voiceDurText" class="voice-dur"></span>
         </div>
+
+        <div class="voice-script-box" style="margin-top:12px;">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:600;color:#e2e8f0;">第 2 步：Google Gemini 声纹克隆授权（仅需 5 秒）</span>
+            <span id="googleCloneBadge" class="status-badge">待授权</span>
+          </div>
+          <div class="voice-tip">用本人声音完整清晰朗读下方授权句（须一字不差），停顿即自动上传并生成专属克隆音色：</div>
+          <div id="consentPhraseText" class="voice-script" style="color:#38bdf8;font-weight:600;">
+            我是此声音的拥有者并授权谷歌使用此声音创建语音合成模型
+          </div>
+        </div>
+        <div class="voice-actions">
+          <button id="recordConsentBtn" class="btn primary">● 录制 5 秒授权声明并生成克隆</button>
+          <label class="btn upload-label">
+            ↑ 上传授权录音 (.wav/.mp3/.m4a)
+            <input id="consentFileInput" type="file" accept="audio/*" hidden />
+          </label>
+        </div>
+        <div id="cloneStatusMsg" class="voice-tip" style="min-height:16px;"></div>
+        <div id="cloneSampleWrap" class="hidden" style="margin-top:8px;">
+          <div class="voice-tip" style="color:#34d399;font-weight:600;">✓ 你的 Gemini 克隆真声试听样片：</div>
+          <audio id="cloneSampleAudio" controls style="width:100%;height:34px;margin-bottom:8px;"></audio>
+          <div class="git-remote-row" style="margin-bottom:0;">
+            <input id="cloneTestInput" type="text" value="大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并润色后的我本人的真实声音。" />
+            <button id="runCloneTestBtn" class="btn success">▶ 试听这句</button>
+          </div>
+        </div>
       </div>
 
       <div class="card">
