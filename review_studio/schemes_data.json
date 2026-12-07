@@ -8,7 +8,7 @@
       "visual_style": "9:16 1080p60 Dark Financial Terminal + Glowing Circular Financing Topology",
       "topic_title": "硅谷印钞机为何排队借债？起底「循环融资」",
       "repo_path": "episodes/scheme_A",
-      "video_url": "/episodes/scheme_A/output.mp4",
+      "video_url": "/episodes/scheme_A/output.mp4?v=1796618158",
       "expected_filename": "2026_AI_Circular_Financing_Investigation_1080p60.mp4",
       "gemini_url": "https://gemini.google.com/app/72a652ee27d8f51a",
       "duration_label": "78.75s · 1080×1920 60fps · 已入库就绪",
@@ -23,7 +23,9 @@
         "pinned_comment": "一笔钱转三道账就变成亮眼营收，你看懂这轮算力循环融资的底层逻辑了吗？评论区聊聊👇",
         "ai_declaration": true,
         "status": "pending_review"
-      }
+      },
+      "has_render_py": false,
+      "has_qa_png": true
     },
     {
       "id": "B",
@@ -48,7 +50,9 @@
         "pinned_comment": "你所在的行业，目前感受到的是“被替代”还是“效率翻倍”？留言说说真实体感。",
         "ai_declaration": true,
         "status": "pending_review"
-      }
+      },
+      "has_render_py": false,
+      "has_qa_png": false
     },
     {
       "id": "C",
@@ -73,7 +77,9 @@
         "pinned_comment": "你觉得现在的爆款消费品里，哪一项成本最出乎你意料？评论区聊聊。",
         "ai_declaration": true,
         "status": "pending_review"
-      }
+      },
+      "has_render_py": false,
+      "has_qa_png": false
     },
     {
       "id": "D",
@@ -98,7 +104,9 @@
         "pinned_comment": "下期想看我用这种工程原理拓扑图拆解哪个硬核科技？评论区点名！",
         "ai_declaration": true,
         "status": "pending_review"
-      }
+      },
+      "has_render_py": false,
+      "has_qa_png": false
     },
     {
       "id": "E",
@@ -123,7 +131,9 @@
         "pinned_comment": "刷到特别让人愤怒或上头的热搜时，你会先等48小时再表态吗？",
         "ai_declaration": true,
         "status": "pending_review"
-      }
+      },
+      "has_render_py": false,
+      "has_qa_png": false
     }
   ]
 }

@@ -44,7 +44,7 @@
 
 配对完成后，你在工作台一键点击 **「📋 复制 Gemini 云端派单指令」**，粘到 Gemini「任务（Carbon）」里即可（哪怕电脑关机它也会自己在云端跑完并 Push 到你的仓库）：
 
-> 请通过已授权的 GitHub MCP 连接我的仓库 `<你的仓库 owner/repo>`（`main` 分支）：
+> 请通过已授权的 GitHub MCP 连接我的仓库 `leijiexuray-art/douyin-ai-studio`（`main` 分支）：
 > 1. 先读取 `review_studio/schemes_data.json` 与 `review_studio/feedback.json`，查看对应方案的最新修改意见和抖音竖屏规格要求；
 > 2. 在云端沙盒联网核查 2026 年最新实证数据与原始新闻/财报/档案证据图，制作或按修改意见精修 `1080×1920 60fps` 成片（必含硬证据嵌入 + 发光关系拓扑闭环图 + `AI辅助制作` 角标），并保留可复现的 `render.py`（支持 `--voice` 参数覆盖配音）及 `5×5` 质检图 `qa_5x5.png`；
 > 3. 将成片压缩至 `<= 35 MB` 后，通过 GitHub MCP 直接把 `episodes/scheme_<ID>/render.py`、`episodes/scheme_<ID>/spec.json`、`episodes/scheme_<ID>/qa_5x5.png` 与 `episodes/scheme_<ID>/output.mp4` 提交（Commit & Push）到仓库 `main` 分支。
