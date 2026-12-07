@@ -1,8 +1,10 @@
 /* Controller for GitHub-MCP-Synced 5-Scheme Review & Voice Studio */
-let state = { schemes: [], feedback: {}, voice_profile: { recorded: false }, git: {} };
+let state = { schemes: [], feedback: {}, jobs: { batch_status: "idle", schemes: {} }, rules_markdown: "", voice_profile: { recorded: false }, git: {} };
 let currentId = "A";
 let mediaRecorder = null;
 let recordedChunks = [];
+let knownJobStatuses = {};
+let pollInitialized = false;
 
 const videoEl = document.getElementById("stageVideo");
 const phCard = document.getElementById("placeholderCard");
@@ -16,19 +18,127 @@ function fmtTime(sec) {
 
 function statusLabel(st) {
   if (st === "approved") return "已确认可传草稿";
+  if (st === "pending_review") return "✨ v2 已改完待复核";
   if (st === "needs_revision") return "需修改";
   return "待审核";
 }
 
+function jobStatusText(st) {
+  if (st === "completed") return "✓ v2 已完成";
+  if (st === "cloud_rendering") return "⚡ 云端 Carbon 重制中";
+  if (st === "syncing_drive") return "⇄ Drive 拉片质检中";
+  if (st === "error") return "⚠ 异常需排查";
+  return "⏳ 已入队等待";
+}
+
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = "sine";
+      gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.08 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.08);
+      osc.stop(ctx.currentTime + idx * 0.08 + 0.36);
+    });
+  } catch (_) {}
+}
+
+function showToast(title, body) {
+  const stack = document.getElementById("toastStack");
+  if (!stack) return;
+  const el = document.createElement("div");
+  el.className = "toast-item";
+  el.innerHTML = `<div style="font-weight:700;margin-bottom:3px;color:#34d399;">${title}</div><div>${body}</div>`;
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 9000);
+}
+
+function fireDesktopNotification(title, body) {
+  playChime();
+  showToast(title, body);
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification(title, { body });
+  }
+}
+
+function checkJobTransitions(newJobs) {
+  const schemesMap = (newJobs && newJobs.schemes) || {};
+  if (!pollInitialized) {
+    Object.keys(schemesMap).forEach((sid) => {
+      knownJobStatuses[sid] = schemesMap[sid].status;
+    });
+    pollInitialized = true;
+    return;
+  }
+  Object.keys(schemesMap).forEach((sid) => {
+    const prev = knownJobStatuses[sid];
+    const cur = schemesMap[sid].status;
+    if (cur && prev !== cur) {
+      knownJobStatuses[sid] = cur;
+      if (cur === "completed") {
+        fireDesktopNotification(
+          `✓ 方案 ${sid} 云端修改已完成！`,
+          schemesMap[sid].stage || "v2 高清成片已拉回工作台，请点击复核。"
+        );
+      }
+    }
+  });
+}
+
 async function fetchState() {
   const res = await fetch("/api/state");
-  state = await res.json();
+  const next = await res.json();
+  checkJobTransitions(next.jobs);
+  state = next;
   renderAll();
 }
 
 function getCurrentScheme() {
   return state.schemes.find((s) => s.id === currentId) || state.schemes[0];
 }
+
+function renderRevisionBanner() {
+  const banner = document.getElementById("revisionBanner");
+  const jobs = state.jobs || {};
+  const map = jobs.schemes || {};
+  const keys = ["A", "B", "C", "D", "E"].filter((k) => map[k]);
+  if (!keys.length || jobs.batch_status === "idle") {
+    banner.classList.add("hidden");
+    return;
+  }
+  banner.classList.remove("hidden");
+  const doneCount = keys.filter((k) => map[k].status === "completed").length;
+  const dot = document.getElementById("revPulseDot");
+  dot.className = doneCount === keys.length ? "rev-pulse done" : "rev-pulse";
+  document.getElementById("revBatchTitle").textContent =
+    doneCount === keys.length
+      ? `✓ 全部 ${keys.length} 方案云端修改已完成（点击各方案直接复核）`
+      : `云端改片实时进度（已完成 ${doneCount} / ${keys.length}）`;
+  document.getElementById("revBatchSummary").textContent = jobs.summary || "";
+  document.getElementById("revUpdatedAt").textContent = jobs.updated_at ? `最近心跳：${jobs.updated_at}` : "";
+
+  const pills = document.getElementById("revPills");
+  pills.innerHTML = keys.map((k) => {
+    const j = map[k];
+    return `
+      <div class="rev-pill ${j.status || ""}" onclick="window._selectSchemeFromBanner('${k}')">
+        <div class="rev-pill-top">
+          <span>方案 ${k} (${j.version || "v2"})</span>
+          <span>${jobStatusText(j.status)}</span>
+        </div>
+        <div class="rev-pill-stage">${j.stage || ""}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+window._selectSchemeFromBanner = (sid) => selectScheme(sid);
 
 function renderSidebar() {
   const list = document.getElementById("schemeList");
@@ -40,13 +150,17 @@ function renderSidebar() {
     if (s.video_url) readyCount++;
     const btn = document.createElement("button");
     btn.className = `scheme-item ${s.id === currentId ? "active" : ""}`;
-    const fbCount = (state.feedback[s.id] || []).length;
+    const items = state.feedback[s.id] || [];
+    const pendingCnt = items.filter((x) => x.status !== "resolved").length;
+    const fbSummary = items.length
+      ? (pendingCnt ? ` · ${pendingCnt}条待改` : ` · ${items.length}条已修`)
+      : "";
     btn.innerHTML = `
       <div class="scheme-item-top">
         <span>${s.short_name}</span>
         <span class="status-badge ${s.douyin_meta.status}">${statusLabel(s.douyin_meta.status)}</span>
       </div>
-      <div class="scheme-item-sub">${s.tagline}${fbCount ? ` · ${fbCount}条意见` : ""}</div>
+      <div class="scheme-item-sub">${s.tagline}${fbSummary}</div>
     `;
     btn.onclick = () => selectScheme(s.id);
     list.appendChild(btn);
@@ -137,17 +251,34 @@ function renderInspector() {
     ? `<a href="${s.gemini_url}" target="_blank">↗ 打开对应 Gemini Carbon 任务对话</a>`
     : `<span style="color:var(--muted)">等待 Carbon 经 GitHub MCP 推入</span>`);
 
-  document.getElementById("metaTitle").value = s.douyin_meta.title || "";
-  document.getElementById("metaTags").value = s.douyin_meta.hashtags || "";
-  document.getElementById("metaComment").value = s.douyin_meta.pinned_comment || "";
+  const titleEl = document.getElementById("metaTitle");
+  const tagsEl = document.getElementById("metaTags");
+  const commentEl = document.getElementById("metaComment");
+  if (document.activeElement !== titleEl) titleEl.value = s.douyin_meta.title || "";
+  if (document.activeElement !== tagsEl) tagsEl.value = s.douyin_meta.hashtags || "";
+  if (document.activeElement !== commentEl) commentEl.value = s.douyin_meta.pinned_comment || "";
   document.getElementById("metaAiDecl").checked = !!s.douyin_meta.ai_declaration;
+
+  const rulesEl = document.getElementById("rulesEditor");
+  if (rulesEl && document.activeElement !== rulesEl) {
+    rulesEl.value = state.rules_markdown || "";
+  }
 
   const fbList = document.getElementById("feedbackList");
   const items = state.feedback[s.id] || [];
   if (!items.length) {
     fbList.innerHTML = `<li class="fb-empty">暂无修改意见。观看真成片后可直接在这里提交，自动记入 Git 供云端 Carbon 读取。</li>`;
   } else {
-    fbList.innerHTML = items.map((it) => `<li><span class="fb-time">[${it.timecode}]</span>${it.text}</li>`).join("");
+    fbList.innerHTML = items.map((it) => {
+      const resolved = it.status === "resolved";
+      const badgeHtml = resolved
+        ? `<span class="fb-status resolved">✓ 已修复 (${it.resolved_at || ""})</span>`
+        : `<span class="fb-status pending">⏳ 云端处理中</span>`;
+      const resHtml = resolved && it.resolution
+        ? `<div class="fb-res">↳ ${it.resolution}</div>`
+        : "";
+      return `<li class="${resolved ? "resolved" : ""}"><span class="fb-time">[${it.timecode}]</span>${it.text}${badgeHtml}${resHtml}</li>`;
+    }).join("");
   }
 
   const vp = state.voice_profile || {};
@@ -176,11 +307,33 @@ function selectScheme(id) {
 }
 
 function renderAll() {
+  renderRevisionBanner();
   renderSidebar();
   renderPlayer();
   renderGitHubHub();
   renderInspector();
 }
+
+function updateNotifyButtonLabel() {
+  const btn = document.getElementById("enableNotifyBtn");
+  if (!btn || !("Notification" in window)) return;
+  if (Notification.permission === "granted") {
+    btn.textContent = "🔔 桌面完成提醒已开启";
+    btn.className = "btn success";
+  } else if (Notification.permission === "denied") {
+    btn.textContent = "🔕 浏览器通知被拦截（仍支持 Mac 系统弹窗）";
+  } else {
+    btn.textContent = "🔔 开启桌面完成提醒";
+  }
+}
+
+document.getElementById("enableNotifyBtn").onclick = async () => {
+  if ("Notification" in window) {
+    await Notification.requestPermission();
+  }
+  updateNotifyButtonLabel();
+  fireDesktopNotification("桌面完成提醒已激活", "每当 Gemini 云端完成一部修改并同步回工作台，这里与 Mac 右上角都会立即弹出通知。");
+};
 
 videoEl.ontimeupdate = () => {
   document.getElementById("currentTimeTag").textContent = `当前播放：${fmtTime(videoEl.currentTime)}`;
@@ -237,12 +390,14 @@ document.getElementById("copyDispatchBtn").onclick = async () => {
   const g = state.git || {};
   const repo = g.remote_url || "<你的 GitHub 仓库 owner/repo>";
   const s = getCurrentScheme();
+  const rulesText = (state.rules_markdown || "").trim();
   const prompt = `请通过已授权的 GitHub MCP 连接我的仓库 ${repo}（main 分支）：
-1. 读取 review_studio/schemes_data.json 与 review_studio/feedback.json，查看【${s.name}】的最新要求与修改意见；
-2. 在云端联网核查 2026 年最新实证与原始证据图，制作或精修 1080×1920 60fps 竖屏成片（必须包含硬证据嵌入 + 发光关系拓扑闭环图 + AI辅助制作标识），保留可复现 render.py（支持 --voice 参数）与 5×5 质检图 qa_5x5.png；
-3. 将成片压缩至 <=35MB 后，直接通过 GitHub MCP 把 episodes/scheme_${s.id}/render.py、spec.json、qa_5x5.png 与 output.mp4 提交并 Push 到 main 分支。`;
+1. 读取 VIDEO_PRODUCTION_RULES.md、review_studio/schemes_data.json 与 review_studio/feedback.json，查看【${s.name}】的最新要求与修改意见；
+2. 在云端联网核查最新实证与真实新闻/纪实图片证据，制作或精修 1080×1920 60fps 竖屏成片（严格遵循以下全局规范库）：
+${rulesText}
+3. 将成品 MP4 上传至 Google Drive（若超 7MB 自动分片上传），并汇报对应 Google Drive file_id。`;
   await navigator.clipboard.writeText(prompt);
-  document.getElementById("gitSyncTip").textContent = `✓ 已复制方案 ${s.id} 云端派单指令`;
+  document.getElementById("gitSyncTip").textContent = `✓ 已复制方案 ${s.id} 云端派单指令（含全局规范库）`;
 };
 
 document.getElementById("insertTimeBtn").onclick = () => {
@@ -255,12 +410,45 @@ document.getElementById("submitFeedbackBtn").onclick = async () => {
   const box = document.getElementById("feedbackInput");
   const text = box.value.trim();
   if (!text) return;
+  const add_to_global_rules = !!document.getElementById("addToGlobalRulesChk")?.checked;
   await fetch("/api/feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ scheme_id: currentId, timecode: fmtTime(videoEl.currentTime), text }),
+    body: JSON.stringify({
+      scheme_id: currentId,
+      timecode: fmtTime(videoEl.currentTime),
+      text,
+      add_to_global_rules,
+    }),
   });
   box.value = "";
+  await fetchState();
+};
+
+document.getElementById("appendRuleBtn").onclick = async () => {
+  const inp = document.getElementById("quickRuleInput");
+  const rule = inp.value.trim();
+  if (!rule) return;
+  await fetch("/api/rules", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ append_rule: rule }),
+  });
+  inp.value = "";
+  document.getElementById("rulesSaveTip").textContent = "✓ 已追加永久新规并提交 Git";
+  setTimeout(() => { document.getElementById("rulesSaveTip").textContent = ""; }, 2500);
+  await fetchState();
+};
+
+document.getElementById("saveRulesBtn").onclick = async () => {
+  const rules_markdown = document.getElementById("rulesEditor").value;
+  await fetch("/api/rules", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rules_markdown }),
+  });
+  document.getElementById("rulesSaveTip").textContent = "✓ 全局规范库已保存并提交 Git";
+  setTimeout(() => { document.getElementById("rulesSaveTip").textContent = ""; }, 2500);
   await fetchState();
 };
 
@@ -343,4 +531,6 @@ document.getElementById("voiceFileInput").onchange = async (e) => {
   await uploadAudioBlob(file, ext);
 };
 
+updateNotifyButtonLabel();
 fetchState().then(() => selectScheme("A"));
+setInterval(fetchState, 5000);

@@ -23,12 +23,29 @@ USER_DOWNLOADS_DIR = Path.home() / "Downloads"
 VOICE_DIR = BASE_DIR / "voice_profile"
 SCHEMES_PATH = BASE_DIR / "schemes_data.json"
 FEEDBACK_PATH = BASE_DIR / "feedback.json"
+JOBS_PATH = BASE_DIR / "revision_jobs.json"
+RULES_PATH = REPO_ROOT / "VIDEO_PRODUCTION_RULES.md"
 
 
 def read_json(path: Path, default):
     if not path.exists():
         return default
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path: Path, payload: dict) -> None:
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def send_macos_notification(title: str, subtitle: str, message: str) -> None:
+    """Fire an immediate macOS desktop banner notification with Glass sound."""
+    script = (
+        f"display notification {json.dumps(message, ensure_ascii=False)} "
+        f"with title {json.dumps(title, ensure_ascii=False)} "
+        f"subtitle {json.dumps(subtitle, ensure_ascii=False)} "
+        f'sound name "Glass"'
+    )
+    subprocess.run(["osascript", "-e", script], check=False, capture_output=True)
 
 
 def run_git(args: list[str]) -> tuple[int, str]:
@@ -129,7 +146,15 @@ def refresh_scheme_discovery() -> dict:
 def auto_commit_review_files(message: str) -> tuple[bool, str]:
     if not (REPO_ROOT / ".git").exists():
         return False, "git not initialized"
-    run_git(["add", "review_studio/schemes_data.json", "review_studio/feedback.json"])
+    candidates = [
+        "review_studio/schemes_data.json",
+        "review_studio/feedback.json",
+        "review_studio/revision_jobs.json",
+        "VIDEO_PRODUCTION_RULES.md",
+    ]
+    existing = [rel for rel in candidates if (REPO_ROOT / rel).exists()]
+    if existing:
+        run_git(["add", *existing])
     _, diff_stat = run_git(["diff", "--cached", "--name-only"])
     if not diff_stat.strip():
         return True, "no review changes to commit"
@@ -210,12 +235,20 @@ class ReviewHandler(BaseHTTPRequestHandler):
         if path == "/api/state":
             schemes = refresh_scheme_discovery()
             feedback = read_json(FEEDBACK_PATH, {})
+            jobs = read_json(JOBS_PATH, {"batch_status": "idle", "schemes": {}})
+            rules_md = RULES_PATH.read_text(encoding="utf-8") if RULES_PATH.exists() else ""
             self._send_json(HTTPStatus.OK, {
                 "schemes": schemes["schemes"],
                 "feedback": feedback,
+                "jobs": jobs,
+                "rules_markdown": rules_md,
                 "voice_profile": get_voice_profile(),
                 "git": get_git_status(),
             })
+            return
+
+        if path == "/api/jobs":
+            self._send_json(HTTPStatus.OK, read_json(JOBS_PATH, {"batch_status": "idle", "schemes": {}}))
             return
 
         if path == "/api/git/status":
@@ -273,17 +306,92 @@ class ReviewHandler(BaseHTTPRequestHandler):
                 "timecode": timecode,
                 "text": text,
                 "created_at": datetime.now().strftime("%H:%M:%S"),
+                "status": "pending",
             }
             fb.setdefault(sid, []).insert(0, entry)
-            FEEDBACK_PATH.write_text(json.dumps(fb, ensure_ascii=False, indent=2), encoding="utf-8")
+            write_json(FEEDBACK_PATH, fb)
+
+            if body.get("add_to_global_rules") and RULES_PATH.exists():
+                cur_rules = RULES_PATH.read_text(encoding="utf-8").rstrip()
+                stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+                cur_rules += f"\n- **[{stamp} · 方案 {sid} 追加规范]** {text}\n"
+                RULES_PATH.write_text(cur_rules, encoding="utf-8")
 
             data = read_json(SCHEMES_PATH, {"schemes": []})
             for s in data["schemes"]:
                 if s["id"] == sid:
                     s["douyin_meta"]["status"] = "needs_revision"
-            SCHEMES_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            write_json(SCHEMES_PATH, data)
             auto_commit_review_files(f"chore(review): add feedback for scheme {sid} at {timecode}")
             self._send_json(HTTPStatus.OK, {"ok": True, "entry": entry, "feedback": fb, "git": get_git_status()})
+            return
+
+        if parsed.path == "/api/rules":
+            rules_md = body.get("rules_markdown")
+            append_rule = (body.get("append_rule") or "").strip()
+            if rules_md is not None:
+                RULES_PATH.write_text(rules_md, encoding="utf-8")
+            elif append_rule:
+                cur = RULES_PATH.read_text(encoding="utf-8").rstrip() if RULES_PATH.exists() else "# 全局视频制作规范库"
+                stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+                RULES_PATH.write_text(cur + f"\n- **[{stamp} · 用户追加规范]** {append_rule}\n", encoding="utf-8")
+            else:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "rules_markdown or append_rule required"})
+                return
+            auto_commit_review_files("chore(rules): update VIDEO_PRODUCTION_RULES.md")
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "rules_markdown": RULES_PATH.read_text(encoding="utf-8"),
+                "git": get_git_status(),
+            })
+            return
+
+        if parsed.path == "/api/jobs/update":
+            jobs = read_json(JOBS_PATH, {"batch_status": "idle", "summary": "", "schemes": {}})
+            now_str = datetime.now().strftime("%H:%M:%S")
+            jobs["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            if "batch_status" in body:
+                jobs["batch_status"] = body["batch_status"]
+            if "summary" in body:
+                jobs["summary"] = body["summary"]
+
+            sid = body.get("scheme_id")
+            if sid:
+                sjob = jobs.setdefault("schemes", {}).setdefault(sid, {})
+                for k in ("status", "version", "stage", "changelog", "drive_file_id"):
+                    if k in body:
+                        sjob[k] = body[k]
+                sjob["updated_at"] = now_str
+
+                if body.get("mark_feedback_resolved"):
+                    fb = read_json(FEEDBACK_PATH, {})
+                    res_text = body.get("resolution_summary") or "v2 云端重制已按全局规范与本条意见完成修复"
+                    for item in fb.get(sid, []):
+                        item["status"] = "resolved"
+                        item["resolved_at"] = now_str
+                        item["resolution"] = res_text
+                    write_json(FEEDBACK_PATH, fb)
+
+                if body.get("scheme_status") or body.get("duration_label"):
+                    data = read_json(SCHEMES_PATH, {"schemes": []})
+                    for s in data["schemes"]:
+                        if s["id"] == sid:
+                            if body.get("duration_label"):
+                                s["duration_label"] = body["duration_label"]
+                            if body.get("scheme_status"):
+                                s["douyin_meta"]["status"] = body["scheme_status"]
+                    write_json(SCHEMES_PATH, data)
+
+            write_json(JOBS_PATH, jobs)
+            refresh_scheme_discovery()
+
+            if body.get("notify"):
+                ntitle = body.get("notify_title") or "抖音 AI 审阅台 · 云端改片进度提醒"
+                nsub = body.get("notify_subtitle") or (f"方案 {sid} 更新" if sid else "全部方案批处理更新")
+                nmsg = body.get("notify_message") or jobs.get("summary") or "进度已更新"
+                send_macos_notification(ntitle, nsub, nmsg)
+
+            self._send_json(HTTPStatus.OK, {"ok": True, "jobs": jobs})
             return
 
         if parsed.path == "/api/feedback/clear":

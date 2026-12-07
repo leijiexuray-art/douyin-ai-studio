@@ -241,3 +241,70 @@ textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--ac
 @media (max-width: 1120px) {
   .workspace { grid-template-columns: 1fr; }
 }
+
+.revision-banner {
+  max-width: 1492px;
+  margin: 14px auto 0;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(16, 24, 42, 0.96), rgba(14, 34, 58, 0.92));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+}
+.rev-banner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rev-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.rev-pulse {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--warn); box-shadow: 0 0 10px var(--warn);
+}
+.rev-pulse.done { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.rev-summary { color: #cbd5e1; font-size: 12px; }
+.rev-updated { color: var(--muted); font-size: 12px; }
+.rev-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.rev-pill {
+  background: rgba(10, 14, 24, 0.78);
+  border: 1px solid #26334d;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rev-pill:hover { border-color: var(--accent); }
+.rev-pill.completed { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.1); }
+.rev-pill.cloud_rendering, .rev-pill.syncing_drive { border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.08); }
+.rev-pill-top { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
+.rev-pill-stage { color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+.status-badge.pending_review { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); }
+.feedback-list li.resolved { border-left-color: var(--ok); }
+.fb-status { font-size: 11px; font-weight: 600; margin-left: 6px; padding: 1px 6px; border-radius: 999px; }
+.fb-status.pending { background: rgba(245,158,11,0.16); color: #fbbf24; }
+.fb-status.resolved { background: rgba(16,185,129,0.16); color: #34d399; }
+.fb-res { margin-top: 4px; font-size: 11px; color: #6ee7b7; }
+
+.toast-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 380px;
+}
+.toast-item {
+  background: #0f172a;
+  border: 1px solid #38bdf8;
+  border-left: 4px solid var(--ok);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+}

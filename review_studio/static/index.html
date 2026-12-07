@@ -15,10 +15,25 @@
     </div>
     <div class="top-actions">
       <span class="summary-bar" id="summaryBar">加载中...</span>
+      <button id="enableNotifyBtn" class="btn">🔔 开启桌面完成提醒</button>
       <button id="copyDispatchBtn" class="btn">📋 复制 Gemini 云端派单指令</button>
       <button id="gitSyncTopBtn" class="btn primary">⇄ 同步 GitHub (Pull 成片 / Push 意见)</button>
     </div>
   </header>
+
+  <section id="revisionBanner" class="revision-banner hidden">
+    <div class="rev-banner-head">
+      <div class="rev-title-wrap">
+        <span class="rev-pulse" id="revPulseDot"></span>
+        <strong id="revBatchTitle">云端改片进度实时追踪</strong>
+        <span class="rev-summary" id="revBatchSummary"></span>
+      </div>
+      <span class="rev-updated" id="revUpdatedAt"></span>
+    </div>
+    <div id="revPills" class="rev-pills"></div>
+  </section>
+
+  <div id="toastStack" class="toast-stack"></div>
 
   <main class="workspace">
     <!-- Left: 5 Schemes Selector + Sources -->
@@ -72,6 +87,10 @@
             <button id="insertTimeBtn" class="btn-mini">+ 插入当前视频时间点</button>
           </div>
           <textarea id="feedbackInput" rows="2" placeholder="例如：[00:24] 加上真实财报截图证据；[00:42] 关系拓扑节点字放大..."></textarea>
+          <label class="checkbox-row" style="margin-bottom:4px;">
+            <input id="addToGlobalRulesChk" type="checkbox" checked />
+            <span>📌 同时沉淀进「全局视频规范库」<code style="font-size:11px;color:#38bdf8;">VIDEO_PRODUCTION_RULES.md</code>（未来全部视频强制遵守）</span>
+          </label>
           <button id="submitFeedbackBtn" class="btn primary full">提交修改意见</button>
         </div>
 
@@ -160,6 +179,22 @@
           <span>上传抖音时自动勾选「内容由 AI 生成」合规声明</span>
         </label>
         <button id="saveMetaBtn" class="btn primary full">保存抖音发布配置</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>5. 📐 全局视频规范库（所有当前与未来视频强制遵循）</h2>
+          <span id="rulesSaveTip" class="save-tip"></span>
+        </div>
+        <div class="voice-tip" style="margin-bottom:8px;">
+          文件位置：<code>VIDEO_PRODUCTION_RULES.md</code>（每次云端派单与后续新视频生成都会自动附带此清单）
+        </div>
+        <textarea id="rulesEditor" rows="10" style="font-family:monospace;font-size:12px;line-height:1.5;"></textarea>
+        <div class="voice-actions" style="margin-top:8px;">
+          <input id="quickRuleInput" type="text" placeholder="快速追加一条永久新规，例如：片头3秒字号>=72px" />
+          <button id="appendRuleBtn" class="btn success">+ 追加新规并入库</button>
+        </div>
+        <button id="saveRulesBtn" class="btn primary full">保存全文修改并提交 Git</button>
       </div>
     </aside>
   </main>
