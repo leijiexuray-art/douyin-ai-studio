@@ -22,7 +22,7 @@
         "hashtags": "#AI算力 #循环融资 #财经观察 #商业逻辑 #深度调查",
         "pinned_comment": "一笔钱转三道账就变成亮眼营收，你看懂这轮算力循环融资的底层逻辑了吗？评论区聊聊👇",
         "ai_declaration": true,
-        "status": "pending_review"
+        "status": "needs_revision"
       },
       "has_render_py": false,
       "has_qa_png": true
@@ -62,7 +62,7 @@
       "visual_style": "9:16 1080p60 Editorial Bill Dissection + Profit Chain Topology",
       "topic_title": "卖爆了却狂亏：切开网红爆款与平台补贴暗账",
       "repo_path": "episodes/scheme_C",
-      "video_url": null,
+      "video_url": "/episodes/scheme_C/output.mp4?v=1796644174",
       "expected_filename": "2026_卖爆却亏钱_商业暗线解剖_1080x1920_60fps.mp4",
       "gemini_url": "https://gemini.google.com/app/aca6fc71ab1802c7",
       "duration_label": "74.94s · 1080×1920 60fps · 已入库就绪",
@@ -79,7 +79,7 @@
         "status": "pending_review"
       },
       "has_render_py": false,
-      "has_qa_png": false
+      "has_qa_png": true
     },
     {
       "id": "D",
@@ -89,7 +89,7 @@
       "visual_style": "9:16 1080p60 Precision Blueprint + Sparse MoE Architecture Topology",
       "topic_title": "推理成本暴降九成：MoE稀疏路由如何省掉算力？",
       "repo_path": "episodes/scheme_D",
-      "video_url": null,
+      "video_url": "/episodes/scheme_D/output.mp4?v=1796644178",
       "expected_filename": "2026_AI_API_Cost_Drop_90Pct_MoE_KVCache_1080p60.mp4",
       "gemini_url": "https://gemini.google.com/app/b15cd97a5e0ceed9",
       "duration_label": "72.00s · 1080×1920 60fps · 已入库就绪",
@@ -106,7 +106,7 @@
         "status": "pending_review"
       },
       "has_render_py": false,
-      "has_qa_png": false
+      "has_qa_png": true
     },
     {
       "id": "E",
@@ -116,7 +116,7 @@
       "visual_style": "9:16 1080p60 Crowd Dynamics + Echo Chamber Contagion Topology",
       "topic_title": "热搜48小时三连反转：全网情绪是如何失控的？",
       "repo_path": "episodes/scheme_E",
-      "video_url": null,
+      "video_url": "/episodes/scheme_E/output.mp4?v=1796644184",
       "expected_filename": "热搜48小时反转定律_群体心理与因果拓扑模拟.mp4",
       "gemini_url": "https://gemini.google.com/app/846c462c765a0f9d",
       "duration_label": "73.26s · 1080×1920 60fps · 已入库就绪",
@@ -133,7 +133,7 @@
         "status": "pending_review"
       },
       "has_render_py": false,
-      "has_qa_png": false
+      "has_qa_png": true
     }
   ]
 }
