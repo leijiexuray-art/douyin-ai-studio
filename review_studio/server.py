@@ -32,7 +32,7 @@ JOBS_PATH = BASE_DIR / "revision_jobs.json"
 RULES_PATH = REPO_ROOT / "VIDEO_PRODUCTION_RULES.md"
 ENV_LOCAL_PATH = BASE_DIR / ".env.local"
 CLONE_META_PATH = VOICE_DIR / "google_voice_clone.json"
-MANDARIN_CONSENT_PHRASE = "我是此声音的拥有者并授权谷歌使用此声音创建语音合成模型"
+MANDARIN_CONSENT_PHRASE = "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model."
 DEFAULT_TTS_TEST_TEXT = "大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并润色后的我本人的真实声音。"
 
 
