@@ -150,7 +150,7 @@ def pcm_or_wav_to_wav_bytes(raw_bytes: bytes, mime_type: str) -> bytes:
 def _extract_voice_token(resp: dict) -> str:
     voice_obj = resp.get("voice") if isinstance(resp.get("voice"), dict) else resp
     for container in (resp, voice_obj):
-        for k in ("voiceKey", "voice_key", "id", "name"):
+        for k in ("id", "key", "voiceKey", "voice_key", "name"):
             val = (container.get(k) or "").strip()
             if val:
                 if k == "name" and val.startswith("voices/"):
@@ -169,16 +169,19 @@ def create_google_replicated_voice(source_wav: Path, consent_wav: Path) -> dict:
 
     last_err = ""
     for store_flag in (True, False):
+        voice_payload = {
+            "model": "gemini-3.8-flash-tts",
+            "type": "replicated",
+            "replicated": {
+                "source_audio": {"mime_type": "audio/wav", "data": src_b64},
+                "consent_audio": {"mime_type": "audio/wav", "data": con_b64},
+            },
+        }
+        if store_flag:
+            voice_payload["display_name"] = "LaoLei Mandarin Voice"
         payload = {
             "store": store_flag,
-            "voice": {
-                "type": "replicated",
-                "display_name": "LaoLei Mandarin Voice",
-                "replicated": {
-                    "source_audio": {"mime_type": "audio/wav", "data": src_b64},
-                    "consent_audio": {"mime_type": "audio/wav", "data": con_b64},
-                },
-            },
+            "voice": voice_payload,
         }
         try:
             resp = _post_google_json(url, payload)
@@ -213,8 +216,10 @@ def synthesize_google_tts(text: str, voice_token: str, out_wav: Path) -> None:
     key = get_gemini_api_key()
     if not key:
         raise RuntimeError("未找到 GEMINI_API_KEY")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key={key}"
-    payload = {
+
+    # Primary: generateContent endpoint
+    gc_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key={key}"
+    gc_payload = {
         "contents": [{"parts": [{"text": text}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
@@ -225,21 +230,44 @@ def synthesize_google_tts(text: str, voice_token: str, out_wav: Path) -> None:
             },
         },
     }
-    resp = _post_google_json(url, payload)
-    parts = (
-        resp.get("candidates", [{}])[0]
-        .get("content", {})
-        .get("parts", [])
-    )
-    inline = None
-    for part in parts:
-        if "inlineData" in part:
-            inline = part["inlineData"]
-            break
-    if not inline or not inline.get("data"):
+    try:
+        resp = _post_google_json(gc_url, gc_payload)
+        parts = resp.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        inline = next((p["inlineData"] for p in parts if "inlineData" in p), None)
+        if inline and inline.get("data"):
+            wav_bytes = pcm_or_wav_to_wav_bytes(base64.b64decode(inline["data"]), inline.get("mimeType", ""))
+            out_wav.write_bytes(wav_bytes)
+            return
+    except Exception:
+        pass
+
+    # Fallback: official /v1beta/interactions endpoint documented for replicated voice IDs
+    inter_url = f"https://generativelanguage.googleapis.com/v1beta/interactions?key={key}"
+    inter_payload = {
+        "model": "gemini-3.8-flash-tts",
+        "input": [{
+            "type": "user_input",
+            "content": [{"type": "text", "text": text}],
+        }],
+        "response_format": {"type": "audio"},
+        "generation_config": {
+            "speech_config": [{"voice": voice_token}],
+        },
+    }
+    resp = _post_google_json(inter_url, inter_payload)
+    out_audio = resp.get("output_audio") or {}
+    audio_b64 = out_audio.get("data") or ""
+    mime = out_audio.get("mime_type") or out_audio.get("mimeType") or ""
+    if not audio_b64:
+        for step in resp.get("steps", []):
+            if step.get("type") == "model_output":
+                for item in step.get("content", []):
+                    if item.get("type") == "audio" and item.get("data"):
+                        audio_b64 = item["data"]
+                        mime = item.get("mime_type") or item.get("mimeType") or mime
+    if not audio_b64:
         raise RuntimeError(f"TTS 响应缺少音频数据: {json.dumps(resp, ensure_ascii=False)[:300]}")
-    raw_audio = base64.b64decode(inline["data"])
-    wav_bytes = pcm_or_wav_to_wav_bytes(raw_audio, inline.get("mimeType", ""))
+    wav_bytes = pcm_or_wav_to_wav_bytes(base64.b64decode(audio_b64), mime)
     out_wav.write_bytes(wav_bytes)
 
 
@@ -702,8 +730,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             clean_wav = VOICE_DIR / "my_voice_clean.wav"
             subprocess.run([
                 "ffmpeg", "-y", "-v", "error", "-i", str(raw_path),
-                "-af", "highpass=f=80,loudnorm,aresample=24000",
-                "-ac", "1", "-c:a", "pcm_s16le", str(clean_wav),
+                "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(clean_wav),
             ], check=True)
             self._send_json(HTTPStatus.OK, {"ok": True, "voice_profile": get_voice_profile()})
             return
@@ -726,8 +753,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             consent_wav = VOICE_DIR / "consent_clean.wav"
             subprocess.run([
                 "ffmpeg", "-y", "-v", "error", "-i", str(raw_path),
-                "-af", "highpass=f=80,loudnorm,aresample=24000",
-                "-ac", "1", "-c:a", "pcm_s16le", str(consent_wav),
+                "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(consent_wav),
             ], check=True)
             try:
                 meta = create_google_replicated_voice(clean_wav, consent_wav)
