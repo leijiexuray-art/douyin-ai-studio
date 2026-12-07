@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.pyc
+**/.tmp*
+**/.preview/
+review_studio/voice_profile/raw_upload.*
+flow_drama/clips/
+flow_drama/output/episode01_final.mp4
+gemini_outputs/*.mp4
+hot_topic_pipeline/output/*.mp4
+*.crdownload

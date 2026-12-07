@@ -1,0 +1,451 @@
+#!/usr/bin/env python3
+"""Local HTTP server for the GitHub-MCP-Synced 5-Scheme Douyin Review & Voice Studio."""
+from __future__ import annotations
+
+import base64
+import json
+import mimetypes
+import re
+import shutil
+import subprocess
+from datetime import datetime
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+BASE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BASE_DIR.parent
+STATIC_DIR = BASE_DIR / "static"
+VIDEOS_DIR = REPO_ROOT / "gemini_outputs"
+EPISODES_DIR = REPO_ROOT / "episodes"
+USER_DOWNLOADS_DIR = Path.home() / "Downloads"
+VOICE_DIR = BASE_DIR / "voice_profile"
+SCHEMES_PATH = BASE_DIR / "schemes_data.json"
+FEEDBACK_PATH = BASE_DIR / "feedback.json"
+
+
+def read_json(path: Path, default):
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def run_git(args: list[str]) -> tuple[int, str]:
+    proc = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), *args],
+        capture_output=True,
+        text=True,
+    )
+    out = (proc.stdout + ("\n" + proc.stderr if proc.stderr else "")).strip()
+    return proc.returncode, out
+
+
+def get_git_status() -> dict:
+    if not (REPO_ROOT / ".git").exists():
+        return {"initialized": False, "branch": "", "remote_url": "", "dirty_count": 0, "commits": []}
+
+    _, branch = run_git(["rev-parse", "--abbrev-ref", "HEAD"])
+    rc_rem, remote_url = run_git(["remote", "get-url", "origin"])
+    if rc_rem != 0:
+        remote_url = ""
+    _, porcelain = run_git(["status", "--porcelain"])
+    dirty_count = len([ln for ln in porcelain.splitlines() if ln.strip()])
+
+    rc_log, log_out = run_git([
+        "log", "-n", "12", "--pretty=format:%H%x09%h%x09%ad%x09%s", "--date=format:%m-%d %H:%M"
+    ])
+    commits = []
+    if rc_log == 0 and log_out:
+        for ln in log_out.splitlines():
+            parts = ln.split("\t", 3)
+            if len(parts) == 4:
+                commits.append({
+                    "hash": parts[0],
+                    "short_hash": parts[1],
+                    "date": parts[2],
+                    "subject": parts[3],
+                })
+    return {
+        "initialized": True,
+        "branch": branch or "main",
+        "remote_url": remote_url,
+        "dirty_count": dirty_count,
+        "commits": commits,
+    }
+
+
+def get_voice_profile() -> dict:
+    clean_wav = VOICE_DIR / "my_voice_clean.wav"
+    if not clean_wav.exists():
+        return {"recorded": False, "duration_sec": 0.0, "url": None}
+    try:
+        dur = float(subprocess.check_output([
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "csv=p=0", str(clean_wav),
+        ], text=True).strip())
+    except Exception:
+        dur = 0.0
+    return {
+        "recorded": True,
+        "duration_sec": round(dur, 2),
+        "url": f"/voice/my_voice_clean.wav?v={int(clean_wav.stat().st_mtime)}",
+    }
+
+
+def refresh_scheme_discovery() -> dict:
+    """Auto-discover episode MP4s, render.py scripts, and qa_5x5.png under episodes/."""
+    data = read_json(SCHEMES_PATH, {"schemes": []})
+    changed = False
+    for s in data["schemes"]:
+        sid = s["id"]
+        ep_dir = EPISODES_DIR / f"scheme_{sid}"
+        ep_mp4 = ep_dir / "output.mp4"
+        legacy_fname = s.get("expected_filename")
+        legacy_mp4 = VIDEOS_DIR / legacy_fname if legacy_fname else None
+
+        if ep_mp4.is_file():
+            url = f"/episodes/scheme_{sid}/output.mp4?v={int(ep_mp4.stat().st_mtime)}"
+            if s.get("video_url") != url:
+                s["video_url"] = url
+                changed = True
+            s["has_render_py"] = (ep_dir / "render.py").is_file()
+            s["has_qa_png"] = (ep_dir / "qa_5x5.png").is_file()
+        elif legacy_mp4 and legacy_mp4.is_file():
+            ep_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(legacy_mp4, ep_mp4)
+            s["video_url"] = f"/episodes/scheme_{sid}/output.mp4?v={int(ep_mp4.stat().st_mtime)}"
+            s["has_render_py"] = (ep_dir / "render.py").is_file()
+            s["has_qa_png"] = (ep_dir / "qa_5x5.png").is_file()
+            changed = True
+        else:
+            s["has_render_py"] = (ep_dir / "render.py").is_file()
+            s["has_qa_png"] = (ep_dir / "qa_5x5.png").is_file()
+    if changed:
+        SCHEMES_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return data
+
+
+def auto_commit_review_files(message: str) -> tuple[bool, str]:
+    if not (REPO_ROOT / ".git").exists():
+        return False, "git not initialized"
+    run_git(["add", "review_studio/schemes_data.json", "review_studio/feedback.json"])
+    _, diff_stat = run_git(["diff", "--cached", "--name-only"])
+    if not diff_stat.strip():
+        return True, "no review changes to commit"
+    rc, out = run_git(["commit", "-m", message])
+    return rc == 0, out
+
+
+class ReviewHandler(BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args) -> None:
+        pass
+
+    def _send_json(self, code: int, payload: dict) -> None:
+        raw = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_body(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0:
+            return {}
+        return json.loads(self.rfile.read(length).decode("utf-8"))
+
+    def _serve_file_with_range(self, target: Path, default_type: str = "application/octet-stream") -> None:
+        size = target.stat().st_size
+        ctype, _ = mimetypes.guess_type(str(target))
+        ctype = ctype or default_type
+        range_hdr = self.headers.get("Range")
+
+        if range_hdr:
+            m = re.match(r"bytes=(\d+)-(\d*)", range_hdr)
+            if m:
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else size - 1
+                end = min(end, size - 1)
+                if start >= size or start > end:
+                    self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.end_headers()
+                    return
+                length = end - start + 1
+                self.send_response(HTTPStatus.PARTIAL_CONTENT)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.send_header("Content-Length", str(length))
+                self.send_header("Accept-Ranges", "bytes")
+                self.end_headers()
+                with target.open("rb") as f:
+                    f.seek(start)
+                    remaining = length
+                    while remaining > 0:
+                        chunk = f.read(min(65536, remaining))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        remaining -= len(chunk)
+                return
+
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(size))
+        self.send_header("Accept-Ranges", "bytes")
+        self.end_headers()
+        with target.open("rb") as f:
+            while True:
+                chunk = f.read(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+
+        if path == "/api/state":
+            schemes = refresh_scheme_discovery()
+            feedback = read_json(FEEDBACK_PATH, {})
+            self._send_json(HTTPStatus.OK, {
+                "schemes": schemes["schemes"],
+                "feedback": feedback,
+                "voice_profile": get_voice_profile(),
+                "git": get_git_status(),
+            })
+            return
+
+        if path == "/api/git/status":
+            self._send_json(HTTPStatus.OK, get_git_status())
+            return
+
+        if path.startswith("/episodes/"):
+            rel = path[len("/episodes/"):]
+            target = (EPISODES_DIR / rel).resolve()
+            if not str(target).startswith(str(EPISODES_DIR.resolve())) or not target.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND, "Episode asset not found")
+                return
+            self._serve_file_with_range(target, "video/mp4")
+            return
+
+        if path.startswith("/videos/"):
+            rel = path[len("/videos/"):]
+            target = (VIDEOS_DIR / rel).resolve()
+            if not str(target).startswith(str(VIDEOS_DIR.resolve())) or not target.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND, "Video not found")
+                return
+            self._serve_file_with_range(target, "video/mp4")
+            return
+
+        if path.startswith("/voice/"):
+            rel = path[len("/voice/"):]
+            target = (VOICE_DIR / rel).resolve()
+            if not str(target).startswith(str(VOICE_DIR.resolve())) or not target.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND, "Voice file not found")
+                return
+            self._serve_file_with_range(target, "audio/wav")
+            return
+
+        rel = "index.html" if path in ("/", "") else path.lstrip("/")
+        target = (STATIC_DIR / rel).resolve()
+        if not str(target).startswith(str(STATIC_DIR.resolve())) or not target.is_file():
+            self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
+            return
+        self._serve_file_with_range(target)
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        body = self._read_body()
+
+        if parsed.path == "/api/feedback":
+            sid = body.get("scheme_id")
+            text = (body.get("text") or "").strip()
+            timecode = body.get("timecode", "00:00")
+            if not sid or not text:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "scheme_id and text required"})
+                return
+            fb = read_json(FEEDBACK_PATH, {})
+            entry = {
+                "id": f"{sid}_{int(datetime.now().timestamp()*1000)}",
+                "timecode": timecode,
+                "text": text,
+                "created_at": datetime.now().strftime("%H:%M:%S"),
+            }
+            fb.setdefault(sid, []).insert(0, entry)
+            FEEDBACK_PATH.write_text(json.dumps(fb, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            data = read_json(SCHEMES_PATH, {"schemes": []})
+            for s in data["schemes"]:
+                if s["id"] == sid:
+                    s["douyin_meta"]["status"] = "needs_revision"
+            SCHEMES_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            auto_commit_review_files(f"chore(review): add feedback for scheme {sid} at {timecode}")
+            self._send_json(HTTPStatus.OK, {"ok": True, "entry": entry, "feedback": fb, "git": get_git_status()})
+            return
+
+        if parsed.path == "/api/feedback/clear":
+            sid = body.get("scheme_id")
+            fb = read_json(FEEDBACK_PATH, {})
+            if sid:
+                fb[sid] = []
+            else:
+                fb = {}
+            FEEDBACK_PATH.write_text(json.dumps(fb, ensure_ascii=False, indent=2), encoding="utf-8")
+            auto_commit_review_files(f"chore(review): clear feedback for scheme {sid or 'all'}")
+            self._send_json(HTTPStatus.OK, {"ok": True, "feedback": fb, "git": get_git_status()})
+            return
+
+        if parsed.path == "/api/meta":
+            sid = body.get("scheme_id")
+            data = read_json(SCHEMES_PATH, {"schemes": []})
+            updated = None
+            for s in data["schemes"]:
+                if s["id"] == sid:
+                    meta = s["douyin_meta"]
+                    for k in ("title", "hashtags", "pinned_comment", "ai_declaration", "status"):
+                        if k in body:
+                            meta[k] = body[k]
+                    updated = meta
+                    break
+            if updated is None:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "scheme not found"})
+                return
+            SCHEMES_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            auto_commit_review_files(f"chore(meta): update douyin config for scheme {sid}")
+            self._send_json(HTTPStatus.OK, {"ok": True, "douyin_meta": updated, "git": get_git_status()})
+            return
+
+        if parsed.path == "/api/import_downloads":
+            data = read_json(SCHEMES_PATH, {"schemes": []})
+            imported = []
+            VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
+            for s in data["schemes"]:
+                fname = s.get("expected_filename")
+                if not fname:
+                    continue
+                ep_dir = EPISODES_DIR / f"scheme_{s['id']}"
+                ep_dir.mkdir(parents=True, exist_ok=True)
+                ep_mp4 = ep_dir / "output.mp4"
+                src = USER_DOWNLOADS_DIR / fname
+                if src.is_file() and not ep_mp4.is_file():
+                    shutil.copy2(src, ep_mp4)
+                if ep_mp4.is_file():
+                    s["video_url"] = f"/episodes/scheme_{s['id']}/output.mp4?v={int(ep_mp4.stat().st_mtime)}"
+                    imported.append(s["id"])
+            SCHEMES_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            self._send_json(HTTPStatus.OK, {"ok": True, "imported": imported})
+            return
+
+        if parsed.path == "/api/episode/rerender":
+            sid = body.get("scheme_id")
+            ep_dir = EPISODES_DIR / f"scheme_{sid}"
+            render_py = ep_dir / "render.py"
+            if not render_py.is_file():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"episodes/scheme_{sid}/render.py 尚未从 GitHub 拉取"})
+                return
+            cmd = ["python3", str(render_py)]
+            clean_wav = VOICE_DIR / "my_voice_clean.wav"
+            if clean_wav.is_file():
+                cmd += ["--voice", str(clean_wav)]
+            proc = subprocess.run(cmd, cwd=str(ep_dir), capture_output=True, text=True)
+            if proc.returncode != 0:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": proc.stderr or proc.stdout})
+                return
+            refresh_scheme_discovery()
+            self._send_json(HTTPStatus.OK, {"ok": True, "output": proc.stdout[-400:]})
+            return
+
+        if parsed.path == "/api/git/remote":
+            url = (body.get("remote_url") or "").strip()
+            if not url or not re.match(r"^(https://|git@)[A-Za-z0-9._:/-]+$", url):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "请输入合法的 GitHub 仓库地址 (https://... 或 git@...)"})
+                return
+            rc_get, _ = run_git(["remote", "get-url", "origin"])
+            rc, out = run_git(["remote", "set-url" if rc_get == 0 else "add", "origin", url])
+            self._send_json(HTTPStatus.OK if rc == 0 else HTTPStatus.BAD_REQUEST, {
+                "ok": rc == 0,
+                "message": out or f"已绑定 origin -> {url}",
+                "git": get_git_status(),
+            })
+            return
+
+        if parsed.path == "/api/git/sync":
+            st = get_git_status()
+            if not st["initialized"]:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Git 仓库尚未初始化"})
+                return
+            auto_commit_review_files("chore(sync): auto-commit local review & meta")
+            if not st["remote_url"]:
+                refresh_scheme_discovery()
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "log": "已完成本地 Git 提交；尚未绑定 GitHub 远程仓库地址，暂未执行远端 pull/push。",
+                    "git": get_git_status(),
+                })
+                return
+            branch = st["branch"]
+            rc_pull, out_pull = run_git(["pull", "--rebase", "origin", branch])
+            rc_push, out_push = run_git(["push", "-u", "origin", branch])
+            refresh_scheme_discovery()
+            ok = rc_pull == 0 and rc_push == 0
+            self._send_json(HTTPStatus.OK if ok else HTTPStatus.BAD_GATEWAY, {
+                "ok": ok,
+                "log": f"[pull]\n{out_pull}\n[push]\n{out_push}",
+                "git": get_git_status(),
+            })
+            return
+
+        if parsed.path == "/api/git/rollback":
+            commit_hash = (body.get("commit_hash") or "").strip()
+            if not re.match(r"^[0-9a-f]{7,40}$", commit_hash):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "无效的 commit hash"})
+                return
+            rc_chk, out_chk = run_git(["checkout", commit_hash, "--", "episodes", "review_studio/schemes_data.json"])
+            if rc_chk != 0:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": out_chk})
+                return
+            run_git(["add", "episodes", "review_studio/schemes_data.json"])
+            rc_cm, out_cm = run_git(["commit", "-m", f"revert: rollback episodes & meta to {commit_hash[:7]}"])
+            refresh_scheme_discovery()
+            self._send_json(HTTPStatus.OK, {
+                "ok": rc_cm == 0,
+                "message": out_cm or f"已回滚至 {commit_hash[:7]}",
+                "git": get_git_status(),
+            })
+            return
+
+        if parsed.path == "/api/voice/upload":
+            b64 = body.get("audio_base64") or ""
+            ext = re.sub(r"[^a-zA-Z0-9]", "", body.get("ext") or "webm") or "webm"
+            if "," in b64:
+                b64 = b64.split(",", 1)[1]
+            if not b64:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "audio_base64 required"})
+                return
+            VOICE_DIR.mkdir(parents=True, exist_ok=True)
+            raw_path = VOICE_DIR / f"raw_upload.{ext}"
+            raw_path.write_bytes(base64.b64decode(b64))
+            clean_wav = VOICE_DIR / "my_voice_clean.wav"
+            subprocess.run([
+                "ffmpeg", "-y", "-v", "error", "-i", str(raw_path),
+                "-af", "highpass=f=80,loudnorm,aresample=24000",
+                "-ac", "1", str(clean_wav),
+            ], check=True)
+            self._send_json(HTTPStatus.OK, {"ok": True, "voice_profile": get_voice_profile()})
+            return
+
+        self.send_error(HTTPStatus.NOT_FOUND, "Unknown endpoint")
+
+
+def main() -> None:
+    port = 8765
+    server = ThreadingHTTPServer(("127.0.0.1", port), ReviewHandler)
+    print(f"Douyin GitHub-MCP Review Studio running at http://127.0.0.1:{port}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

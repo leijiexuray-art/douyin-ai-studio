@@ -1,0 +1,129 @@
+{
+  "schemes": [
+    {
+      "id": "A",
+      "name": "方案 A · 数据与系统推演",
+      "short_name": "A 数据推演",
+      "tagline": "Gemini Carbon 真成片 · 循环融资拓扑 + 暗黑金融终端",
+      "visual_style": "9:16 1080p60 Dark Financial Terminal + Glowing Circular Financing Topology",
+      "topic_title": "硅谷印钞机为何排队借债？起底「循环融资」",
+      "repo_path": "episodes/scheme_A",
+      "video_url": "/episodes/scheme_A/output.mp4",
+      "expected_filename": "2026_AI_Circular_Financing_Investigation_1080p60.mp4",
+      "gemini_url": "https://gemini.google.com/app/72a652ee27d8f51a",
+      "duration_label": "78.75s · 1080×1920 60fps · 已入库就绪",
+      "sources": [
+        "S&P Global 2026.12：科技巨头全年外部融资逼近 6000 亿美元",
+        "Fitch 2026.11：债权融资占比达 62%，AI 初创与新云循环注资",
+        "OECD 2026.12：2027 全球算力资本开支或突破 1.5 万亿美元"
+      ],
+      "douyin_meta": {
+        "title": "最赚钱的硅谷印钞机为什么开始排队借钱？起底“循环融资”与八万亿现金流倒挂",
+        "hashtags": "#AI算力 #循环融资 #财经观察 #商业逻辑 #深度调查",
+        "pinned_comment": "一笔钱转三道账就变成亮眼营收，你看懂这轮算力循环融资的底层逻辑了吗？评论区聊聊👇",
+        "ai_declaration": true,
+        "status": "pending_review"
+      }
+    },
+    {
+      "id": "B",
+      "name": "方案 B · 历史镜像与周期律",
+      "short_name": "B 历史镜像",
+      "tagline": "Gemini Carbon 已出片 · 历史证据影像 + 双周期关系拓扑",
+      "visual_style": "9:16 1080p60 Dark-Gold Archive + Historical Evidence & Cycle Topology",
+      "topic_title": "AI 抢饭碗焦虑：把150年前历史档案叠上去看",
+      "repo_path": "episodes/scheme_B",
+      "video_url": null,
+      "expected_filename": "2026_AI与百年技术周期镜像_深度调查_1080x1920_60fps.mp4",
+      "gemini_url": "https://gemini.google.com/app/b2c24efc7f5c0db0",
+      "duration_label": "24.5 MB · 1080×1920 60fps · 待经 GitHub MCP 推入或本地导入",
+      "sources": [
+        "1870-1910 工业普查与老照片实证：照相机普及后视觉职业扩张十倍",
+        "2000 纳斯达克光纤泡沫档案：基建过剩出清 90% 伪概念后的赢家规律",
+        "2026 全球就业结构报告：传统执行岗收缩，工具编排岗增长三倍"
+      ],
+      "douyin_meta": {
+        "title": "每次新技术爆火全网都在焦虑失业，可把150年前真实档案叠上去看，结局完全相反",
+        "hashtags": "#历史周期 #AI时代 #认知觉醒 #时代红利 #深度调查",
+        "pinned_comment": "你所在的行业，目前感受到的是“被替代”还是“效率翻倍”？留言说说真实体感。",
+        "ai_declaration": true,
+        "status": "pending_review"
+      }
+    },
+    {
+      "id": "C",
+      "name": "方案 C · 商业暗线解剖",
+      "short_name": "C 商业暗线",
+      "tagline": "Gemini Carbon 已出片 · 财报/门店实证 + 利益分配拓扑图",
+      "visual_style": "9:16 1080p60 Editorial Bill Dissection + Profit Chain Topology",
+      "topic_title": "卖爆了却狂亏：切开网红爆款与平台补贴暗账",
+      "repo_path": "episodes/scheme_C",
+      "video_url": null,
+      "expected_filename": "2026_卖爆却亏钱_商业暗线解剖_1080x1920_60fps.mp4",
+      "gemini_url": "https://gemini.google.com/app/aca6fc71ab1802c7",
+      "duration_label": "18.8 MB · 1080×1920 60fps · 待经 GitHub MCP 推入或本地导入",
+      "sources": [
+        "2026 头部消费/茶饮上市财报真实毛利与履约成本拆分",
+        "商业地产与本地生活平台抽佣/投流费率公开数据",
+        "门店单店盈亏平衡模型与十二个月闭店率统计"
+      ],
+      "douyin_meta": {
+        "title": "为什么门店越火、订单越多反而越亏？切开2026年真实账单，看懂这层利益链",
+        "hashtags": "#商业逻辑 #消费真相 #实体创业 #底层逻辑 #深度调查",
+        "pinned_comment": "你觉得现在的爆款消费品里，哪一项成本最出乎你意料？评论区聊聊。",
+        "ai_declaration": true,
+        "status": "pending_review"
+      }
+    },
+    {
+      "id": "D",
+      "name": "方案 D · 科技/AI 原理透视",
+      "short_name": "D AI原理透视",
+      "tagline": "Gemini Carbon 已出片 · 论文/基准证据 + 算力传导拓扑图",
+      "visual_style": "9:16 1080p60 Precision Blueprint + Sparse MoE Architecture Topology",
+      "topic_title": "推理成本暴降九成：MoE稀疏路由如何省掉算力？",
+      "repo_path": "episodes/scheme_D",
+      "video_url": null,
+      "expected_filename": "2026_AI_API_Cost_Drop_90Pct_MoE_KVCache_1080p60.mp4",
+      "gemini_url": "https://gemini.google.com/app/b15cd97a5e0ceed9",
+      "duration_label": "72.0s · 19.5 MB · 1080×1920 60fps · 待经 GitHub MCP 推入或本地导入",
+      "sources": [
+        "2026 公开大模型技术报告与 API 定价降幅实证对比",
+        "Dense 全量激活 vs MoE 稀疏专家路由算力基准测试",
+        "KV-Cache 内存复用与端云协同延迟实测数据"
+      ],
+      "douyin_meta": {
+        "title": "别只听发布会吹牛！72秒用工程拓扑图看懂AI推理成本怎么打下90%",
+        "hashtags": "#人工智能 #大模型原理 #科技科普 #硬核拆解 #Vibe知识",
+        "pinned_comment": "下期想看我用这种工程原理拓扑图拆解哪个硬核科技？评论区点名！",
+        "ai_declaration": true,
+        "status": "pending_review"
+      }
+    },
+    {
+      "id": "E",
+      "name": "方案 E · 群体心理模拟",
+      "short_name": "E 群体心理模拟",
+      "tagline": "Gemini Carbon 已出片 · 反转实证切片 + 舆论传染拓扑图",
+      "visual_style": "9:16 1080p60 Crowd Dynamics + Echo Chamber Contagion Topology",
+      "topic_title": "热搜48小时三连反转：全网情绪是如何失控的？",
+      "repo_path": "episodes/scheme_E",
+      "video_url": null,
+      "expected_filename": "热搜48小时反转定律_群体心理与因果拓扑模拟.mp4",
+      "gemini_url": "https://gemini.google.com/app/846c462c765a0f9d",
+      "duration_label": "73.25s · 35.0 MB · 1080×1920 60fps · 待经 GitHub MCP 推入或本地导入",
+      "sources": [
+        "2026 典型热搜事件 48 小时舆情时间线与辟谣节点实证",
+        "高唤醒情绪传播阈值与算法回音室放大实验数据",
+        "辟谣信息触达率不足原始谣言百分之十五的传播学复盘"
+      ],
+      "douyin_meta": {
+        "title": "为什么每次热搜48小时必定反转？一张图看清我们是怎么被舆论闭环带节奏的",
+        "hashtags": "#群体心理 #热搜反转 #信息茧房 #认知清醒 #深度调查",
+        "pinned_comment": "刷到特别让人愤怒或上头的热搜时，你会先等48小时再表态吗？",
+        "ai_declaration": true,
+        "status": "pending_review"
+      }
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>抖音 5 方案审阅台 · GitHub MCP 云端同步架构</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>抖音 5 方案审阅与云端同步台</h1>
+      <span class="pill" id="gitBranchPill">Git: main</span>
+    </div>
+    <div class="top-actions">
+      <span class="summary-bar" id="summaryBar">加载中...</span>
+      <button id="copyDispatchBtn" class="btn">📋 复制 Gemini 云端派单指令</button>
+      <button id="gitSyncTopBtn" class="btn primary">⇄ 同步 GitHub (Pull 成片 / Push 意见)</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left: 5 Schemes Selector + Sources -->
+    <aside class="sidebar">
+      <div class="panel-title">选择方案预览（共 5 版）</div>
+      <div id="schemeList" class="scheme-list"></div>
+      <div class="sources-box">
+        <div class="sources-title">本方案核实信源 &amp; 仓库路径</div>
+        <ul id="sourcesList"></ul>
+        <div id="geminiLinkWrap" class="gemini-link-wrap"></div>
+      </div>
+    </aside>
+
+    <!-- Center: Real 9:16 MP4 Player -->
+    <section class="stage-col">
+      <div class="phone-frame">
+        <video id="stageVideo" controls playsinline preload="metadata"></video>
+        <div id="placeholderCard" class="placeholder-card hidden">
+          <div class="spinner"></div>
+          <h3 id="phTitle">待从 GitHub MCP 拉取成片</h3>
+          <p id="phDesc">电脑关机也能让 Gemini「任务（Carbon）」在云端写代码并直接 Push 到 GitHub 仓库；同步后此处会自动挂载 1080×1920 60fps 成片。</p>
+          <button id="syncPullBtn" class="btn primary full">⇄ 一键从 GitHub 同步拉取成片</button>
+          <a id="phGeminiBtn" class="btn full" href="#" target="_blank">↗ 打开当前方案 Gemini Carbon 对话</a>
+          <button id="refreshStateBtn" class="btn success full">↻ 或从本地 Downloads 导入</button>
+        </div>
+      </div>
+      <div class="video-meta-bar">
+        <span id="durationLabel">1080×1920 60fps</span>
+        <span id="currentTimeTag">当前播放：00:00</span>
+      </div>
+      <div class="rerender-bar hidden" id="rerenderBar">
+        <button id="rerenderBtn" class="btn full">⚡ 检测到 render.py：用本机克隆声线重跑生成</button>
+      </div>
+    </section>
+
+    <!-- Right: Feedback, Voice Clone, Douyin Draft & GitHub MCP Hub -->
+    <aside class="inspector">
+      <div class="card">
+        <div class="card-head">
+          <h2>1. 成片审核状态 &amp; 修改意见（自动记入 Git）</h2>
+          <span id="currentStatusBadge" class="status-badge">待审核</span>
+        </div>
+        <div class="status-actions">
+          <button id="approveBtn" class="btn success">✓ 确认没问题（可传抖音草稿）</button>
+          <button id="reviseBtn" class="btn warn">✎ 标记：需修改</button>
+        </div>
+
+        <div class="feedback-compose">
+          <div class="compose-row">
+            <label for="feedbackInput">写下修改意见（提交即自动 commit，点右上角同步即可推送给云端 Carbon）：</label>
+            <button id="insertTimeBtn" class="btn-mini">+ 插入当前视频时间点</button>
+          </div>
+          <textarea id="feedbackInput" rows="2" placeholder="例如：[00:24] 加上真实财报截图证据；[00:42] 关系拓扑节点字放大..."></textarea>
+          <button id="submitFeedbackBtn" class="btn primary full">提交修改意见</button>
+        </div>
+
+        <div class="feedback-history">
+          <div class="history-head">
+            <span>已提交修改意见</span>
+            <button id="clearFeedbackBtn" class="btn-link">清空本方案记录</button>
+          </div>
+          <ul id="feedbackList" class="feedback-list"></ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>2. 🔗 GitHub MCP 云端联动 &amp; 一键回滚</h2>
+          <span id="gitSyncTip" class="save-tip"></span>
+        </div>
+        <div class="git-remote-row">
+          <input id="gitRemoteInput" type="text" placeholder="填入你的 GitHub 仓库地址，如 https://github.com/你的用户名/douyin-studio.git" />
+          <button id="saveRemoteBtn" class="btn">绑定仓库</button>
+        </div>
+        <details class="mcp-wizard">
+          <summary>三步连通 Gemini GitHub MCP（点击展开查看地址与配置）</summary>
+          <ol class="wizard-steps">
+            <li><b>开云端主机</b>：在 Gemini 切到<b>「任务（Carbon）」</b>模式，手动打开<b>网络访问</b>开关。</li>
+            <li>
+              <b>填回调地址</b>：在自定义连接器填入官方地址（⚠️ <b>别加 /readonly</b>）：
+              <div class="copy-row">
+                <code>https://api.githubcopilot.com/mcp/</code>
+                <button id="copyMcpUrlBtn" class="btn-mini" type="button">复制地址</button>
+              </div>
+            </li>
+            <li><b>两头对暗号</b>：前往 <a href="https://github.com/settings/applications/new" target="_blank">GitHub 新建 OAuth App</a>，填入 Gemini 给的回调地址，再把 Client ID / Secret 填回 Gemini 授权。</li>
+          </ol>
+        </details>
+        <div class="history-head" style="margin-top:10px;">
+          <span>Git 版本历史（支持任意节点一键回滚）</span>
+          <span id="gitDirtyText"></span>
+        </div>
+        <ul id="gitCommitsList" class="commits-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>3. 🎙 录入我的声音（普通话润色声线库）</h2>
+          <span id="voiceStatusBadge" class="status-badge">未录制</span>
+        </div>
+        <div class="voice-script-box">
+          <div class="voice-tip">朗读以下 100 字校准台词或上传本地干声，自动降噪标准化后用于所有成片克隆口播：</div>
+          <div class="voice-script">
+            “全球最赚钱的科技巨头，今年却在资本市场排队借钱。数据背后从来不是孤立的数字，而是一环扣一环的因果闭环。今天用六十秒，带你穿透表象，看懂真实商业逻辑与底层规律。”
+          </div>
+        </div>
+        <div class="voice-actions">
+          <button id="recordBtn" class="btn primary">● 开始麦克风录音</button>
+          <label class="btn upload-label">
+            ↑ 上传本地录音 (.wav/.mp3/.m4a)
+            <input id="voiceFileInput" type="file" accept="audio/*" hidden />
+          </label>
+        </div>
+        <div id="voicePreviewWrap" class="voice-preview hidden">
+          <audio id="voicePreviewAudio" controls></audio>
+          <span id="voiceDurText" class="voice-dur"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>4. 抖音草稿预设（复核后一键传草稿）</h2>
+          <span id="metaSaveTip" class="save-tip"></span>
+        </div>
+        <div class="form-group">
+          <label for="metaTitle">抖音作品标题</label>
+          <textarea id="metaTitle" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="metaTags">话题标签</label>
+          <input id="metaTags" type="text" />
+        </div>
+        <div class="form-group">
+          <label for="metaComment">首条置顶互动评论</label>
+          <textarea id="metaComment" rows="2"></textarea>
+        </div>
+        <label class="checkbox-row">
+          <input id="metaAiDecl" type="checkbox" checked />
+          <span>上传抖音时自动勾选「内容由 AI 生成」合规声明</span>
+        </label>
+        <button id="saveMetaBtn" class="btn primary full">保存抖音发布配置</button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

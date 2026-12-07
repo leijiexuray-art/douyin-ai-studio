@@ -1,0 +1,95 @@
+{
+  "title": "千亿算力泡沫：七十二小时市值蒸发深度复盘",
+  "subtitle": "INVESTIGATION // COMPUTE CYCLE",
+  "aspect": "16:9",
+  "ai_badge": "AI辅助制作",
+  "sources": [
+    "MarketWatch 2026Q3 财报季追踪：核心算力供应商单季资本开支同比暴增百分之一百四十",
+    "Bloomberg 终端行情数据：北美云厂商自由现金流连续两个季度环比收窄百分之十八",
+    "Reuters 供应链调研：下游商业化应用年化营收仅覆盖上游硬件折旧的百分之二十二",
+    "FT 机构资金流向报告：七十二小时内量化基金净流出科技板块超三百二十亿美元",
+    "Goldman Sachs 研报提示：高估值倍数与利润兑现时间差正引发新一轮估值重锚"
+  ],
+  "acts": [
+    {
+      "act": 1,
+      "name": "盛世头条",
+      "headline": "算力狂潮下的千亿神话",
+      "kicker": "FINANCIAL OBSERVER · SPECIAL REPORT",
+      "cards": [
+        {"label": "上游资本开支", "value": "+140%", "note": "单季投入创历史新高"},
+        {"label": "市场乐观预期", "value": "45x PE", "note": "估值锚定未来三年增长"}
+      ],
+      "lines": [
+        {"text": "过去半年算力芯片几乎每天都在创造财富神话。", "duration_hint": 3.5},
+        {"text": "上游资本开支同比暴增百分之一百四十。", "duration_hint": 3.5},
+        {"text": "所有人都相信只要买下显卡就能稳赚未来。", "duration_hint": 3.5}
+      ]
+    },
+    {
+      "act": 2,
+      "name": "暗流裂痕",
+      "headline": "繁荣账本里的隐形裂痕",
+      "kicker": "CASHFLOW AUDIT · WARNING SIGN",
+      "cards": [
+        {"label": "硬件折旧覆盖率", "value": "22%", "note": "下游应用营收严重滞后"},
+        {"label": "云厂商现金流", "value": "-18%", "note": "连续两季环比显著收窄"}
+      ],
+      "lines": [
+        {"text": "但拆开财报账本数字却没那么浪漫。", "duration_hint": 3.2},
+        {"text": "下游应用营收仅覆盖硬件折旧的百分之二十二。", "duration_hint": 3.8},
+        {"text": "云巨头的自由现金流也连续两个季度收窄百分之十八。", "duration_hint": 4.2}
+      ]
+    },
+    {
+      "act": 3,
+      "name": "碎屏警报",
+      "headline": "七十二小时流动性踩踏",
+      "kicker": "RED ALERT // MARGIN CALL",
+      "crash_nodes": [
+        {"time": "T+08h", "event": "指引不及预期", "delta": "-11.4%"},
+        {"time": "T+36h", "event": "量化基金抛售", "delta": "-320亿$"},
+        {"time": "T+72h", "event": "估值重锚触发", "delta": "-28.6%"}
+      ],
+      "lines": [
+        {"text": "当一份不及预期的季报落地警报瞬间拉响。", "duration_hint": 3.6},
+        {"text": "七十二小时内量化资金净流出超三百二十亿美元。", "duration_hint": 4.2},
+        {"text": "原本昂贵的信仰在杠杆平仓面前一触即溃。", "duration_hint": 3.6}
+      ]
+    },
+    {
+      "act": 4,
+      "name": "声波与断崖",
+      "headline": "华尔街分析师实时拆解",
+      "kicker": "LIVE WAVEFORM & CLIFF METRICS",
+      "lines": [
+        {"text": "海外机构在闭门纪要里敲响了估值警钟。", "duration_hint": 3.4},
+        {"text": "价格曲线像断崖一样击穿了过去九个月的支撑位。", "duration_hint": 4.0},
+        {"text": "技术本身没有错错的是把十年预期塞进一个季度。", "duration_hint": 4.2}
+      ]
+    },
+    {
+      "act": 5,
+      "name": "夜景余韵",
+      "headline": "周期的尽头是现金流",
+      "lines": [
+        {"text": "潮水退去后留在牌桌上的从来不是最疯狂的人。", "duration_hint": 4.0},
+        {"text": "而是那些在狂热里依然看得懂现金流的人。", "duration_hint": 3.8}
+      ]
+    }
+  ],
+  "english_quote": {
+    "speaker": "WALL STREET RESEARCH DESK",
+    "en_text": "Capital expenditure is sprinting ahead, while enterprise monetization is still walking.",
+    "zh_text": "资本开支正在狂奔，而企业级商业变现却仍在慢行。"
+  },
+  "chart_data": {
+    "title": "72小时核心算力指数断崖走势 (INDEX PTS)",
+    "labels": ["00h", "12h", "24h", "36h", "48h", "60h", "72h"],
+    "values": [100.0, 98.4, 91.2, 82.5, 76.1, 73.0, 71.4]
+  },
+  "closing_quote": {
+    "quote": "故事决定股价的上限，现金流决定生存的下限。",
+    "sub": "DATA JOURNALISM // VERIFIED TIMELINE"
+  }
+}
