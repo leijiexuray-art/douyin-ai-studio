@@ -333,6 +333,10 @@ function renderInspector() {
       cAudio.setAttribute("data-src", vp.sample_tts_url);
       cAudio.src = vp.sample_tts_url;
     }
+    const sInp = document.getElementById("cloneStyleInput");
+    if (sInp && !sInp.value && vp.default_style && document.activeElement !== sInp) {
+      sInp.value = vp.default_style;
+    }
   } else if (cWrap) {
     cWrap.classList.add("hidden");
   }
@@ -635,17 +639,18 @@ document.getElementById("consentFileInput").onchange = async (e) => {
 
 document.getElementById("runCloneTestBtn").onclick = async () => {
   const inp = document.getElementById("cloneTestInput");
+  const styleInp = document.getElementById("cloneStyleInput");
   const cMsg = document.getElementById("cloneStatusMsg");
   const btn = document.getElementById("runCloneTestBtn");
   btn.disabled = true;
   cMsg.dataset.busy = "1";
   cMsg.style.color = "#38bdf8";
-  cMsg.textContent = "⏳ 正在用你的克隆真声重新合成这句试听...";
+  cMsg.textContent = "⏳ 正在用你的克隆真声（去口音润色）重新合成这句试听...";
   try {
     const res = await fetch("/api/voice/test_tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: inp.value.trim() }),
+      body: JSON.stringify({ text: inp.value.trim(), style: styleInp ? styleInp.value.trim() : undefined }),
     });
     const data = await res.json();
     delete cMsg.dataset.busy;

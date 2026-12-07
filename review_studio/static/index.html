@@ -177,8 +177,12 @@
         <div id="cloneSampleWrap" class="hidden" style="margin-top:8px;">
           <div class="voice-tip" style="color:#34d399;font-weight:600;">✓ 你的 Gemini 克隆真声试听样片：</div>
           <audio id="cloneSampleAudio" controls style="width:100%;height:34px;margin-bottom:8px;"></audio>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label for="cloneStyleInput">口音润色 / 语气控制指令（默认强制标准普通话去口音）：</label>
+            <input id="cloneStyleInput" type="text" placeholder="Standard Mainland China Putonghua Mandarin broadcast pronunciation..." />
+          </div>
           <div class="git-remote-row" style="margin-bottom:0;">
-            <input id="cloneTestInput" type="text" value="大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并润色后的我本人的真实声音。" />
+            <input id="cloneTestInput" type="text" value="大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并去除方言口音、做过标准普通话润色后的真实声音。全球最赚钱的科技巨头，今年却在资本市场排队借钱。" />
             <button id="runCloneTestBtn" class="btn success">▶ 试听这句</button>
           </div>
         </div>

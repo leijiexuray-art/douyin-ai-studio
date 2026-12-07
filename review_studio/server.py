@@ -33,7 +33,12 @@ RULES_PATH = REPO_ROOT / "VIDEO_PRODUCTION_RULES.md"
 ENV_LOCAL_PATH = BASE_DIR / ".env.local"
 CLONE_META_PATH = VOICE_DIR / "google_voice_clone.json"
 MANDARIN_CONSENT_PHRASE = "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model."
-DEFAULT_TTS_TEST_TEXT = "大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并润色后的我本人的真实声音。"
+DEFAULT_TTS_TEST_TEXT = "大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并去除方言口音、做过标准普通话润色后的真实声音。全球最赚钱的科技巨头，今年却在资本市场排队借钱。"
+DEFAULT_TTS_STYLE = (
+    "Standard Mainland China Putonghua Mandarin broadcast pronunciation "
+    "(标准普通话播音吐字，零方言口音，严格区分平翘舌 z/c/s 与 zh/ch/sh、前后鼻音 in/ing 与 en/eng、边鼻音 n/l), "
+    "calm, natural, grounded documentary narrator delivery."
+)
 
 
 def read_json(path: Path, default):
@@ -212,12 +217,46 @@ def create_google_replicated_voice(source_wav: Path, consent_wav: Path) -> dict:
     raise RuntimeError(last_err)
 
 
-def synthesize_google_tts(text: str, voice_token: str, out_wav: Path) -> None:
+def synthesize_google_tts(text: str, voice_token: str, out_wav: Path, style: str = DEFAULT_TTS_STYLE) -> None:
     key = get_gemini_api_key()
     if not key:
         raise RuntimeError("未找到 GEMINI_API_KEY")
 
-    # Primary: generateContent endpoint
+    # Primary: /v1beta/interactions supports speech_metadata.style for Putonghua de-accent & delivery steering
+    inter_url = f"https://generativelanguage.googleapis.com/v1beta/interactions?key={key}"
+    content_item: dict = {"type": "text", "text": text}
+    if style.strip():
+        content_item["annotations"] = [{"type": "speech_metadata", "style": style.strip()}]
+    inter_payload = {
+        "model": "gemini-3.8-flash-tts",
+        "input": [{
+            "type": "user_input",
+            "content": [content_item],
+        }],
+        "response_format": {"type": "audio"},
+        "generation_config": {
+            "speech_config": [{"voice": voice_token}],
+        },
+    }
+    try:
+        resp = _post_google_json(inter_url, inter_payload)
+        out_audio = resp.get("output_audio") or {}
+        audio_b64 = out_audio.get("data") or ""
+        mime = out_audio.get("mime_type") or out_audio.get("mimeType") or ""
+        if not audio_b64:
+            for step in resp.get("steps", []):
+                if step.get("type") == "model_output":
+                    for item in step.get("content", []):
+                        if item.get("type") == "audio" and item.get("data"):
+                            audio_b64 = item["data"]
+                            mime = item.get("mime_type") or item.get("mimeType") or mime
+        if audio_b64:
+            out_wav.write_bytes(pcm_or_wav_to_wav_bytes(base64.b64decode(audio_b64), mime))
+            return
+    except Exception:
+        pass
+
+    # Fallback: generateContent endpoint
     gc_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key={key}"
     gc_payload = {
         "contents": [{"parts": [{"text": text}]}],
@@ -230,44 +269,12 @@ def synthesize_google_tts(text: str, voice_token: str, out_wav: Path) -> None:
             },
         },
     }
-    try:
-        resp = _post_google_json(gc_url, gc_payload)
-        parts = resp.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-        inline = next((p["inlineData"] for p in parts if "inlineData" in p), None)
-        if inline and inline.get("data"):
-            wav_bytes = pcm_or_wav_to_wav_bytes(base64.b64decode(inline["data"]), inline.get("mimeType", ""))
-            out_wav.write_bytes(wav_bytes)
-            return
-    except Exception:
-        pass
-
-    # Fallback: official /v1beta/interactions endpoint documented for replicated voice IDs
-    inter_url = f"https://generativelanguage.googleapis.com/v1beta/interactions?key={key}"
-    inter_payload = {
-        "model": "gemini-3.8-flash-tts",
-        "input": [{
-            "type": "user_input",
-            "content": [{"type": "text", "text": text}],
-        }],
-        "response_format": {"type": "audio"},
-        "generation_config": {
-            "speech_config": [{"voice": voice_token}],
-        },
-    }
-    resp = _post_google_json(inter_url, inter_payload)
-    out_audio = resp.get("output_audio") or {}
-    audio_b64 = out_audio.get("data") or ""
-    mime = out_audio.get("mime_type") or out_audio.get("mimeType") or ""
-    if not audio_b64:
-        for step in resp.get("steps", []):
-            if step.get("type") == "model_output":
-                for item in step.get("content", []):
-                    if item.get("type") == "audio" and item.get("data"):
-                        audio_b64 = item["data"]
-                        mime = item.get("mime_type") or item.get("mimeType") or mime
-    if not audio_b64:
+    resp = _post_google_json(gc_url, gc_payload)
+    parts = resp.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    inline = next((p["inlineData"] for p in parts if "inlineData" in p), None)
+    if not inline or not inline.get("data"):
         raise RuntimeError(f"TTS 响应缺少音频数据: {json.dumps(resp, ensure_ascii=False)[:300]}")
-    wav_bytes = pcm_or_wav_to_wav_bytes(base64.b64decode(audio_b64), mime)
+    wav_bytes = pcm_or_wav_to_wav_bytes(base64.b64decode(inline["data"]), inline.get("mimeType", ""))
     out_wav.write_bytes(wav_bytes)
 
 
@@ -297,6 +304,7 @@ def get_voice_profile() -> dict:
         "clone_ready": bool(clone_meta.get("voice_token")),
         "clone_mode": clone_meta.get("mode", ""),
         "clone_error": clone_meta.get("last_error", ""),
+        "default_style": DEFAULT_TTS_STYLE,
         "sample_tts_url": f"/voice/clone_sample_test.wav?v={int(sample_wav.stat().st_mtime)}" if sample_wav.is_file() else None,
     }
 
@@ -770,8 +778,9 @@ class ReviewHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "尚未生成 Google 克隆音色，请先录制 5 秒授权声明", "voice_profile": get_voice_profile()})
                 return
             text = (body.get("text") or "").strip() or DEFAULT_TTS_TEST_TEXT
+            style = body.get("style") if body.get("style") is not None else DEFAULT_TTS_STYLE
             try:
-                synthesize_google_tts(text, token, VOICE_DIR / "clone_sample_test.wav")
+                synthesize_google_tts(text, token, VOICE_DIR / "clone_sample_test.wav", style=style)
                 self._send_json(HTTPStatus.OK, {"ok": True, "voice_profile": get_voice_profile()})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "voice_profile": get_voice_profile()})

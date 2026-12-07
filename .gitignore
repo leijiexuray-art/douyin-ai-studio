@@ -14,4 +14,4 @@ hot_topic_pipeline/output/*.mp4
 review_studio/.env*
 review_studio/voice_profile/google_voice_clone.json
 review_studio/voice_profile/consent_raw.*
-review_studio/voice_profile/clone_sample_test.wav
+review_studio/voice_profile/clone_sample_*.wav
