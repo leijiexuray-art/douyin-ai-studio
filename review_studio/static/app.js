@@ -94,11 +94,18 @@ function checkJobTransitions(newJobs) {
 }
 
 async function fetchState() {
-  let res = await fetch("/api/state");
-  if (!res.ok) {
-    res = await fetch("/state.json");
+  let next;
+  try {
+    const res = await fetch("/api/state");
+    const ct = res.headers.get("content-type") || "";
+    if (res.ok && ct.includes("application/json")) {
+      next = await res.json();
+    }
+  } catch (_) {}
+  if (!next) {
+    const res = await fetch("/state.json?t=" + Date.now());
+    next = await res.json();
   }
-  const next = await res.json();
   checkJobTransitions(next.jobs);
   state = next;
   renderAll();
@@ -112,7 +119,7 @@ function renderRevisionBanner() {
   const banner = document.getElementById("revisionBanner");
   const jobs = state.jobs || {};
   const map = jobs.schemes || {};
-  const keys = ["A", "B", "C", "D", "E"].filter((k) => map[k]);
+  const keys = Object.keys(map);
   if (!keys.length || jobs.batch_status === "idle") {
     banner.classList.add("hidden");
     return;
