@@ -1,41 +1,41 @@
 {
-  "updated_at": "2026-12-07 23:36:15",
+  "updated_at": "2026-12-08 13:30:11",
   "batch_status": "completed",
-  "summary": "✓ 全部 5 套方案已按你的 14 条修改意见与全局规范库在 Gemini 云端完成 V2 重制、质检与推送（5 / 5）！",
+  "summary": "✓ 全部 5 套 V2 成片（A–E）已重配为你选定的 Google 个人原生质感声音（raw_nostyle）并保留原云端配乐与音效！",
   "schemes": {
     "A": {
       "status": "completed",
-      "version": "v2",
-      "stage": "✓ V2 已完成并入库（122.42s · 9页大字号 · 全9项修改已质检通过）",
-      "updated_at": "23:03:34",
+      "version": "v2 + 个人真声",
+      "stage": "✓ 已完成（122.42s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
+      "updated_at": "13:29:03",
       "changelog": []
     },
     "B": {
       "status": "completed",
-      "version": "v2",
-      "stage": "✓ V2 已完成并入库（108.43s · 8页大字号 · 全A规范审计修复并已质检通过）",
-      "updated_at": "23:35:02",
+      "version": "v2 + 个人真声",
+      "stage": "✓ 已完成（108.43s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
+      "updated_at": "13:29:03",
       "changelog": []
     },
     "C": {
       "status": "completed",
-      "version": "v2",
-      "stage": "✓ V2 已完成并入库（112.93s · 9页大字号 · 已重构 00:24 顺时针闭环与冲击/机会页）",
-      "updated_at": "23:05:25",
+      "version": "v2 + 个人真声",
+      "stage": "✓ 已完成（112.93s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
+      "updated_at": "13:29:03",
       "changelog": []
     },
     "D": {
       "status": "completed",
-      "version": "v2",
-      "stage": "✓ V2 已完成并入库（122.50s · 8页大字号 · 已清除 $30.00 白线并完成整片拆页扩容）",
-      "updated_at": "23:07:12",
+      "version": "v2 + 个人真声",
+      "stage": "✓ 已完成（122.50s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
+      "updated_at": "13:29:03",
       "changelog": []
     },
     "E": {
       "status": "completed",
-      "version": "v2",
-      "stage": "✓ V2 已完成并入库（112.53s · 8页大字号 · 按A-D规范重制并已质检通过）",
-      "updated_at": "23:36:15",
+      "version": "v2 + 个人真声",
+      "stage": "✓ 已完成（112.53s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
+      "updated_at": "13:29:03",
       "changelog": []
     }
   }
