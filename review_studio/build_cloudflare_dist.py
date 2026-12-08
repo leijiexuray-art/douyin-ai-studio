@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Build static Cloudflare Pages bundle (cloud_dist/) for silklab-studio.pages.dev."""
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BASE_DIR.parent
+STATIC_DIR = BASE_DIR / "static"
+EPISODES_DIR = REPO_ROOT / "episodes"
+DIST_DIR = REPO_ROOT / "cloud_dist"
+MAX_CF_FILE_BYTES = 25 * 1024 * 1024  # Cloudflare Pages 25 MiB single-file limit
+
+
+def read_json(path: Path, default):
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def build() -> None:
+    if DIST_DIR.exists():
+        shutil.rmtree(DIST_DIR)
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+
+    for asset in ("index.html", "app.js", "styles.css"):
+        shutil.copy2(STATIC_DIR / asset, DIST_DIR / asset)
+
+    schemes_payload = read_json(BASE_DIR / "schemes_data.json", {"schemes": []})
+    feedback_payload = read_json(BASE_DIR / "feedback.json", {})
+    jobs_payload = read_json(BASE_DIR / "revision_jobs.json", {"batch_status": "idle", "schemes": {}})
+    rules_path = REPO_ROOT / "VIDEO_PRODUCTION_RULES.md"
+    rules_md = rules_path.read_text(encoding="utf-8") if rules_path.exists() else ""
+
+    schemes = []
+    for item in schemes_payload.get("schemes", []):
+        sid = item["id"]
+        ep_dir = EPISODES_DIR / f"scheme_{sid}"
+        dst_ep_dir = DIST_DIR / "episodes" / f"scheme_{sid}"
+        dst_ep_dir.mkdir(parents=True, exist_ok=True)
+
+        mp4 = ep_dir / "output.mp4"
+        qa_png = ep_dir / "qa_5x5.png"
+        v3_json = ep_dir / "audio_timeline_v3.json"
+
+        entry = dict(item)
+        if mp4.exists():
+            shutil.copy2(mp4, dst_ep_dir / "output.mp4")
+            entry["video_url"] = f"/episodes/scheme_{sid}/output.mp4?v={int(mp4.stat().st_mtime)}"
+        if qa_png.exists():
+            shutil.copy2(qa_png, dst_ep_dir / "qa_5x5.png")
+            entry["has_qa_png"] = True
+        if v3_json.exists():
+            shutil.copy2(v3_json, dst_ep_dir / "audio_timeline_v3.json")
+        schemes.append(entry)
+
+    state = {
+        "schemes": schemes,
+        "feedback": feedback_payload,
+        "jobs": jobs_payload,
+        "rules_markdown": rules_md,
+        "voice_profile": {"recorded": False},
+        "git": {
+            "initialized": True,
+            "branch": "main (Cloudflare Pages)",
+            "remote_url": "https://github.com/leijiexuray-art/douyin-ai-studio",
+            "dirty_count": 0,
+            "commits": [],
+        },
+    }
+    (DIST_DIR / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Verify Cloudflare Pages 25 MiB limit per file
+    oversized = []
+    total_bytes = 0
+    file_count = 0
+    for p in sorted(DIST_DIR.rglob("*")):
+        if p.is_file():
+            sz = p.stat().st_size
+            total_bytes += sz
+            file_count += 1
+            if sz >= MAX_CF_FILE_BYTES:
+                oversized.append((str(p.relative_to(DIST_DIR)), sz))
+    if oversized:
+        raise RuntimeError(f"Files exceed 25 MiB Cloudflare Pages limit: {oversized}")
+
+    print(f"Built {DIST_DIR}: {file_count} files, {total_bytes / (1024 * 1024):.2f} MiB total (all < 25 MiB)")
+
+
+if __name__ == "__main__":
+    build()

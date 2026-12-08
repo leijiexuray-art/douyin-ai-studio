@@ -4,8 +4,7 @@ __pycache__/
 **/.tmp*
 **/.preview/
 review_studio/voice_profile/raw_upload.*
-flow_drama/clips/
-flow_drama/output/episode01_final.mp4
+cloud_dist/
 gemini_outputs/*.mp4
 hot_topic_pipeline/output/*.mp4
 *.crdownload

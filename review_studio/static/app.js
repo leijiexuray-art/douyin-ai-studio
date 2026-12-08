@@ -94,7 +94,10 @@ function checkJobTransitions(newJobs) {
 }
 
 async function fetchState() {
-  const res = await fetch("/api/state");
+  let res = await fetch("/api/state");
+  if (!res.ok) {
+    res = await fetch("/state.json");
+  }
   const next = await res.json();
   checkJobTransitions(next.jobs);
   state = next;
