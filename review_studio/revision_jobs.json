@@ -1,41 +1,48 @@
 {
-  "updated_at": "2026-12-08 16:14:06",
-  "batch_status": "completed",
-  "summary": "✓ 全部 5 套 V2 成片（A–E）已重配为你选定的 1 号「自然饱满版」个人真声（emo1_lively + 分句剧情起伏），完整保留原画面与云端配乐！",
+  "updated_at": "2026-12-08 23:28:00",
+  "batch_status": "cloud_rendering",
+  "summary": "⚡ 已通过 GitHub MCP 排入 Gemini 云端任务队列：EP02（方案 F：阿里 HappyWan 价砍 3 成）+ 方案 C V3（00:39 流量抽水闭环修复与 76% 安全区字幕）。",
   "schemes": {
     "A": {
       "status": "completed",
       "version": "v2 + 自然饱满真声",
-      "stage": "✓ 已完成（122.42s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "stage": "✓ 已完成（122.42s · 1080p60 · 已上线抖音 EP01）",
       "updated_at": "16:14:06",
       "changelog": []
     },
     "B": {
       "status": "completed",
-      "version": "v2 + 自然饱满真声",
-      "stage": "✓ 已完成（108.42s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
-      "updated_at": "16:14:06",
+      "version": "v3_audio_first + 自然饱满真声",
+      "stage": "✓ 已完成（107.48s · 1080p60 原生音画同步成片）",
+      "updated_at": "20:30:33",
       "changelog": []
     },
     "C": {
-      "status": "completed",
-      "version": "v2 + 自然饱满真声",
-      "stage": "✓ 已完成（112.92s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
-      "updated_at": "16:14:06",
+      "status": "queued",
+      "version": "v3_anchor_fix",
+      "stage": "⏳ 已入队 Gemini 云端（修复 00:39 流量抽水闭环 + 字幕上提至 74%-80% + 收藏定格卡）",
+      "updated_at": "23:28:00",
       "changelog": []
     },
     "D": {
       "status": "completed",
       "version": "v2 + 自然饱满真声",
-      "stage": "✓ 已完成（122.50s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "stage": "✓ 已完成（122.50s · 1080p60 · 标题已修正为122s实长）",
       "updated_at": "16:14:06",
       "changelog": []
     },
     "E": {
       "status": "completed",
       "version": "v2 + 自然饱满真声",
-      "stage": "✓ 已完成（112.47s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "stage": "✓ 已完成（112.47s · 1080p60）",
       "updated_at": "16:14:06",
+      "changelog": []
+    },
+    "F": {
+      "status": "queued",
+      "version": "ep02_hot_topic_v3",
+      "stage": "⏳ 已入队 Gemini 云端（EP02 热点：阿里 HappyWan 砍价 70%，400亿短剧谁清场）",
+      "updated_at": "23:28:00",
       "changelog": []
     }
   }
