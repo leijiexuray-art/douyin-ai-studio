@@ -1,41 +1,41 @@
 {
-  "updated_at": "2026-12-08 13:30:11",
+  "updated_at": "2026-12-08 16:14:06",
   "batch_status": "completed",
-  "summary": "✓ 全部 5 套 V2 成片（A–E）已重配为你选定的 Google 个人原生质感声音（raw_nostyle）并保留原云端配乐与音效！",
+  "summary": "✓ 全部 5 套 V2 成片（A–E）已重配为你选定的 1 号「自然饱满版」个人真声（emo1_lively + 分句剧情起伏），完整保留原画面与云端配乐！",
   "schemes": {
     "A": {
       "status": "completed",
-      "version": "v2 + 个人真声",
-      "stage": "✓ 已完成（122.42s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
-      "updated_at": "13:29:03",
+      "version": "v2 + 自然饱满真声",
+      "stage": "✓ 已完成（122.42s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "updated_at": "16:14:06",
       "changelog": []
     },
     "B": {
       "status": "completed",
-      "version": "v2 + 个人真声",
-      "stage": "✓ 已完成（108.43s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
-      "updated_at": "13:29:03",
+      "version": "v2 + 自然饱满真声",
+      "stage": "✓ 已完成（108.42s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "updated_at": "16:14:06",
       "changelog": []
     },
     "C": {
       "status": "completed",
-      "version": "v2 + 个人真声",
-      "stage": "✓ 已完成（112.93s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
-      "updated_at": "13:29:03",
+      "version": "v2 + 自然饱满真声",
+      "stage": "✓ 已完成（112.92s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "updated_at": "16:14:06",
       "changelog": []
     },
     "D": {
       "status": "completed",
-      "version": "v2 + 个人真声",
-      "stage": "✓ 已完成（122.50s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
-      "updated_at": "13:29:03",
+      "version": "v2 + 自然饱满真声",
+      "stage": "✓ 已完成（122.50s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "updated_at": "16:14:06",
       "changelog": []
     },
     "E": {
       "status": "completed",
-      "version": "v2 + 个人真声",
-      "stage": "✓ 已完成（112.53s · 1080p60 原画面 + Google 个人原生真声 + 原云端配乐完美卡点）",
-      "updated_at": "13:29:03",
+      "version": "v2 + 自然饱满真声",
+      "stage": "✓ 已完成（112.47s · 1080p60 原画面 + 1号自然饱满个人真声 + 分句情绪起伏 + 原云端配乐）",
+      "updated_at": "16:14:06",
       "changelog": []
     }
   }
