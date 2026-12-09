@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-08 23:28:00",
-  "batch_status": "cloud_rendering",
-  "summary": "⚡ 已通过 GitHub MCP 排入 Gemini 云端任务队列：EP02（方案 F：阿里 HappyWan 价砍 3 成）+ 方案 C V3（00:39 流量抽水闭环修复与 76% 安全区字幕）。",
+  "updated_at": "2026-12-09 00:28:30",
+  "batch_status": "completed",
+  "summary": "✅ Gemini 云端已完成 EP02（方案 F：阿里 HappyWan 砍价70% · 131.48s · 6.85MiB）与方案 C V3（流量抽水闭环修复 + 74%-80%安全区字幕 + P08收藏卡 · 143.64s · 6.97MiB）1080×1920 60fps 渲染与 5×5 质检，单文件 MP4 与 QA 图已同步至 Google Drive，时间轴/渲染脚本与元数据已写入 main。",
   "schemes": {
     "A": {
       "status": "completed",
@@ -18,11 +18,22 @@
       "changelog": []
     },
     "C": {
-      "status": "queued",
-      "version": "v3_anchor_fix",
-      "stage": "⏳ 已入队 Gemini 云端（修复 00:39 流量抽水闭环 + 字幕上提至 74%-80% + 收藏定格卡）",
-      "updated_at": "23:28:00",
-      "changelog": []
+      "status": "completed",
+      "version": "v3_audio_first_anchor",
+      "stage": "✓ 已完成（143.64s · 6.97 MiB <= 23 MiB · 1080p60 · 已修复00:39流量抽水闭环 + 74%-80%字幕 + P08收藏卡）",
+      "updated_at": "00:28:30",
+      "drive_mp4_url": "https://drive.google.com/file/d/1XIG23gvPGsv5_rDvw1UMmpWiEUf-6ZZY/view?usp=drivesdk",
+      "drive_mp4_file_id": "1XIG23gvPGsv5_rDvw1UMmpWiEUf-6ZZY",
+      "drive_mp4_bytes": 7308541,
+      "drive_mp4_sha256": "74984a8991360bd87d0a5734ea93699badb3e050aeefa58e15bfb9bc511dbaf9",
+      "drive_qa_url": "https://drive.google.com/file/d/1aRE0zeOLAwq2Ad4aay-Sv7EAWczbo2wl/view?usp=drivesdk",
+      "drive_qa_file_id": "1aRE0zeOLAwq2Ad4aay-Sv7EAWczbo2wl",
+      "changelog": [
+        "修复 feedback C_1796659550600：口播与中心标题直接说「看这张流量抽水闭环」，去掉「顺时针」三字",
+        "全片主字幕上提至屏幕高度 74%–80% 安全区（距底留空 >20%），右侧留空 14.4%",
+        "新增 P08 高对比「2026实体与餐饮开店3条保命铁律」一图流收藏定格卡与「老雷拆暗账 · 实体暗账」印章",
+        "全片移除画面内 AI辅助制作 水印，单文件 6.97 MiB 直传 Google Drive"
+      ]
     },
     "D": {
       "status": "completed",
@@ -39,11 +50,23 @@
       "changelog": []
     },
     "F": {
-      "status": "queued",
-      "version": "ep02_hot_topic_v3",
-      "stage": "⏳ 已入队 Gemini 云端（EP02 热点：阿里 HappyWan 砍价 70%，400亿短剧谁清场）",
-      "updated_at": "23:28:00",
-      "changelog": []
+      "status": "completed",
+      "version": "ep02_hot_topic_v3_anchor",
+      "stage": "✓ 已完成（131.48s · 6.85 MiB <= 23 MiB · 1080p60 · EP02 阿里 HappyWan 砍价70% · 待审阅）",
+      "updated_at": "00:28:30",
+      "drive_mp4_url": "https://drive.google.com/file/d/1_pJk7MaG77yLoCV2GuHmr3XRgyICNqoE/view?usp=drivesdk",
+      "drive_mp4_file_id": "1_pJk7MaG77yLoCV2GuHmr3XRgyICNqoE",
+      "drive_mp4_bytes": 7186953,
+      "drive_mp4_sha256": "11709268416293c5b6efe15c4203909a98f45aa4e3f976450e49503493d2d8f6",
+      "drive_qa_url": "https://drive.google.com/file/d/1W1RoBrF873aZLqLomROXU-bSvFvRdW3A/view?usp=drivesdk",
+      "drive_qa_file_id": "1W1RoBrF873aZLqLomROXU-bSvFvRdW3A",
+      "changelog": [
+        "Audio-First V3 逐拍生成普通话真声并精确测时输出 episodes/scheme_F/audio_timeline_v3.json（131.478s）",
+        "首帧前3秒巨字锤「视频生成价砍70% / 400亿牌桌掀翻」+ 左上固定极简印章「老雷拆暗账 · EP02」",
+        "P02 嵌入 2026-12-08 阿里 HappyWan 首发实帧、财经媒体原件切片与 Segmind 实测对比图",
+        "P04 顺时针逐拍点亮「算力暴降洗牌闭环」(#01→#02→#03→#04 零提前剧透)",
+        "全片主字幕上提至 74%–80% 安全区、右侧留空 14.4%、P08 一图流收藏定格卡、P09 央行预警AI影子银行下期钩子、零AI水印"
+      ]
     }
   }
 }

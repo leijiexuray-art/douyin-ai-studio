@@ -58,14 +58,14 @@
       "id": "C",
       "name": "方案 C · 商业暗线解剖",
       "short_name": "C 商业暗线",
-      "tagline": "Gemini Carbon 已出片 · 财报/门店实证 + 利益分配拓扑图",
+      "tagline": "Gemini Carbon 音频先行 V3 · 流量抽水闭环 + 74%-80%安全区 + P08收藏定格卡",
       "visual_style": "9:16 1080p60 Editorial Bill Dissection + Profit Chain Topology",
       "topic_title": "卖爆了却狂亏：切开网红爆款与平台补贴暗账",
       "repo_path": "episodes/scheme_C",
-      "video_url": "/episodes/scheme_C/output.mp4?v=1796717078",
+      "video_url": "/episodes/scheme_C/output.mp4?v=1796747262",
       "expected_filename": "2026_卖爆却亏钱_商业暗线解剖_1080x1920_60fps.mp4",
       "gemini_url": "https://gemini.google.com/app/aca6fc71ab1802c7",
-      "duration_label": "112.92s · 1080×1920 60fps · Google自然饱满真声 V2 成片就绪",
+      "duration_label": "143.64s · 1080×1920 60fps · 音频先行 V3 安全区精修成片就绪 (6.97 MiB)",
       "sources": [
         "2026 头部消费/茶饮上市财报真实毛利与履约成本拆分",
         "商业地产与本地生活平台抽佣/投流费率公开数据",
@@ -78,8 +78,10 @@
         "ai_declaration": true,
         "status": "pending_review"
       },
-      "has_render_py": false,
-      "has_qa_png": true
+      "has_render_py": true,
+      "has_qa_png": true,
+      "drive_mp4_url": "https://drive.google.com/file/d/1XIG23gvPGsv5_rDvw1UMmpWiEUf-6ZZY/view?usp=drivesdk",
+      "drive_qa_url": "https://drive.google.com/file/d/1aRE0zeOLAwq2Ad4aay-Sv7EAWczbo2wl/view?usp=drivesdk"
     },
     {
       "id": "D",
@@ -133,6 +135,37 @@
         "status": "pending_review"
       },
       "has_render_py": false,
+      "has_qa_png": true
+    },
+    {
+      "id": "F",
+      "name": "方案 F · 每日热点暗账（EP02）",
+      "short_name": "F EP02热点",
+      "tagline": "Gemini Carbon 音频先行 V3 · 12.08阿里HappyWan原件切片 + 算力暴降洗牌闭环 + P08收藏卡",
+      "visual_style": "9:16 1080p60 Dark Financial Cinema + 2026-12-08 Primary Press Clipping + ANCHOR Safe-Zone",
+      "topic_title": "阿里今日突发 HappyWan 把 AI 视频价砍到 3 成：400 亿短剧与套壳中间商，谁一夜清场？",
+      "repo_path": "episodes/scheme_F",
+      "video_url": "/episodes/scheme_F/output.mp4?v=1796747261",
+      "drive_mp4_url": "https://drive.google.com/file/d/1_pJk7MaG77yLoCV2GuHmr3XRgyICNqoE/view?usp=drivesdk",
+      "drive_qa_url": "https://drive.google.com/file/d/1W1RoBrF873aZLqLomROXU-bSvFvRdW3A/view?usp=drivesdk",
+      "expected_filename": "EP02_scheme_F_output.mp4",
+      "gemini_url": "https://gemini.google.com/app/887c22ddb65bc771",
+      "duration_label": "131.48s · 1080×1920 60fps · 音频先行 V3 (ANCHOR 规范11-16) 成片就绪 (6.85 MiB)",
+      "sources": [
+        "2026-12-08 凤凰科技/东方财富：阿里发布 HappyWan 视频大模型，单次原生45秒直出、70组全模态参考，API最低 0.3元/秒",
+        "2026-12-08 Segmind 同题实测：6组测试总花费 $6.82 vs Seedance 2.5 $20.34，成本直降 66%–72%（约竞品3成）",
+        "DataEye 研究院 2026：预计国内AI剧/漫剧市场规模达 400 亿元，2026H1 抖音端新剧达 22.19 万部",
+        "2026-12-03 中国人民银行行长潘功胜致辞预警：部分国家AI投资高度依赖高风险借贷与影子银行（P09下期钩子）"
+      ],
+      "douyin_meta": {
+        "title": "AI视频价一夜砍掉70%！阿里HappyWan掀翻400亿短剧牌桌，谁会归零？",
+        "hashtags": "#AI短剧 #商业暗账 #阿里HappyWan #老雷拆暗账 #Vibe知识",
+        "pinned_comment": "AI生成45秒视频成本被打到3成：你觉得明年真人短剧小作坊会被清场（扣1），还是普通人单兵拍大片的机会来了（扣2）？评论区聊聊👇",
+        "collection": "《老雷拆暗账 · 第一季》",
+        "ai_declaration": true,
+        "status": "pending_review"
+      },
+      "has_render_py": true,
       "has_qa_png": true
     }
   ]
