@@ -564,7 +564,7 @@ def split_rgb_a(rgba: Image.Image) -> tuple[Image.Image, Image.Image]:
 
 
 def main() -> None:
-    tl_path = EP_DIR / "audio_timeline_v4.json"
+    tl_path = EP_DIR / "audio_timeline_v5.json"
     master_wav = INTER_DIR / "master_F_48k.wav"
     out_mp4 = EP_DIR / "output.mp4"
     qa_png = EP_DIR / "qa_5x5.png"
