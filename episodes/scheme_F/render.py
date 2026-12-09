@@ -24,8 +24,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
 FPS = 60
-SAFE_L = 48
-SAFE_R = 924          # Leaves right 156px (14.4%) clear for Douyin floating action icons
+SAFE_L = 80
+SAFE_R = 948          # Leaves left 80px (7.4%) anti-crop margin & right 132px (12.2%) clear for Douyin icons
 SAFE_W = SAFE_R - SAFE_L
 SAFE_CX = SAFE_L + SAFE_W // 2  # 486
 SUB_TOP = 1422        # 74.06% of 1920
@@ -390,24 +390,24 @@ def render_p04_topology(base_header: Image.Image, step: int, step_prog: float, t
 
     if step >= 1:
         p = step_prog if step == 1 else 1.0
-        draw_node((226, 242, 746, 434), "#01 源头冲击", "巨头价格战：API 压到 3 成", "HappyWan 0.3元/秒起 · 45秒原生直出", gold, min(1.0, p * 2.5))
+        draw_node((SAFE_CX - 260, 242, SAFE_CX + 260, 434), "#01 源头冲击", "巨头价格战：API 压到 3 成", "HappyWan 0.3元/秒起 · 45秒原生直出", gold, min(1.0, p * 2.5))
     if step >= 2:
         p = step_prog if step == 2 else 1.0
-        draw_glowing_arc(d, (746, 345), (868, 455), (780, 686), min(1.0, p * 2.0), red, t_sec)
+        draw_glowing_arc(d, (SAFE_CX + 260, 345), (SAFE_R - 52, 455), (SAFE_CX + 294, 686), min(1.0, p * 2.0), red, t_sec)
         if p > 0.2:
-            draw_node((592, 690, 922, 926), "#02 中间清场", "套壳与外包毛利归零", "纯靠倒卖接口加价彻底失灵", red, min(1.0, (p - 0.2) * 2.2))
+            draw_node((SAFE_CX + 104, 690, SAFE_R, 926), "#02 中间清场", "套壳与外包毛利归零", "纯靠倒卖接口加价彻底失灵", red, min(1.0, (p - 0.2) * 2.2))
     if step >= 3:
         p = step_prog if step == 3 else 1.0
-        draw_glowing_arc(d, (780, 930), (868, 1155), (748, 1270), min(1.0, p * 2.0), cyan, t_sec + 0.3)
+        draw_glowing_arc(d, (SAFE_CX + 294, 930), (SAFE_R - 52, 1155), (SAFE_CX + 262, 1270), min(1.0, p * 2.0), cyan, t_sec + 0.3)
         if p > 0.2:
-            draw_node((226, 1180, 746, 1372), "#03 产能井喷", "400 亿短剧供给暴涨 10 倍", "制作门槛消失，海量AI剧涌入", cyan, min(1.0, (p - 0.2) * 2.2))
+            draw_node((SAFE_CX - 260, 1180, SAFE_CX + 260, 1372), "#03 产能井喷", "400 亿短剧供给暴涨 10 倍", "制作门槛消失，海量AI剧涌入", cyan, min(1.0, (p - 0.2) * 2.2))
     if step >= 4:
         p = step_prog if step == 4 else 1.0
-        draw_glowing_arc(d, (224, 1270), (105, 1155), (195, 930), min(1.0, p * 2.2), green, t_sec + 0.6)
+        draw_glowing_arc(d, (SAFE_CX - 262, 1270), (SAFE_L + 53, 1155), (SAFE_CX - 291, 930), min(1.0, p * 2.2), green, t_sec + 0.6)
         if p > 0.18:
-            draw_node((50, 690, 380, 926), "#04 利润终局", "好剧本与入口拿走 90%", "画面泛滥后，注意力最稀缺", green, min(1.0, (p - 0.18) * 2.4))
+            draw_node((SAFE_L, 690, SAFE_CX - 104, 926), "#04 利润终局", "好剧本与入口拿走 90%", "画面泛滥后，注意力最稀缺", green, min(1.0, (p - 0.18) * 2.4))
         if p > 0.45:
-            draw_glowing_arc(d, (195, 686), (105, 455), (224, 345), min(1.0, (p - 0.45) * 2.0), gold, t_sec + 0.9)
+            draw_glowing_arc(d, (SAFE_CX - 291, 686), (SAFE_L + 53, 455), (SAFE_CX - 262, 345), min(1.0, (p - 0.45) * 2.0), gold, t_sec + 0.9)
     return im
 
 
@@ -564,7 +564,7 @@ def split_rgb_a(rgba: Image.Image) -> tuple[Image.Image, Image.Image]:
 
 
 def main() -> None:
-    tl_path = EP_DIR / "audio_timeline_v3.json"
+    tl_path = EP_DIR / "audio_timeline_v4.json"
     master_wav = INTER_DIR / "master_F_48k.wav"
     out_mp4 = EP_DIR / "output.mp4"
     qa_png = EP_DIR / "qa_5x5.png"
