@@ -167,6 +167,35 @@
       },
       "has_render_py": true,
       "has_qa_png": true
+    },
+    {
+      "id": "G",
+      "name": "方案 G · 央行预警 AI 影子银行暗账（EP03）",
+      "short_name": "G EP03影子银行",
+      "tagline": "Gemini Carbon 双画幅 (9:16 + B站16:9) · emo1_lively 克隆原声 + 风险过渡句 + 无片尾预告",
+      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) Dark Wall Street & Compute Cinema + Primary PBOC-IMF Clipping",
+      "topic_title": "买显卡的钱竟是刷华尔街高利贷？央行罕见点名「AI影子银行」4万亿表外暗账！",
+      "repo_path": "episodes/scheme_G",
+      "video_url": "/episodes/scheme_G/output.mp4",
+      "video_16x9_url": "/episodes/scheme_G/output_16x9.mp4",
+      "expected_filename": "EP03_scheme_G_output.mp4",
+      "duration_label": "云端双画幅渲染中（9:16 抖红快 + 16:9 B站）",
+      "sources": [
+        "2026-12 中国人民银行-IMF「人工智能、货币政策和金融稳定」高级别会议致辞：警惕部分国家AI投资过度依赖高风险借贷与影子银行、科技巨头演变为类金融企业",
+        "华尔街私募信贷实证：CoreWeave 借助表外 SPV 隔离架构，以英伟达 GPU 硬件与 Meta 长期算力租约作抵押融资 43–45 亿美元",
+        "另类资管与表外合资模式：Blackstone（黑石）、Blue Owl Capital 携养老金/保险资金注资超大型数据中心项目，剥离科技巨头表内资本开支",
+        "中美算力融资对比：海外高度依赖私募信贷与表外 SPV 杠杆 vs 国内依托股权融资与国家电网绿电基建托底"
+      ],
+      "douyin_meta": {
+        "title": "买显卡的钱竟是刷高利贷？央行罕见点名AI影子银行暗账！",
+        "hashtags": "#AI影子银行 #商业暗账 #算力泡沫 #老雷拆暗账 #Vibe知识",
+        "pinned_comment": "央行罕见点名海外“AI影子银行”——你觉得硅谷这轮拿GPU显卡抵押借私募高息债，最后会靠AI应用赚回本软着陆（扣1），还是重演次贷式表外连环违约（扣2）？另外下期老雷准备深扒「大模型API推理成本暴跌90%背后的稀疏路由与电力暗账」，想看的评论区扣3👇",
+        "collection": "《老雷拆暗账 · 第一季》",
+        "ai_declaration": true,
+        "status": "pending_review"
+      },
+      "has_render_py": true,
+      "has_qa_png": true
     }
   ]
 }

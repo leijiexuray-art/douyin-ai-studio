@@ -42,16 +42,24 @@ def build() -> None:
         dst_ep_dir.mkdir(parents=True, exist_ok=True)
 
         mp4 = ep_dir / "output.mp4"
+        mp4_16x9 = ep_dir / "output_16x9.mp4"
         qa_png = ep_dir / "qa_5x5.png"
+        qa_16x9_png = ep_dir / "qa_5x5_16x9.png"
         v3_json = ep_dir / "audio_timeline_v3.json"
 
         entry = dict(item)
         if mp4.exists():
             shutil.copy2(mp4, dst_ep_dir / "output.mp4")
             entry["video_url"] = f"/episodes/scheme_{sid}/output.mp4?v={int(mp4.stat().st_mtime)}"
+        if mp4_16x9.exists():
+            shutil.copy2(mp4_16x9, dst_ep_dir / "output_16x9.mp4")
+            entry["video_16x9_url"] = f"/episodes/scheme_{sid}/output_16x9.mp4?v={int(mp4_16x9.stat().st_mtime)}"
         if qa_png.exists():
             shutil.copy2(qa_png, dst_ep_dir / "qa_5x5.png")
             entry["has_qa_png"] = True
+        if qa_16x9_png.exists():
+            shutil.copy2(qa_16x9_png, dst_ep_dir / "qa_5x5_16x9.png")
+            entry["has_qa_16x9_png"] = True
         if v3_json.exists():
             shutil.copy2(v3_json, dst_ep_dir / "audio_timeline_v3.json")
         schemes.append(entry)
