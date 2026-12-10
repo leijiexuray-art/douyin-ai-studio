@@ -19,16 +19,18 @@ function fmtTime(sec) {
 }
 
 function statusLabel(st) {
-  if (st === "approved") return "已确认可传草稿";
-  if (st === "pending_review") return "✨ v2 已改完待复核";
+  if (st === "approved") return "已确认 · 直接发布";
+  if (st === "pending_review") return "✨ 已改完待复核";
   if (st === "needs_revision") return "需修改";
   return "待审核";
 }
 
 function jobStatusText(st) {
-  if (st === "completed") return "✓ v2 已完成";
+  if (st === "completed") return "✓ 已改完待复核";
   if (st === "cloud_rendering") return "⚡ 云端 Carbon 重制中";
   if (st === "syncing_drive") return "⇄ Drive 拉片质检中";
+  if (st === "publishing") return "🚀 正在发布（抖/红/B站）";
+  if (st === "published") return "✓ 已发布三平台";
   if (st === "error") return "⚠ 异常需排查";
   return "⏳ 已入队等待";
 }
@@ -178,7 +180,7 @@ function renderSidebar() {
     list.appendChild(btn);
   });
   document.getElementById("summaryBar").textContent =
-    `成片就绪 ${readyCount} / ${state.schemes.length} · 已确认传草稿 ${approved}`;
+    `成片就绪 ${readyCount} / ${state.schemes.length} · 已确认发布 ${approved}`;
 }
 
 function renderPlayer() {
@@ -386,8 +388,50 @@ document.getElementById("enableNotifyBtn").onclick = async () => {
   fireDesktopNotification("桌面完成提醒已激活", "每当 Gemini 云端完成一部修改并同步回工作台，这里与 Mac 右上角都会立即弹出通知。");
 };
 
+const scrubBar = document.getElementById("videoScrubBar");
+const playPauseBtn = document.getElementById("playPauseBtn");
+const scrubDurationTag = document.getElementById("scrubDurationTag");
+let isScrubbing = false;
+
+if (scrubBar) {
+  scrubBar.oninput = () => {
+    isScrubbing = true;
+    const t = Number(scrubBar.value || 0);
+    document.getElementById("currentTimeTag").textContent = `当前播放：${fmtTime(t)}`;
+    if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+      videoEl.currentTime = t;
+    }
+  };
+  scrubBar.onchange = () => {
+    const t = Number(scrubBar.value || 0);
+    if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+      videoEl.currentTime = t;
+    }
+    isScrubbing = false;
+  };
+}
+if (playPauseBtn) {
+  playPauseBtn.onclick = () => {
+    if (videoEl.paused) videoEl.play().catch(() => {});
+    else videoEl.pause();
+  };
+}
+videoEl.onloadedmetadata = () => {
+  const dur = Number.isFinite(videoEl.duration) ? videoEl.duration : 0;
+  if (scrubBar && dur > 0) {
+    scrubBar.max = String(dur);
+    scrubBar.value = String(videoEl.currentTime || 0);
+  }
+  if (scrubDurationTag) scrubDurationTag.textContent = fmtTime(dur);
+};
+videoEl.onplay = () => { if (playPauseBtn) playPauseBtn.textContent = "⏸ 暂停"; };
+videoEl.onpause = () => { if (playPauseBtn) playPauseBtn.textContent = "▶ 播放"; };
 videoEl.ontimeupdate = () => {
   document.getElementById("currentTimeTag").textContent = `当前播放：${fmtTime(videoEl.currentTime)}`;
+  if (scrubBar && !isScrubbing && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+    scrubBar.max = String(videoEl.duration);
+    scrubBar.value = String(videoEl.currentTime);
+  }
 };
 
 async function runGitSync() {
@@ -462,18 +506,29 @@ document.getElementById("submitFeedbackBtn").onclick = async () => {
   const text = box.value.trim();
   if (!text) return;
   const add_to_global_rules = !!document.getElementById("addToGlobalRulesChk")?.checked;
-  await fetch("/api/feedback", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      scheme_id: currentId,
-      timecode: fmtTime(videoEl.currentTime),
-      text,
-      add_to_global_rules,
-    }),
-  });
-  box.value = "";
-  await fetchState();
+  const btn = document.getElementById("submitFeedbackBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scheme_id: currentId,
+        timecode: fmtTime(videoEl.currentTime),
+        text,
+        add_to_global_rules,
+      }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    box.value = "";
+    showToast("✓ 已提交并派发 Carbon 修改", data.dispatched ? `方案 ${currentId} 已自动推送 GitHub 并派发 Gemini Carbon 修改，完成后将提醒您复核。` : `方案 ${currentId} 修改意见已记录并提交 Git。`);
+    await fetchState();
+  } catch (err) {
+    showToast("⚠ 当前为静态预览页", "在线静态审核台无法直接触发本地 Carbon 派单，请在本地审阅台提交修改意见，或在对话中直接发给我。");
+  } finally {
+    btn.disabled = false;
+  }
 };
 
 document.getElementById("appendRuleBtn").onclick = async () => {
@@ -533,7 +588,29 @@ async function saveMeta(extraStatus) {
 }
 
 document.getElementById("saveMetaBtn").onclick = () => saveMeta();
-document.getElementById("approveBtn").onclick = () => saveMeta("approved");
+document.getElementById("approveBtn").onclick = async () => {
+  const btn = document.getElementById("approveBtn");
+  btn.disabled = true;
+  try {
+    await saveMeta("approved");
+    const res = await fetch("/api/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scheme_id: currentId,
+        platforms: ["douyin", "xiaohongshu", "bilibili"],
+      }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    showToast("🚀 已确认并启动三平台发布", data.message || `方案 ${currentId} 正在自动发布至抖音（9:16）、小红书（9:16）、B站（16:9），已跳过快手。`);
+    await fetchState();
+  } catch (err) {
+    showToast("⚠ 当前为静态预览页", "已记录确认意向，请在本机审阅台点击「确认没问题，直接发布」或直接在对话中告诉我「发吧」。");
+  } finally {
+    btn.disabled = false;
+  }
+};
 document.getElementById("reviseBtn").onclick = () => saveMeta("needs_revision");
 
 async function uploadAudioBlob(blob, ext) {

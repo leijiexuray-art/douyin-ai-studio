@@ -50,7 +50,7 @@
     <!-- Center: Real 9:16 MP4 Player -->
     <section class="stage-col">
       <div class="phone-frame">
-        <video id="stageVideo" controls playsinline preload="metadata"></video>
+        <video id="stageVideo" controls playsinline preload="auto"></video>
         <div id="placeholderCard" class="placeholder-card hidden">
           <div class="spinner"></div>
           <h3 id="phTitle">待从 GitHub MCP 拉取成片</h3>
@@ -59,6 +59,11 @@
           <a id="phGeminiBtn" class="btn full" href="#" target="_blank">↗ 打开当前方案 Gemini Carbon 对话</a>
           <button id="refreshStateBtn" class="btn success full">↻ 或从本地 Downloads 导入</button>
         </div>
+      </div>
+      <div class="scrub-bar-wrap">
+        <button id="playPauseBtn" class="btn-mini" type="button">▶ 播放</button>
+        <input id="videoScrubBar" type="range" min="0" max="100" step="0.05" value="0" aria-label="视频进度条" />
+        <span id="scrubDurationTag">00:00</span>
       </div>
       <div class="video-meta-bar">
         <span id="durationLabel">1080×1920 60fps</span>
@@ -77,13 +82,13 @@
           <span id="currentStatusBadge" class="status-badge">待审核</span>
         </div>
         <div class="status-actions">
-          <button id="approveBtn" class="btn success">✓ 确认没问题（可传抖音草稿）</button>
+          <button id="approveBtn" class="btn success">✓ 确认没问题，直接发布（抖音 / 小红书 / B站）</button>
           <button id="reviseBtn" class="btn warn">✎ 标记：需修改</button>
         </div>
 
         <div class="feedback-compose">
           <div class="compose-row">
-            <label for="feedbackInput">写下修改意见（提交即自动 commit，点右上角同步即可推送给云端 Carbon）：</label>
+            <label for="feedbackInput">写下修改意见（提交即自动 commit + 派发 Carbon 修改，改完页面提醒复核）：</label>
             <button id="insertTimeBtn" class="btn-mini">+ 插入当前视频时间点</button>
           </div>
           <textarea id="feedbackInput" rows="2" placeholder="例如：[00:24] 加上真实财报截图证据；[00:42] 关系拓扑节点字放大..."></textarea>
@@ -91,7 +96,7 @@
             <input id="addToGlobalRulesChk" type="checkbox" checked />
             <span>📌 同时沉淀进「全局视频规范库」<code style="font-size:11px;color:#38bdf8;">VIDEO_PRODUCTION_RULES.md</code>（未来全部视频强制遵守）</span>
           </label>
-          <button id="submitFeedbackBtn" class="btn primary full">提交修改意见</button>
+          <button id="submitFeedbackBtn" class="btn primary full">提交修改意见并派发 Carbon 修改</button>
         </div>
 
         <div class="feedback-history">

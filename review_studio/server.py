@@ -523,7 +523,64 @@ class ReviewHandler(BaseHTTPRequestHandler):
                     s["douyin_meta"]["status"] = "needs_revision"
             write_json(SCHEMES_PATH, data)
             auto_commit_review_files(f"chore(review): add feedback for scheme {sid} at {timecode}")
-            self._send_json(HTTPStatus.OK, {"ok": True, "entry": entry, "feedback": fb, "git": get_git_status()})
+
+            jobs = read_json(JOBS_PATH, {"batch_status": "idle", "summary": "", "schemes": {}})
+            jobs["batch_status"] = "running"
+            jobs["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            jobs["summary"] = f"已自动派发方案 {sid} 至云端 Gemini Carbon 修改，完成后将弹窗提醒您复核"
+            sjob = jobs.setdefault("schemes", {}).setdefault(sid, {})
+            sjob.update({
+                "status": "cloud_rendering",
+                "stage": "已提交修改意见并自动派发 Gemini Carbon 修改中，完成后将提醒您复核",
+                "updated_at": datetime.now().strftime("%H:%M:%S"),
+            })
+            write_json(JOBS_PATH, jobs)
+
+            subprocess.Popen(
+                [sys.executable, str(BASE_DIR / "dispatch_carbon.py"), sid],
+                cwd=str(ROOT_DIR),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "dispatched": True,
+                "entry": entry,
+                "feedback": fb,
+                "jobs": jobs,
+                "git": get_git_status(),
+            })
+            return
+
+        if parsed.path == "/api/publish":
+            sid = body.get("scheme_id")
+            if not sid:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "scheme_id required"})
+                return
+            jobs = read_json(JOBS_PATH, {"batch_status": "idle", "summary": "", "schemes": {}})
+            jobs["batch_status"] = "running"
+            jobs["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            jobs["summary"] = f"方案 {sid} 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）"
+            sjob = jobs.setdefault("schemes", {}).setdefault(sid, {})
+            sjob.update({
+                "status": "publishing",
+                "stage": "正在自动发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）",
+                "updated_at": datetime.now().strftime("%H:%M:%S"),
+            })
+            write_json(JOBS_PATH, jobs)
+            auto_commit_review_files(f"chore(publish): confirm and publish scheme {sid}")
+            subprocess.Popen(
+                [sys.executable, str(BASE_DIR / "auto_publish.py"), sid],
+                cwd=str(ROOT_DIR),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "message": f"方案 {sid} 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）",
+                "jobs": jobs,
+                "git": get_git_status(),
+            })
             return
 
         if parsed.path == "/api/rules":
