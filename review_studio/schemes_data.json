@@ -271,6 +271,33 @@
       "has_qa_png": true,
       "has_qa_16x9_png": true,
       "article_url": "/episodes/scheme_H/xiaolin_article.md"
+    },
+    {
+      "id": "I_90s",
+      "name": "方案 I-90s · 抖音/小红书破池紧凑版（83.3s）",
+      "short_name": "I-90s 抖音破池版",
+      "tagline": "0.00s重锤音效 + 15s直入5%抽水泵 + 45s评论互动 + 7天日银倒计时 (83.32s)",
+      "visual_style": "9:16 High-Retention Punchy Cut (1080x1920 60fps, 19 Visual Sub-States, Rule 19)",
+      "topic_title": "以为发双薪掏出加班表？美联储突然加息，直接关系你的股票、理财和换汇！",
+      "repo_path": "episodes/scheme_I_90s",
+      "video_url": "/episodes/scheme_I_90s/output.mp4?v=1796925000",
+      "expected_filename": "EP04_XL_90s_douyin_output.mp4",
+      "duration_label": "83.32s · 9:16竖屏(7.32MiB) · 抖音/小红书L2→L3破池专版 (emo1_lively克隆原声)",
+      "sources": [
+        "DOUYIN_QUALITY_REVIEW_20261211.md（抖音数据复盘与 L2→L3 破池诊断）",
+        "VIDEO_PRODUCTION_RULES.md（第 19 条双轨时长制：75–100s 抖音冲池版）"
+      ],
+      "douyin_meta": {
+        "title": "以为发双薪掏出加班表？美联储加息直接关系你的股票、理财和换汇！",
+        "hashtags": "#美联储加息 #小Lin说风 #理财避坑 #老雷拆暗账 #Vibe知识",
+        "pinned_comment": "美联储 12:0 加息 + 2027 点阵图拉到 4.6%！还在拿长债赌降息的直接【扣 2】，拿 A股高股息+硬科技杠铃【扣 1】，做外贸/算力避坑【扣 3】，留学换汇分批锁【扣 4】！7 天后（12.18）日本央行被迫加息到 1.5% 落地当晚老雷第一时间拆真账，点个关注不迷路👇",
+        "collection": "《老雷拆暗账 · 第一季》",
+        "ai_declaration": true,
+        "status": "pending_review"
+      },
+      "has_render_py": false,
+      "has_qa_png": true,
+      "article_url": "/episodes/scheme_H/xiaolin_article.md"
     }
   ]
 }
