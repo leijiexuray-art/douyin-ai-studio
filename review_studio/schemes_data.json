@@ -233,6 +233,44 @@
       "has_qa_png": true,
       "has_qa_16x9_png": true,
       "article_url": "/episodes/scheme_H/xiaolin_article.md"
+    },
+    {
+      "id": "I",
+      "name": "方案 I · 小Lin说风美联储加息（EP04 特别版）",
+      "short_name": "I EP04小Lin说风",
+      "tagline": "小Lin说神比喻叙事 × 克隆原声 emo1_lively · 9:16 + B站16:9双画幅 (246.83s)",
+      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) XiaoLin Storytelling Metaphor Visuals + Dark Financial Terminal",
+      "topic_title": "以为发双薪结果掏出加班表？美联储12:0全票加息、明年还要加3次！一口气扒透4.6%点阵图阳谋与5类人避坑底牌",
+      "repo_path": "episodes/scheme_I",
+      "video_url": "/episodes/scheme_I/output.mp4?v=1796896400",
+      "video_16x9_url": "/episodes/scheme_I/output_16x9.mp4?v=1796896400",
+      "expected_filename": "EP04_XL_scheme_I_output.mp4",
+      "duration_label": "246.83s · 9:16竖屏(17.2MiB) + 16:9 B站横屏(17.4MiB) · 小Lin说风+克隆原声双画幅就绪",
+      "sources": [
+        "episodes/scheme_H/xiaolin_article.md（网页端 Gemini 结合 skill 生成的小Lin说风深度长文）",
+        "2026-12-09/10 FOMC 12:0 加息25bp至4.00%-4.25%；SEP 2027年末中值4.6%；主席沃什发布会表态"
+      ],
+      "douyin_meta": {
+        "title": "以为发双薪结果掏出加班表？美联储12:0加息4.6%点阵图5维避坑！",
+        "hashtags": "#美联储加息 #小Lin说风 #宏观暗账 #老雷拆暗账 #Vibe知识",
+        "pinned_comment": "以为等来美联储降息发糖，结果等来 12:0 全票加息 + 明年还要加 2–3 次的「周末加班表」！这波美元抽水里你现在是哪类仓位？评论区 1 秒对号入座👇\n【扣 1】拿了 A股 / 港股（一手高股息现金奶牛收租、一手自主硬科技杠铃抗揍）\n【扣 2】买了美债理财或黄金（拒绝坐 20 年长债跷跷板远端，拿短久期稳吃息）\n【扣 3】做外贸出海制造（收美金享结汇红包，主攻高性价比刚需与降本设备）\n【扣 4】家里有留学换汇刚需（拒绝恐慌高点一把换满，分 3–4 批逢回调锁汇）\n另外下期准备深扒「日本央行下周被迫加息到 1.5%：全球数万亿日元套息交易平仓会砸穿谁？」，想第一时间看的直接【扣 5】！",
+        "poll_widget": {
+          "question": "美联储12:0加息+点阵图冲4.6%，你眼下最关心哪笔账？",
+          "options": [
+            "1. A股/港股持仓（高股息+硬科技杠铃防守）",
+            "2. 美债与黄金（下长债跷跷板，转短久期吃息）",
+            "3. 出海外贸订单（结汇红包 vs 大件需求降温）",
+            "4. 家庭留学换汇（分3-4批逢回调锁汇）"
+          ]
+        },
+        "collection": "《老雷拆暗账 · 第一季》",
+        "ai_declaration": true,
+        "status": "pending_review"
+      },
+      "has_render_py": false,
+      "has_qa_png": true,
+      "has_qa_16x9_png": true,
+      "article_url": "/episodes/scheme_H/xiaolin_article.md"
     }
   ]
 }
