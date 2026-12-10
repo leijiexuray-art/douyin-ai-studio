@@ -278,6 +278,34 @@ function renderInspector() {
     rulesEl.value = state.rules_markdown || "";
   }
 
+  const artCard = document.getElementById("articleCard");
+  const artBody = document.getElementById("articleBody");
+  const copyArtBtn = document.getElementById("copyArticleBtn");
+  if (artCard && artBody) {
+    if (s.article_markdown || s.article_url) {
+      artCard.classList.remove("hidden");
+      if (s.article_markdown) {
+        artBody.textContent = s.article_markdown;
+      } else if (artBody.dataset.url !== s.article_url) {
+        artBody.dataset.url = s.article_url;
+        artBody.textContent = "正在加载长文...";
+        fetch(s.article_url).then((r) => r.text()).then((t) => {
+          s.article_markdown = t;
+          if (getCurrentScheme()?.id === s.id) artBody.textContent = t;
+        }).catch(() => { artBody.textContent = "长文加载失败，请刷新重试。"; });
+      }
+      if (copyArtBtn) {
+        copyArtBtn.onclick = async () => {
+          await navigator.clipboard.writeText(artBody.textContent || "");
+          copyArtBtn.textContent = "✓ 已复制";
+          setTimeout(() => { copyArtBtn.textContent = "复制全文"; }, 2000);
+        };
+      }
+    } else {
+      artCard.classList.add("hidden");
+    }
+  }
+
   const fbList = document.getElementById("feedbackList");
   const items = state.feedback[s.id] || [];
   if (!items.length) {

@@ -46,6 +46,7 @@ def build() -> None:
         qa_png = ep_dir / "qa_5x5.png"
         qa_16x9_png = ep_dir / "qa_5x5_16x9.png"
         v3_json = ep_dir / "audio_timeline_v3.json"
+        article_md = ep_dir / "xiaolin_article.md"
 
         entry = dict(item)
         if mp4.exists():
@@ -62,6 +63,10 @@ def build() -> None:
             entry["has_qa_16x9_png"] = True
         if v3_json.exists():
             shutil.copy2(v3_json, dst_ep_dir / "audio_timeline_v3.json")
+        if article_md.exists():
+            shutil.copy2(article_md, dst_ep_dir / "xiaolin_article.md")
+            entry["article_url"] = f"/episodes/scheme_{sid}/xiaolin_article.md"
+            entry["article_markdown"] = article_md.read_text(encoding="utf-8")
         schemes.append(entry)
 
     state = {
