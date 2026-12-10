@@ -1,0 +1,311 @@
+{
+  "scheme_id": "H",
+  "episode": "EP04",
+  "version": "v4_real_cloned_voice_durations",
+  "topic_title": "美联储12:0全票加息至4.25%、明年或再加3次！5维拆透沃什4.6%鹰派点阵图背后的美元抽水暗账",
+  "fomc_fact_anchor": {
+    "meeting_date": "2026-12-09 (2026-12-10 03:00 BJT)",
+    "vote": "12-0 unanimous hike (+25bp)",
+    "target_range": "4.00%-4.25%",
+    "sep_dot_plot_2027_median": "4.6% (up from 4.1% in Sep 2026, implying 2-3 hikes in 2027; 8 of 18 officials project 3 hikes)",
+    "first_rate_cut_horizon": "2028 (median 4.1%) & 2029 (median 3.6%)",
+    "chair_kevin_warsh_stance": "Headline PCE 3.8%, Core PCE 3.3%, 52% of components >3%; 'interest rates get in the cracks' — credit spreads widening & financing tightening for lower-rated firms and debt-funded AI data centers"
+  },
+  "total_duration_s": 208.833,
+  "fps": 60,
+  "resolutions": {
+    "vertical_9x16": "1080x1920",
+    "horizontal_16x9": "1920x1080"
+  },
+  "voice_model": "gemini-3.8-flash-tts",
+  "voice_token": "voice_9fdiq02z6rzt",
+  "voice_style": "emo1_lively",
+  "voice_style_prompt": "Natural, lively, expressive conversational Mandarin storytelling (emo1_lively, matching Scheme A): preserve the speaker's authentic timbre and natural rhythm with bright vocal energy, subtle warmth, clear pitch inflection, emphasized punchwords on hooks and key numbers, and engaging pacing. Do NOT use flat documentary or stiff broadcast announcer delivery.",
+  "atempo": 1.0,
+  "bgm_ducking_db": -16.0,
+  "drive_voice_assets_verified": {
+    "source_wav": "laolei_my_voice_clean.wav",
+    "source_wav_bytes": 964878,
+    "source_wav_duration_s": 20.1,
+    "source_wav_sha256": "0ea0a3df89a781491d4dd7bf056ebc511b44c8bb4994e0b40767249dbca93b42",
+    "consent_wav": "laolei_consent_clean.wav",
+    "consent_wav_bytes": 515598,
+    "consent_wav_duration_s": 10.74,
+    "consent_wav_sha256": "596262f372cfb3da74dd99a504c8320f5ce232ce9ed74dad24c6a0c7050a4bf4"
+  },
+  "voice_status": "local_cloned_voice_emo1_lively_voice_9fdiq02z6rzt_real_durations",
+  "safe_zone_9x16": {
+    "safe_x_range": [
+      80,
+      948
+    ],
+    "subtitle_y_range": [
+      1422,
+      1534
+    ],
+    "ai_watermark_in_frame": false
+  },
+  "safe_zone_16x9": {
+    "safe_x_range": [
+      96,
+      1824
+    ],
+    "subtitle_y_range": [
+      910,
+      1016
+    ],
+    "ai_watermark_in_frame": false
+  },
+  "pinned_comment": "美联储 12:0 全票加息到 4.25%、点阵图暴拉到 4.6% 暗示明年还要再加 2–3 次！这波高息冲击波里你眼下是什么仓位/身份？评论区 1 秒对号入座👇\n【扣 1】持有 A股 / 港股（看重高股息现金奶牛与内需硬科技抗跌）\n【扣 2】配置了美债 / 美元理财或黄金（避开长债久期坑、拿短久期吃息）\n【扣 3】做外贸出海或实体制造（一边享美元结汇顺风、一边防海外大件砍单）\n【扣 4】家里有留学换汇刚需（盯紧汇率回调窗口分批锁汇）\n另外下期老雷准备深扒「日本央行下周被迫加息至 1.5%：数万亿日元套息平仓潮会砸穿哪类资产？」，想第一时间看拆解的直接【扣 5】！",
+  "poll_widget": {
+    "question": "美联储全票加息至4.25%+明年或再加2-3次，你眼下最关心哪块钱包？",
+    "options": [
+      "1. A股/港股持仓（高股息与硬科技防守）",
+      "2. 美债与黄金配置（弃长债转短久期吃息）",
+      "3. 外贸出海订单（汇兑顺风 vs 需求降温）",
+      "4. 家庭留学换汇（逢回调分批锁汇）"
+    ]
+  },
+  "timing_rules": {
+    "intro_pad_s": 0.25,
+    "intra_page_gap_s": 0.24,
+    "page_transition_gap_s": 0.44,
+    "tail_pad_s": 1.05
+  },
+  "pages": [
+    {
+      "page_id": "P01",
+      "title": "黄金3秒暴击：全票加息4.25%，全球降息梦彻底砸碎！",
+      "render_start_s": 0.0,
+      "start_s": 0.25,
+      "end_s": 15.393,
+      "visual_plan": "第0.000s首帧即刻铺满美联储总部暮色实景背景，点亮左上印章「老雷拆暗账 · EP04」与巨字锤「全票加息！降息梦碎 / 明年还要再加3次？」；B02到达时点亮美联储大楼实拍与12:0鹰派重锤数据卡，严禁提前剧透。",
+      "beats": [
+        {
+          "beat_id": "B01",
+          "text": "全世界赌了一整年的美联储降息，刚刚在凌晨三点被彻底砸碎了！",
+          "subtitle": "赌了一整年的美联储降息，刚刚在凌晨三点被彻底砸碎！",
+          "duration_s": 5.18,
+          "start_s": 0.25,
+          "end_s": 5.43
+        },
+        {
+          "beat_id": "B02",
+          "text": "十二比零全票加息到4.25%，点阵图暗示明年还要再加两到三次——美元抽水机突然拧到了最大档！",
+          "subtitle": "12:0全票加息至4.25%，明年或再加2–3次，美元抽水拧到最大档",
+          "duration_s": 9.283,
+          "start_s": 5.67,
+          "end_s": 14.953
+        }
+      ]
+    },
+    {
+      "page_id": "P02",
+      "title": "一手实证：FOMC 12:0公报与4.6%鹰派点阵图切片",
+      "render_start_s": 15.173,
+      "start_s": 15.393,
+      "end_s": 43.343,
+      "visual_plan": "B03展示2026-12-09美联储FOMC决议与SEP点阵图原件切片（12:0加息25bp至4.00%-4.25%，2027利率中值从4.1%暴拉至4.6%，2028年才可能降息）；B04点亮新主席凯文·沃什核心判词卡（52%物价细项超3%，高利率钻进裂缝，低评级与数据中心融资收紧）。",
+      "beats": [
+        {
+          "beat_id": "B03",
+          "text": "看刚发出的FOMC决议原件：十二比零加息25个基点到4.25%；点阵图把明年底利率从4.1%暴力拉到4.6%，首次降息直接推迟到2028年！",
+          "subtitle": "一手原件：12:0加息至4.25%，明年点阵图暴拉至4.6%，2028才降息",
+          "duration_s": 13.32,
+          "start_s": 15.393,
+          "end_s": 28.713
+        },
+        {
+          "beat_id": "B04",
+          "text": "新主席凯文·沃什当场放狠话：超半数物价涨幅仍在3%以上，高利率专钻脆弱的裂缝——低评级企业和借债建的数据中心，融资正急速收紧！",
+          "subtitle": "新主席沃什定调：通胀黏性超预期，低评级与重资产数据中心融资收紧",
+          "duration_s": 13.95,
+          "start_s": 28.953,
+          "end_s": 42.903
+        }
+      ]
+    },
+    {
+      "page_id": "P03",
+      "title": "底层阳谋双账本：表层压通胀 vs 深层5%高息锁资拉爆对手",
+      "render_start_s": 43.123,
+      "start_s": 43.343,
+      "end_s": 69.293,
+      "visual_plan": "B05点亮表层通胀黏性账本卡（美国GDP上修至2.9%、PCE卡在3.8%，顶住白宫施压硬加息，条形图从0%平滑生长）；B06点亮深层华尔街资本暗账卡（10年期美债死守5%高位，无风险高息锁死全球热钱接盘美债，顺手拉爆海外高杠杆对手）。",
+      "beats": [
+        {
+          "beat_id": "B05",
+          "text": "顶着白宫施压也要硬加息，美联储算的是阴阳两本账：明面上美国GDP上修到2.9%，PCE通胀卡在3.8%，不加息物价真压不住。",
+          "subtitle": "明面通胀账：美国GDP上修至2.9%、PCE卡在3.8%，不加息压不住物价",
+          "duration_s": 13.03,
+          "start_s": 43.343,
+          "end_s": 56.373
+        },
+        {
+          "beat_id": "B06",
+          "text": "但深层资本账更狠：十年期美债顶在5%高位，用近5%的无风险利息把全球资金死死锁在美元里接盘美债，顺手拉爆海外高杠杆对手！",
+          "subtitle": "深层资本账：近5%美债高息锁死全球资金接盘美债，拉爆海外高杠杆对手",
+          "duration_s": 12.24,
+          "start_s": 56.613,
+          "end_s": 68.853
+        }
+      ]
+    },
+    {
+      "page_id": "P04",
+      "title": "发光因果拓扑：全球美元高息抽水与信用分层闭环",
+      "render_start_s": 69.073,
+      "start_s": 69.293,
+      "end_s": 105.503,
+      "visual_plan": "中心圆环「美元高息抽水闭环」，随B07-B10顺时针逐拍点亮4节点与发光脉冲弧线：#01利率锚抬升（冲4.6%锚定5%美债）-> #02全球虹吸（热钱回流美元，高外债国与日韩保汇率）-> #03信用撕裂（现金巨头躺赚，高杠杆算力商断供）-> #04资产洗牌（杀长久期估值，廉价筹码回流美元资本）。",
+      "beats": [
+        {
+          "beat_id": "B07",
+          "text": "看这张美元高息抽水闭环：一号节点，美联储把利率锚推向4.6%，十年期美债死守5%高息门槛。",
+          "subtitle": "看这张美元高息抽水闭环：#01 政策利率冲4.6%，美债死守5%高息锚",
+          "duration_s": 8.78,
+          "start_s": 69.293,
+          "end_s": 78.073
+        },
+        {
+          "beat_id": "B08",
+          "text": "二号节点，跨国套利资金回流美元吃息，高外债国汇率承压，日本央行下周被迫跟进加息保汇率。",
+          "subtitle": "#02 跨国资金回流美元吃息，高外债国与日韩被迫打响汇率保卫战",
+          "duration_s": 8.73,
+          "start_s": 78.313,
+          "end_s": 87.043
+        },
+        {
+          "beat_id": "B09",
+          "text": "三号节点，企业信用剧烈撕裂：现金巨头躺赚高息，靠高息债续命的算力商和弱企业直面断供。",
+          "subtitle": "#03 信用利差撕裂：现金巨头躺赚利息，高杠杆算力与弱企直面断供",
+          "duration_s": 9.64,
+          "start_s": 87.283,
+          "end_s": 96.923
+        },
+        {
+          "beat_id": "B10",
+          "text": "四号节点，全球高估值与长久期资产被重定价，廉价带血筹码最终又落回美元现金巨头手里。",
+          "subtitle": "#04 长久期高估值资产重定价，廉价筹码回流美元现金巨头完成闭环",
+          "duration_s": 7.9,
+          "start_s": 97.163,
+          "end_s": 105.063
+        }
+      ]
+    },
+    {
+      "page_id": "P05",
+      "title": "5维穿透（上）：国家汇率大分化 & 高负债算力企业到期墙",
+      "render_start_s": 105.283,
+      "start_s": 105.503,
+      "end_s": 142.573,
+      "visual_plan": "B11仅点亮顶部承上启下过渡横幅（严禁提前剧透下方维度卡）；B12点亮维度①国家格局卡（新兴市场/日本加息至1.5%保汇率 vs 中国低外债+厚顺差+央行以我为主）；B13点亮维度②高负债与重资产算力/美元债企业卡（撞上2027债务到期墙，高息吞噬利润）。",
+      "beats": [
+        {
+          "beat_id": "B11",
+          "text": "阳谋拆透了，但这轮高息冲击波传导下来，从国家汇率、企业订单到我们每个人的理财和股票账户，五个切身维度正在剧烈分化！",
+          "subtitle": "阳谋拆透了：高息冲击传导下来，从国家汇率到个人钱包5大维度剧烈分化",
+          "duration_s": 11.58,
+          "start_s": 105.503,
+          "end_s": 117.083
+        },
+        {
+          "beat_id": "B12",
+          "text": "第一看国家格局：高外债新兴市场和日韩正打响汇率保卫战，日本被迫加息到1.5%；而中国外债低、顺差厚，央行完全有底气以我为主。",
+          "subtitle": "维度① 国家格局：高外债国与日韩保汇率；中国低外债+厚顺差以我为主",
+          "duration_s": 12.86,
+          "start_s": 117.323,
+          "end_s": 130.183
+        },
+        {
+          "beat_id": "B13",
+          "text": "第二看高负债企业：前两年借美元债或私募债买卡扩产的算力商与高杠杆企业，明年撞上债务到期墙，高息直接把利润吃干抹净。",
+          "subtitle": "维度② 高负债与重资产算力企：明年撞上债务到期墙，高息吞噬全部利润",
+          "duration_s": 11.71,
+          "start_s": 130.423,
+          "end_s": 142.133
+        }
+      ]
+    },
+    {
+      "page_id": "P06",
+      "title": "5维穿透（中）：出海外贸订单剪刀差 & 普通人美债黄金配置",
+      "render_start_s": 142.353,
+      "start_s": 142.573,
+      "end_s": 168.103,
+      "visual_plan": "B14点亮维度③出海与外贸制造企业卡（美元结汇顺风 vs 美国高房贷车贷压制大件耐用消费换代，刚需高性价比占优）；B15点亮维度④普通人理财配置卡（梭哈长端美债赌降息亏损误区 vs 短久期现金流占优；黄金短震荡但央行购金长逻辑不变）。",
+      "beats": [
+        {
+          "beat_id": "B14",
+          "text": "第三看出海外贸制造：收美元虽有汇兑顺风，但美国高息长期压制房贷车贷和大件换代，明年外贸拼的是高性价比刚需品。",
+          "subtitle": "维度③ 出海外贸制造：美元营收享汇兑顺风，但高息压制海外大件换代",
+          "duration_s": 11.61,
+          "start_s": 142.573,
+          "end_s": 154.183
+        },
+        {
+          "beat_id": "B15",
+          "text": "第四看普通人理财：别盲目梭哈长端美债赌降息，点阵图上移最伤长债，短久期吃息才稳；黄金短期震荡，但央行购金长线底座没变。",
+          "subtitle": "维度④ 理财配置：别梭哈长端美债赌降息，短久期占优；黄金短震荡长线稳",
+          "duration_s": 13.24,
+          "start_s": 154.423,
+          "end_s": 167.663
+        }
+      ]
+    },
+    {
+      "page_id": "P07",
+      "title": "5维穿透（下）：家庭留学换汇策略 & A股/港股持仓避险",
+      "render_start_s": 167.883,
+      "start_s": 168.103,
+      "end_s": 181.983,
+      "visual_plan": "维度⑤普通家庭换汇与股市持仓页，随B16口播前半段先点亮「留学换汇高成本延续·分批逢回调锁汇」卡，后半段再点亮「港股挑真业绩现金流·A股重高股息现金奶牛与内需硬科技」卡。",
+      "beats": [
+        {
+          "beat_id": "B16",
+          "text": "第五看家庭换汇与股市：留学换汇高成本还会延续，宜逢回调分批锁汇；港股只挑真业绩龙头，A股则是高股息现金奶牛与自主硬科技最抗跌。",
+          "subtitle": "维度⑤ 换汇与股市：留学分批锁汇；港股挑真业绩，A股重高股息与硬科技",
+          "duration_s": 13.44,
+          "start_s": 168.103,
+          "end_s": 181.543
+        }
+      ]
+    },
+    {
+      "page_id": "P08",
+      "title": "建议先收藏 · 5维避坑总表 + 1月议息盯盘强转粉双钩子",
+      "render_start_s": 181.763,
+      "start_s": 181.983,
+      "end_s": 194.703,
+      "visual_plan": "高对比暗金「一图流5维避坑清单收藏卡」完整浓缩①国家②负债企③外贸④理财⑤换汇股市5条铁律，底部高亮强转粉关注横幅「★ 先点收藏 + 顺手点关注：1月下次议息与每次凌晨黑天鹅，老雷第一时间替你盯盘拆真账 ★」。",
+      "beats": [
+        {
+          "beat_id": "B17",
+          "text": "把这五维避坑底牌浓缩成一张总表，这页建议先收藏慢慢对照；也顺手点个关注——1月下次议息和每次凌晨黑天鹅落地，老雷第一时间替你盯盘拆真账！",
+          "subtitle": "5维避坑总表建议先收藏！顺手点关注，1月议息与黑天鹅老雷第一时间拆真账",
+          "duration_s": 12.28,
+          "start_s": 181.983,
+          "end_s": 194.263
+        }
+      ]
+    },
+    {
+      "page_id": "P09",
+      "title": "终局思考：高息退潮年代，永远握住真现金流",
+      "render_start_s": 194.483,
+      "start_s": 194.703,
+      "end_s": 208.833,
+      "visual_plan": "全屏破晓金融天际线冷暖交锋实景背景，居中暗金终局金句定格卡（画面与口播严禁出现任何下期预告，干净利落收尾）。",
+      "beats": [
+        {
+          "beat_id": "B18",
+          "text": "高息退潮的年代，真正护住身家的从来不是去赌美联储哪天发善心降息，而是不管利率停在多高，你的账本里永远握着真现金流、没替别人的泡沫买单。",
+          "subtitle": "高息年代护住身家的不是赌美联储降息，而是永远握着真现金流、不替泡沫买单",
+          "duration_s": 13.08,
+          "start_s": 194.703,
+          "end_s": 207.783
+        }
+      ]
+    }
+  ]
+}

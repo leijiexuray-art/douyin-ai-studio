@@ -196,6 +196,40 @@
       },
       "has_render_py": true,
       "has_qa_png": true
+    },
+    {
+      "id": "H",
+      "name": "方案 H · 美联储加息5维暗账（EP04）",
+      "short_name": "H EP04美联储",
+      "tagline": "克隆原声 emo1_lively · 5维影响(国家/企业/外贸/理财/换汇股市) + 收藏关注双钩子 + 投票置顶",
+      "visual_style": "Dual-Aspect 9:16 + 16:9 Fed/FOMC Dark Macro Cinema",
+      "topic_title": "美联储12:0全票加息至4.25%、明年或再加3次！5维拆透沃什4.6%鹰派点阵图背后的美元抽水暗账",
+      "repo_path": "episodes/scheme_H",
+      "video_url": "/episodes/scheme_H/output.mp4",
+      "video_16x9_url": "/episodes/scheme_H/output_16x9.mp4",
+      "duration_label": "云端按真实克隆原声时长(208.83s)重渲染中",
+      "sources": [
+        "2026-12-09/10 FOMC 12:0 加息25bp至4.00%-4.25%；SEP 2027年末中值4.6%；主席沃什发布会表态（东方财富/Investing/Fed官网）"
+      ],
+      "douyin_meta": {
+        "title": "美联储12:0全票加息！点阵图直指4.6%：5类人谁最受伤？",
+        "hashtags": "#美联储加息 #宏观暗账 #理财避坑 #老雷拆暗账 #Vibe知识",
+        "pinned_comment": "美联储 12:0 全票加息到 4.25%、点阵图暴拉到 4.6% 暗示明年还要再加 2–3 次！这波高息冲击波里你眼下是什么仓位/身份？评论区 1 秒对号入座👇\n【扣 1】持有 A股 / 港股（看重高股息现金奶牛与内需硬科技抗跌）\n【扣 2】配置了美债 / 美元理财或黄金（避开长债久期坑、拿短久期吃息）\n【扣 3】做外贸出海或实体制造（一边享美元结汇顺风、一边防海外大件砍单）\n【扣 4】家里有留学换汇刚需（盯紧汇率回调窗口分批锁汇）\n另外下期老雷准备深扒「日本央行下周被迫加息至 1.5%：数万亿日元套息平仓潮会砸穿哪类资产？」，想第一时间看拆解的直接【扣 5】！",
+        "poll_widget": {
+          "question": "美联储全票加息至4.25%+明年或再加2-3次，你眼下最关心哪块钱包？",
+          "options": [
+            "1. A股/港股持仓（高股息与硬科技防守）",
+            "2. 美债与黄金配置（弃长债转短久期吃息）",
+            "3. 外贸出海订单（汇兑顺风 vs 需求降温）",
+            "4. 家庭留学换汇（逢回调分批锁汇）"
+          ]
+        },
+        "collection": "《老雷拆暗账 · 第一季》",
+        "ai_declaration": true,
+        "status": "pending_review"
+      },
+      "has_render_py": false,
+      "has_qa_png": false
     }
   ]
 }
