@@ -35,10 +35,11 @@ CLONE_META_PATH = VOICE_DIR / "google_voice_clone.json"
 MANDARIN_CONSENT_PHRASE = "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model."
 DEFAULT_TTS_TEST_TEXT = "大家好，我是老雷。现在你听到的，就是通过谷歌 Gemini 声音模型复刻并去除方言口音、做过标准普通话润色后的真实声音。全球最赚钱的科技巨头，今年却在资本市场排队借钱。"
 DEFAULT_TTS_STYLE = (
-    "Natural, lively, expressive conversational Mandarin storytelling (emo1_lively, matching Scheme A): "
-    "preserve the speaker's authentic timbre and natural rhythm with bright vocal energy, subtle warmth, "
-    "clear pitch inflection, emphasized punchwords on hooks and key numbers, and engaging pacing. "
-    "Do NOT use flat documentary or stiff broadcast announcer delivery."
+    "Standard Beijing Putonghua Mandarin pronunciation (strictly remove any regional or dialectal accent, "
+    "clear retroflex/nasal finals and crisp articulation), delivered in a natural, lively, expressive "
+    "conversational storytelling tone (emo1_lively, matching Scheme A): preserve the speaker's authentic timbre "
+    "with bright vocal energy, clear pitch inflection, emphasized punchwords on hooks and key numbers, "
+    "and engaging pacing. Do NOT use regional accent and do NOT use flat documentary delivery."
 )
 
 
