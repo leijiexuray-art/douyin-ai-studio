@@ -298,6 +298,35 @@
       "has_render_py": false,
       "has_qa_png": true,
       "article_url": "/episodes/scheme_H/xiaolin_article.md"
+    },
+    {
+      "id": "J",
+      "name": "方案 J · 美联储加息（复刻 EP02 砍价 70% 标杆方法）",
+      "short_name": "J EP04复刻EP02",
+      "tagline": "1:1复刻 EP02 呼吸感排版 + 大数字红绿对比 + emo1_lively克隆原声 (140.17s)",
+      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) EP02 Scheme-F Benchmark Layout",
+      "topic_title": "降息梦碎！美联储12:0加息至4.25%，明年再加3次：4.6%点阵图如何抽水？",
+      "repo_path": "episodes/scheme_J",
+      "video_url": "/episodes/scheme_J/output.mp4?v=1796959000",
+      "video_16x9_url": "/episodes/scheme_J/output_16x9.mp4?v=1796959000",
+      "expected_filename": "EP04_scheme_J_output.mp4",
+      "duration_label": "140.17s · 9:16竖屏(10.5MiB) + 16:9 B站横屏(10.5MiB) · 复刻EP02标杆质感双画幅就绪",
+      "sources": [
+        "1:1 复刻 episodes/scheme_F（EP02 阿里 HappyWan 降价 70%）排版框架与 140s 黄金节奏",
+        "2026-12-09/10 FOMC 12:0 加息25bp至4.00%-4.25%；SEP 2027年末中值4.6%"
+      ],
+      "douyin_meta": {
+        "title": "降息梦碎！美联储12:0加息4.25%，明年再加3次：普通人怎么避坑？",
+        "hashtags": "#美联储加息 #宏观暗账 #理财避坑 #老雷拆暗账 #Vibe知识",
+        "pinned_comment": "美联储 12:0 加息 + 点阵图拉到 4.6%！你眼下最关心哪笔账？\n【扣 1】高股息现金奶牛 + 硬科技杠铃（A股/港股）\n【扣 2】短久期吃息 + 黄金定投（避开 20 年长债）\n【扣 3】留学分批锁汇 / 外贸出海\n另外 7 天后（12.18）日本央行预计加息至 1.5%，想看第一时间拆解的【扣 4】👇",
+        "collection": "《老雷拆暗账 · 第一季》",
+        "ai_declaration": true,
+        "status": "pending_review"
+      },
+      "has_render_py": false,
+      "has_qa_png": true,
+      "has_qa_16x9_png": true,
+      "article_url": "/episodes/scheme_H/xiaolin_article.md"
     }
   ]
 }
