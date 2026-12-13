@@ -1205,7 +1205,7 @@ class SchemeLBuilder:
         self.audit_alpha("P09_3", l3)
         return l1, l2, l3
 
-    def build_p10(self) -> tuple[Image.Image, Image.Image]:
+    def build_p10(self) -> tuple[Image.Image, Image.Image, Image.Image]:
         gold, green, cyan = (250, 196, 66), (78, 232, 156), (82, 206, 255)
         L, R, W_S, CX = self.SAFE_L, self.SAFE_R, self.SAFE_W, self.SAFE_CX
 
@@ -1243,32 +1243,28 @@ class SchemeLBuilder:
             card_x0, card_x1 = L + 28, R - 28
             inner_w = (card_x1 - card_x0) - 44
 
-            for i in (0, 1):
+            def draw_p10_card_v(draw_obj, i):
                 tag, ttl, body, col = items[i]
                 cy = 358 + i * 288
-                d1.rounded_rectangle([(card_x0, cy), (card_x1, cy + 266)], radius=18, fill=(20, 27, 42, 245), outline=col + (215,), width=2)
-                d1.rounded_rectangle([(card_x0 + 22, cy + 20), (card_x0 + 160, cy + 66)], radius=10, fill=col + (245,))
-                d1.text((card_x0 + 40, cy + 27), tag, font=FONTS["body_b"], fill=(12, 16, 24, 255))
-                d1.text((card_x0 + 176, cy + 26), ttl, font=FONTS["body_b"], fill=(255, 255, 255, 255))
-                d1.line([(card_x0 + 22, cy + 84), (card_x1 - 22, cy + 84)], fill=(65, 80, 108, 180), width=1)
-                draw_wrapped(d1, body, FONTS["body"], card_x0 + 22, cy + 104, inner_w, (224, 234, 248, 248), line_gap=12, audit_tag=f"{self.mode}:P10_{i+1}")
+                draw_obj.rounded_rectangle([(card_x0, cy), (card_x1, cy + 266)], radius=18, fill=(20, 27, 42, 245), outline=col + (215,), width=2)
+                draw_obj.rounded_rectangle([(card_x0 + 22, cy + 20), (card_x0 + 160, cy + 66)], radius=10, fill=col + (245,))
+                draw_obj.text((card_x0 + 40, cy + 27), tag, font=FONTS["body_b"], fill=(12, 16, 24, 255))
+                draw_obj.text((card_x0 + 176, cy + 26), ttl, font=FONTS["body_b"], fill=(255, 255, 255, 255))
+                draw_obj.line([(card_x0 + 22, cy + 84), (card_x1 - 22, cy + 84)], fill=(65, 80, 108, 180), width=1)
+                draw_wrapped(draw_obj, body, FONTS["body"], card_x0 + 22, cy + 104, inner_w, (224, 234, 248, 248), line_gap=12, audit_tag=f"{self.mode}:P10_{i+1}")
 
+            draw_p10_card_v(d1, 0)
             l2 = l1.copy()
-            d2 = ImageDraw.Draw(l2)
-            tag, ttl, body, col = items[2]
-            cy = 358 + 2 * 288
-            d2.rounded_rectangle([(card_x0, cy), (card_x1, cy + 266)], radius=18, fill=(20, 27, 42, 245), outline=col + (215,), width=2)
-            d2.rounded_rectangle([(card_x0 + 22, cy + 20), (card_x0 + 160, cy + 66)], radius=10, fill=col + (245,))
-            d2.text((card_x0 + 40, cy + 27), tag, font=FONTS["body_b"], fill=(12, 16, 24, 255))
-            d2.text((card_x0 + 176, cy + 26), ttl, font=FONTS["body_b"], fill=(255, 255, 255, 255))
-            d2.line([(card_x0 + 22, cy + 84), (card_x1 - 22, cy + 84)], fill=(65, 80, 108, 180), width=1)
-            draw_wrapped(d2, body, FONTS["body"], card_x0 + 22, cy + 104, inner_w, (224, 234, 248, 248), line_gap=12, audit_tag=f"{self.mode}:P10_3")
+            draw_p10_card_v(ImageDraw.Draw(l2), 1)
+            l3 = l2.copy()
+            d3 = ImageDraw.Draw(l3)
+            draw_p10_card_v(d3, 2)
 
-            d2.rounded_rectangle([(card_x0, 1228), (card_x1, 1356)], radius=16, fill=(48, 18, 24, 248), outline=gold + (250,), width=3)
+            d3.rounded_rectangle([(card_x0, 1228), (card_x1, 1356)], radius=16, fill=(48, 18, 24, 248), outline=gold + (250,), width=3)
             f1 = "★ 建议先点收藏随时对照 · 顺手给老雷点个关注 ★"
-            d2.text((CX - d2.textlength(f1, font=FONTS["body_b"]) / 2, 1246), f1, font=FONTS["body_b"], fill=gold + (255,))
+            d3.text((CX - d3.textlength(f1, font=FONTS["body_b"]) / 2, 1246), f1, font=FONTS["body_b"], fill=gold + (255,))
             f2 = "明年全国两会与每轮重磅政策细则落地，老雷第一时间替你拆真账"
-            d2.text((CX - d2.textlength(f2, font=FONTS["small_b"]) / 2, 1298), f2, font=FONTS["small_b"], fill=(255, 236, 232, 255))
+            d3.text((CX - d3.textlength(f2, font=FONTS["small_b"]) / 2, 1298), f2, font=FONTS["small_b"], fill=(255, 236, 232, 255))
         else:
             d1.rounded_rectangle([(L, 170), (R, 882)], radius=26, fill=(11, 15, 24, 248), outline=gold + (255,), width=4)
             d1.rounded_rectangle([(L + 4, 174), (R - 4, 258)], radius=22, fill=gold + (255,))
@@ -1279,38 +1275,34 @@ class SchemeLBuilder:
             cw3 = (W_S - 56 - 2 * gap) // 3
             short_ttls = ["消费看服务不看旧补贴", "紧跟26万亿与反内卷", "扎进人机协同护城河"]
 
-            for i in (0, 1):
+            def draw_p10_card_h(draw_obj, i):
                 tag, _, body, col = items[i]
                 cx0 = L + 28 + i * (cw3 + gap)
                 cx1 = cx0 + cw3
-                d1.rounded_rectangle([(cx0, 282), (cx1, 720)], radius=18, fill=(20, 27, 42, 245), outline=col + (215,), width=2)
-                d1.rounded_rectangle([(cx0 + 22, 306), (cx0 + 156, 352)], radius=10, fill=col + (245,))
-                d1.text((cx0 + 38, 313), tag, font=FONTS["body_b"], fill=(12, 16, 24, 255))
-                d1.text((cx0 + 170, 313), short_ttls[i], font=FONTS["body_b"], fill=col + (255,))
-                d1.line([(cx0 + 22, 374), (cx1 - 22, 374)], fill=(65, 80, 108, 180), width=1)
-                draw_wrapped(d1, body, FONTS["body"], cx0 + 24, 404, cw3 - 48, (224, 234, 248, 248), line_gap=14, audit_tag=f"{self.mode}:P10_{i+1}")
+                draw_obj.rounded_rectangle([(cx0, 282), (cx1, 720)], radius=18, fill=(20, 27, 42, 245), outline=col + (215,), width=2)
+                draw_obj.rounded_rectangle([(cx0 + 22, 306), (cx0 + 156, 352)], radius=10, fill=col + (245,))
+                draw_obj.text((cx0 + 38, 313), tag, font=FONTS["body_b"], fill=(12, 16, 24, 255))
+                draw_obj.text((cx0 + 170, 313), short_ttls[i], font=FONTS["body_b"], fill=col + (255,))
+                draw_obj.line([(cx0 + 22, 374), (cx1 - 22, 374)], fill=(65, 80, 108, 180), width=1)
+                draw_wrapped(draw_obj, body, FONTS["body"], cx0 + 24, 404, cw3 - 48, (224, 234, 248, 248), line_gap=14, audit_tag=f"{self.mode}:P10_{i+1}")
 
+            draw_p10_card_h(d1, 0)
             l2 = l1.copy()
-            d2 = ImageDraw.Draw(l2)
-            tag, _, body, col = items[2]
-            cx0 = L + 28 + 2 * (cw3 + gap)
-            cx1 = cx0 + cw3
-            d2.rounded_rectangle([(cx0, 282), (cx1, 720)], radius=18, fill=(20, 27, 42, 245), outline=col + (215,), width=2)
-            d2.rounded_rectangle([(cx0 + 22, 306), (cx0 + 156, 352)], radius=10, fill=col + (245,))
-            d2.text((cx0 + 38, 313), tag, font=FONTS["body_b"], fill=(12, 16, 24, 255))
-            d2.text((cx0 + 170, 313), short_ttls[2], font=FONTS["body_b"], fill=col + (255,))
-            d2.line([(cx0 + 22, 374), (cx1 - 22, 374)], fill=(65, 80, 108, 180), width=1)
-            draw_wrapped(d2, body, FONTS["body"], cx0 + 24, 404, cw3 - 48, (224, 234, 248, 248), line_gap=14, audit_tag=f"{self.mode}:P10_3")
+            draw_p10_card_h(ImageDraw.Draw(l2), 1)
+            l3 = l2.copy()
+            d3 = ImageDraw.Draw(l3)
+            draw_p10_card_h(d3, 2)
 
-            d2.rounded_rectangle([(L + 28, 744), (R - 28, 860)], radius=16, fill=(48, 18, 24, 248), outline=gold + (250,), width=3)
+            d3.rounded_rectangle([(L + 28, 744), (R - 28, 860)], radius=16, fill=(48, 18, 24, 248), outline=gold + (250,), width=3)
             f1 = "★ 建议先点收藏随时对照  ·  顺手给老雷点个关注 ★"
-            d2.text((CX - d2.textlength(f1, font=FONTS["body_b"]) / 2, 758), f1, font=FONTS["body_b"], fill=gold + (255,))
+            d3.text((CX - d3.textlength(f1, font=FONTS["body_b"]) / 2, 758), f1, font=FONTS["body_b"], fill=gold + (255,))
             f2 = "明年全国两会与每轮重磅政策细则落地，老雷第一时间替你拆真账！"
-            d2.text((CX - d2.textlength(f2, font=FONTS["small_b"]) / 2, 808), f2, font=FONTS["small_b"], fill=(255, 238, 232, 255))
+            d3.text((CX - d3.textlength(f2, font=FONTS["small_b"]) / 2, 808), f2, font=FONTS["small_b"], fill=(255, 238, 232, 255))
 
         self.audit_alpha("P10_1", l1)
         self.audit_alpha("P10_2", l2)
-        return l1, l2
+        self.audit_alpha("P10_3", l3)
+        return l1, l2, l3
 
     def build_p11(self) -> Image.Image:
         gold = (248, 190, 62)
@@ -1388,7 +1380,7 @@ def prepare_scene_pack(mode: str, tl: dict) -> dict:
     p07_1, p07_2 = builder.build_p07()
     p08_0, p08_1, p08_2, p08_3 = builder.build_p08()
     p09_1, p09_2, p09_3 = builder.build_p09()
-    p10_1, p10_2 = builder.build_p10()
+    p10_1, p10_2, p10_3 = builder.build_p10()
     p11_1 = builder.build_p11()
 
     page_accents = {
@@ -1429,15 +1421,23 @@ def prepare_scene_pack(mode: str, tl: dict) -> dict:
         "p07": (CroppedLayer(p07_1), CroppedLayer(p07_2)),
         "p08": (CroppedLayer(p08_0), CroppedLayer(p08_1), CroppedLayer(p08_2), CroppedLayer(p08_3)),
         "p09": (CroppedLayer(p09_1), CroppedLayer(p09_2), CroppedLayer(p09_3)),
-        "p10": (CroppedLayer(p10_1), CroppedLayer(p10_2)),
+        "p10": (CroppedLayer(p10_1), CroppedLayer(p10_2), CroppedLayer(p10_3)),
         "p11": CroppedLayer(p11_1),
         "subs": sub_layers,
     }
 
 
 def select_fg_key(pid: str, beats: list[dict], t: float):
-    if pid in ("P01", "P02", "P04", "P05", "P10"):
+    if pid in ("P01", "P02", "P04", "P05"):
         return 0 if t < beats[1]["start_s"] else 1
+    if pid == "P10":
+        b21, b22 = beats[0], beats[1]
+        t_r2 = b21["start_s"] + b21["duration_s"] * 0.54
+        if t < t_r2:
+            return 0
+        if t < b22["start_s"]:
+            return 1
+        return 2
     if pid == "P03":
         if t < beats[1]["start_s"]:
             return (0, int(round(min(1.0, max(0.0, (t - beats[0]["start_s"]) / 1.4)) * 36)))
