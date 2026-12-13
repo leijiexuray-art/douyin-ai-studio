@@ -9,7 +9,7 @@ let knownJobStatuses = {};
 let pollInitialized = false;
 
 const IS_LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
-const API_BASE = IS_LOCAL_HOST ? "" : "http://127.0.0.1:8765";
+const API_BASE = "";
 let localServerAlive = IS_LOCAL_HOST;
 const blobUrlCache = {};
 function apiUrl(path) { return API_BASE + path; }
@@ -103,15 +103,15 @@ function checkJobTransitions(newJobs) {
 
 async function fetchState() {
   let next;
-  try {
-    const res = await fetch(apiUrl("/api/state"));
-    const ct = res.headers.get("content-type") || "";
-    if (res.ok && ct.includes("application/json")) {
-      next = await res.json();
-      localServerAlive = true;
-    }
-  } catch (_) {
-    if (!IS_LOCAL_HOST) localServerAlive = false;
+  if (IS_LOCAL_HOST) {
+    try {
+      const res = await fetch(apiUrl("/api/state"));
+      const ct = res.headers.get("content-type") || "";
+      if (res.ok && ct.includes("application/json")) {
+        next = await res.json();
+        localServerAlive = true;
+      }
+    } catch (_) {}
   }
   if (!next) {
     const res = await fetch("/state.json?t=" + Date.now());
