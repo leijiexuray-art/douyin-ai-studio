@@ -415,6 +415,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
                     return
                 length = end - start + 1
                 self.send_response(HTTPStatus.PARTIAL_CONTENT)
+                self._send_cors_headers()
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
                 self.send_header("Content-Length", str(length))
@@ -432,6 +433,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
                 return
 
         self.send_response(HTTPStatus.OK)
+        self._send_cors_headers()
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(size))
         self.send_header("Accept-Ranges", "bytes")

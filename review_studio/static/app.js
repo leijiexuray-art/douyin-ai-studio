@@ -10,6 +10,8 @@ let pollInitialized = false;
 
 const IS_LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
 const API_BASE = IS_LOCAL_HOST ? "" : "http://127.0.0.1:8765";
+let localServerAlive = IS_LOCAL_HOST;
+const blobUrlCache = {};
 function apiUrl(path) { return API_BASE + path; }
 
 const videoEl = document.getElementById("stageVideo");
@@ -106,8 +108,11 @@ async function fetchState() {
     const ct = res.headers.get("content-type") || "";
     if (res.ok && ct.includes("application/json")) {
       next = await res.json();
+      localServerAlive = true;
     }
-  } catch (_) {}
+  } catch (_) {
+    if (!IS_LOCAL_HOST) localServerAlive = false;
+  }
   if (!next) {
     const res = await fetch("/state.json?t=" + Date.now());
     next = await res.json();
@@ -194,10 +199,37 @@ function renderPlayer() {
   if (s.video_url) {
     phCard.classList.add("hidden");
     videoEl.classList.remove("hidden");
-    if (videoEl.getAttribute("data-src") !== s.video_url) {
-      videoEl.setAttribute("data-src", s.video_url);
-      videoEl.src = s.video_url;
-      videoEl.load();
+    const desiredKey = (localServerAlive ? "local:" : "cf:") + s.video_url;
+    if (videoEl.getAttribute("data-src") !== desiredKey) {
+      videoEl.setAttribute("data-src", desiredKey);
+      if (localServerAlive) {
+        videoEl.src = apiUrl(s.video_url);
+        videoEl.load();
+      } else if (blobUrlCache[s.video_url]) {
+        videoEl.src = blobUrlCache[s.video_url];
+        videoEl.load();
+      } else {
+        // Cloudflare Pages serves HTTP 200 without Range; load as Blob URL so seeking works 100%
+        videoEl.src = s.video_url;
+        videoEl.load();
+        fetch(s.video_url).then((r) => r.blob()).then((blob) => {
+          const burl = URL.createObjectURL(blob);
+          blobUrlCache[s.video_url] = burl;
+          if (videoEl.getAttribute("data-src") === desiredKey) {
+            const t = videoEl.currentTime || 0;
+            const wasPlaying = !videoEl.paused;
+            videoEl.src = burl;
+            videoEl.load();
+            videoEl.onloadedmetadata = () => {
+              const dur = Number.isFinite(videoEl.duration) ? videoEl.duration : 0;
+              if (scrubBar && dur > 0) { scrubBar.max = String(dur); scrubBar.value = String(t); }
+              if (scrubDurationTag) scrubDurationTag.textContent = fmtTime(dur);
+              if (t > 0 && t < dur) videoEl.currentTime = t;
+              if (wasPlaying) videoEl.play().catch(() => {});
+            };
+          }
+        }).catch(() => {});
+      }
     }
   } else {
     videoEl.pause();
