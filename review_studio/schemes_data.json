@@ -327,6 +327,41 @@
       "has_qa_png": true,
       "has_qa_16x9_png": true,
       "article_url": "/episodes/scheme_H/xiaolin_article.md"
+    },
+    {
+      "id": "K",
+      "name": "方案 K · 日本央行31年最高加息与800万亿假回流暗账（EP05）",
+      "short_name": "K EP05日本加息",
+      "tagline": "4分45秒深度中长版 + 5进度条章节 + 去口音克隆原声 + EP02呼吸感排版 (285.34s)",
+      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) Authentic Tokyo/BoJ/Treasury Documentary + EP02 Spacious Layout",
+      "topic_title": "日本加息到31年最高，日元却跌破161？揭秘800万亿套息交易的“假回流”猎杀局",
+      "repo_path": "episodes/scheme_K",
+      "video_url": "/episodes/scheme_K/output.mp4?v=1797134200",
+      "video_16x9_url": "/episodes/scheme_K/output_16x9.mp4?v=1797134200",
+      "expected_filename": "EP05_scheme_K_output.mp4",
+      "duration_label": "285.34s (04:45) · 9:16竖屏(19.0MiB) + 16:9 B站横屏(19.1MiB) · 5章节+去口音双画幅就绪",
+      "sources": [
+        "Bloomberg / 日本财务省跨境证券资金底账：10月底10Y美债破5%后日本机构反手买回75%海外债，日本家庭前10月净买11.4万亿日元海外股票",
+        "美财长贝森特与日本财务大臣片山皋月汇率沟通；日本央行12月18日拟加息25bp至1.5%（31年最高）"
+      ],
+      "chapters": [
+        "00:00 31年最高加息日元却暴跌",
+        "00:49 财务省底账大反转：日资反手买回75%",
+        "01:38 美日财长政治红线与套息猎杀闭环",
+        "02:50 鸽派加息如何双向绞杀杠杆盘",
+        "04:08 普通人看资金底账的3把避险标尺"
+      ],
+      "douyin_meta": {
+        "title": "日本加息到31年最高，日元却跌破161？揭秘800万亿套息“假回流”猎杀局",
+        "hashtags": "#日本央行加息 #日元套息交易 #宏观暗账 #老雷拆暗账 #Vibe知识",
+        "pinned_comment": "下周四（12.18）日本央行拟加息到 1.5% 创 31 年新高，但日元反而跌破 161！你觉得这波落地后谁最受伤？评论区 1 秒对号入座👇\n【扣 1】追涨日元赌暴涨的散户（警惕“鸽派加息”反向砸盘）\n【扣 2】加 10 倍杠杆赌美股/加密货币的短线多头（防保证金跳升闪崩）\n【扣 3】有赴日旅游/留学/日货采购刚需（逢急跌分批锁汇最划算）\n【扣 4】拿稳短久期高息 + A股高股息与硬科技底仓看戏",
+        "collection": "《老雷拆暗账 · 第一季》",
+        "ai_declaration": true,
+        "status": "pending_review"
+      },
+      "has_render_py": false,
+      "has_qa_png": true,
+      "has_qa_16x9_png": true
     }
   ]
 }
