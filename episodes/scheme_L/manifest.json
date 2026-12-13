@@ -1,0 +1,153 @@
+{
+  "scheme_id": "L",
+  "episode": "EP06_China_2027_Economic_Playbook_Shift",
+  "version": "v1_real_deaccent_cloned_voice_durations",
+  "topic_title": "告别撒钱补贴、首次严盯「AI 抢饭碗」：2027 中国经济剧本大换挡",
+  "target_duration_s": 308.379,
+  "chapters": [
+    {
+      "chapter_id": "CH01",
+      "page": "P01",
+      "start_beat": "B01",
+      "start_s": 0.0,
+      "timestamp": "00:00",
+      "title": "一边推AI一边严防AI抢饭碗？",
+      "label": "00:00 一边推AI一边严防AI抢饭碗？",
+      "summary": "反常识开场与新华社公报原件：单列就业优先、首次监测AI就业冲击、财政新增“有效”二字"
+    },
+    {
+      "chapter_id": "CH02",
+      "page": "P03",
+      "start_beat": "B05",
+      "start_s": 49.127,
+      "timestamp": "00:49",
+      "title": "以旧换新退坡：前10月社零真账本",
+      "label": "00:49 以旧换新退坡：前10月社零真账本",
+      "summary": "国家统计局底账：前10月商品零售仅+0.9%而服务零售+4.9%，耐用品换新乘数降至1.9倍"
+    },
+    {
+      "chapter_id": "CH03",
+      "page": "P04",
+      "start_beat": "B07",
+      "start_s": 75.378,
+      "timestamp": "01:15",
+      "title": "为何同场整治AI冲击、外包与内卷",
+      "label": "01:15 为何同场整治AI冲击、外包与内卷",
+      "summary": "供强需弱核心痛点：堵死靠AI与外包裁员压薪的价格战，守住居民劳动报酬真底座"
+    },
+    {
+      "chapter_id": "CH04",
+      "page": "P05",
+      "start_beat": "B09",
+      "start_s": 104.173,
+      "timestamp": "01:44",
+      "title": "26万亿六张网与内需护盘换挡闭环",
+      "label": "01:44 26万亿六张网与内需护盘换挡闭环",
+      "summary": "水网/电网/算力网等26万亿“六张网”接棒、4节点发光因果闭环与降准降息配套"
+    },
+    {
+      "chapter_id": "CH05",
+      "page": "P08",
+      "start_beat": "B16",
+      "start_s": 194.672,
+      "timestamp": "03:15",
+      "title": "2027企业的3个确定性新风口",
+      "label": "03:15 2027企业的3个确定性新风口",
+      "summary": "民企参与六张网分包配套、银发文旅家政高增长服务业、就业友好型行业AI工具"
+    },
+    {
+      "chapter_id": "CH06",
+      "page": "P09",
+      "start_beat": "B19",
+      "start_s": 232.711,
+      "timestamp": "03:53",
+      "title": "普通人换挡避险与3把财富标尺",
+      "label": "03:53 普通人换挡避险与3把财富标尺",
+      "summary": "懂AI+现场实操复合岗、高溢价真人温度服务、降息期杠铃配置与金框3把财富标尺"
+    }
+  ],
+  "chapters_copy_paste": "00:00 一边推AI一边严防AI抢饭碗？\n00:49 以旧换新退坡：前10月社零真账本\n01:15 为何同场整治AI冲击、外包与内卷\n01:44 26万亿六张网与内需护盘换挡闭环\n03:15 2027企业的3个确定性新风口\n03:53 普通人换挡避险与3把财富标尺",
+  "chunk_max_bytes": 6291456,
+  "max_mp4_bytes": 24117248,
+  "timeline_file": {
+    "filename": "audio_timeline_v1.json",
+    "bytes": 59514,
+    "sha256": "361c9bc36348c886fa3141fbde2314953420258f083cad8d9fbb9ca9af70ae68"
+  },
+  "audio_file": {
+    "filename": "mixed_audio.m4a",
+    "bytes": 7481270,
+    "sha256": "46afde87556ba979c4c504fb63c4b4487cf407aa80161e5efd5bd1066b94686d"
+  },
+  "render_script": {
+    "filename": "scheme_L_render.py",
+    "bytes": 103414,
+    "sha256": "e4249e732aa1cb07982cee82216ebf50edaf4e4249ca430225d8f90f1ef0d9a3"
+  },
+  "videos": {
+    "vertical_9x16": {
+      "video_filename": "output.mp4",
+      "repo_target_path": "episodes/scheme_L/output.mp4",
+      "aspect_ratio": "9:16",
+      "resolution": "1080x1920",
+      "fps": 60,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "has_audio_stream": true,
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "safe_x_range": [
+        80,
+        948
+      ],
+      "subtitle_y_range": [
+        1422,
+        1534
+      ],
+      "total_bytes": 22988470,
+      "total_mib": 21.924,
+      "sha256": "7a3bcbc097b4a82f69e4da98e8de3b1ae477abb72a156482c9aaae855b05b4cf",
+      "duration_s": 308.4,
+      "target_duration_s": 308.379,
+      "nb_frames": 18503,
+      "qa_sheet": "qa_5x5.png",
+      "repo_qa_target_path": "episodes/scheme_L/qa_5x5.png",
+      "qa_sheet_bytes": 4815712,
+      "qa_sheet_sha256": "452834e1399d793aa1bca0762268644fc6be09ad7939084364421aef4018f414",
+      "parts": [
+        "scheme_L_9x16_part01.bin",
+        "scheme_L_9x16_part02.bin",
+        "scheme_L_9x16_part03.bin",
+        "scheme_L_9x16_part04.bin"
+      ],
+      "part_details": [
+        {
+          "filename": "scheme_L_9x16_part01.bin",
+          "bytes": 6291456,
+          "sha256": "a49133b7b2ca795e323bb7be88aaf8e21c8852ce9314b0760f5f08adc13c4b52",
+          "drive_url": "https://drive.google.com/file/d/1QszQ0ynhMvonuq5WnQfD-Pcp_pUpLmlD/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_L_9x16_part02.bin",
+          "bytes": 6291456,
+          "sha256": "f1c3ce20e9d86acdee7e7abf59456cfe4f400d0f3252a30f9829e491cd16475b",
+          "drive_url": "https://drive.google.com/file/d/1qmRhEAHWEidFh7A5Tj6Hij4Givg_EKEz/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_L_9x16_part03.bin",
+          "bytes": 6291456,
+          "sha256": "ccf3694edbdeaaadd4e6d9cec187b97a1a5ff90cf14d4aed2e47d9f63e752569",
+          "drive_url": "https://drive.google.com/file/d/1MkC5O5-9KuGnOzoodRpy_wJRA5dRK55L/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_L_9x16_part04.bin",
+          "bytes": 4114102,
+          "sha256": "b84aa1a547639140adb594b1744685a9a0b63a1811f2235450621e618c70a63e",
+          "drive_url": "https://drive.google.com/file/d/1_XFjebSlU3BwfKQHlsefjLLCWMoogybq/view?usp=drivesdk"
+        }
+      ],
+      "qa_sheet_drive_url": "https://drive.google.com/file/d/1coIQf8czcBt-S-y6xa6Lg9nWi5l3Vpaw/view?usp=drivesdk",
+      "manifest_drive_url": "https://drive.google.com/file/d/1qg4Kt_v65ijghvO_rJdUShtbbt9QAm8E/view?usp=drivesdk"
+    }
+  }
+}
