@@ -148,6 +148,70 @@
       ],
       "qa_sheet_drive_url": "https://drive.google.com/file/d/1cLSDXTKvWZZEoHWXb_7ILuy4MbZZ8Ldb/view?usp=drivesdk",
       "reassembly_command": "cat scheme_L_9x16_part01.bin scheme_L_9x16_part02.bin scheme_L_9x16_part03.bin scheme_L_9x16_part04.bin > episodes/scheme_L/output.mp4"
+    },
+    "horizontal_16x9": {
+      "video_filename": "output_16x9.mp4",
+      "repo_target_path": "episodes/scheme_L/output_16x9.mp4",
+      "aspect_ratio": "16:9",
+      "resolution": "1920x1080",
+      "fps": 60,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "has_audio_stream": true,
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "safe_x_range": [
+        96,
+        1824
+      ],
+      "subtitle_y_range": [
+        910,
+        1016
+      ],
+      "total_bytes": 22618816,
+      "total_mib": 21.571,
+      "sha256": "0de9b98f2756f0985eac1733784461c17e356768450f26a853b84760beb9d497",
+      "duration_s": 308.4,
+      "target_duration_s": 308.379,
+      "nb_frames": 18503,
+      "qa_sheet": "qa_5x5_16x9.png",
+      "repo_qa_target_path": "episodes/scheme_L/qa_5x5_16x9.png",
+      "qa_sheet_bytes": 2928838,
+      "qa_sheet_sha256": "b67fb00f06609398ad927988e132052f749982fbe775665a90b0f16b906a82de",
+      "parts": [
+        "scheme_L_16x9_part01.bin",
+        "scheme_L_16x9_part02.bin",
+        "scheme_L_16x9_part03.bin",
+        "scheme_L_16x9_part04.bin"
+      ],
+      "part_details": [
+        {
+          "filename": "scheme_L_16x9_part01.bin",
+          "bytes": 6291456,
+          "sha256": "16db9af72ac65658e066d87adbd8f31abc0b9568815bc6101652223f1ca646e6",
+          "drive_url": "https://drive.google.com/file/d/1re2pQ3qVppXRxImyRi__80MmyzpDOdF8/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_L_16x9_part02.bin",
+          "bytes": 6291456,
+          "sha256": "4846318ac5d78545d57e9327bca5b8b7d62de6a8f189c9dd057d5bad1dba22c7",
+          "drive_url": "https://drive.google.com/file/d/1kY6OaCIJyeRe8eTKlUA_EH59FkrD6mW1/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_L_16x9_part03.bin",
+          "bytes": 6291456,
+          "sha256": "f8e9337a00c85c0183ec2782cfc63ea5713a628256c34cf7e99ab65350930723",
+          "drive_url": "https://drive.google.com/file/d/19rsqK27mbdQ5koLy5fMT3OtSD-4T-Kj3/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_L_16x9_part04.bin",
+          "bytes": 3744448,
+          "sha256": "af3ceea49e8d5263799c0840286c2393be7e3431bcf7bfeb0fad0f4a9ea2b2ce",
+          "drive_url": "https://drive.google.com/file/d/147KNB8c0cz9-umsv_EKevXByvWajzg4m/view?usp=drivesdk"
+        }
+      ],
+      "qa_sheet_drive_url": "https://drive.google.com/file/d/1XLg3jrGUpsx5ZjllNtN_ixRs7wWwmTYv/view?usp=drivesdk",
+      "reassembly_command": "cat scheme_L_16x9_part01.bin scheme_L_16x9_part02.bin scheme_L_16x9_part03.bin scheme_L_16x9_part04.bin > episodes/scheme_L/output_16x9.mp4"
     }
   },
   "source_render_commit": "3831b46e9f1dbad2c2ae45ca600505ee2702ae0f"
