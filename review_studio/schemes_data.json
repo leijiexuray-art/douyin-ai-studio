@@ -1,349 +1,24 @@
 {
   "schemes": [
     {
-      "id": "A",
-      "name": "方案 A · 数据与系统推演",
-      "short_name": "A 数据推演",
-      "tagline": "Gemini Carbon 真成片 · 循环融资拓扑 + 暗黑金融终端",
-      "visual_style": "9:16 1080p60 Dark Financial Terminal + Glowing Circular Financing Topology",
-      "topic_title": "硅谷印钞机为何排队借债？起底「循环融资」",
-      "repo_path": "episodes/scheme_A",
-      "video_url": "/episodes/scheme_A/output.mp4?v=1796712389",
-      "expected_filename": "2026_AI_Circular_Financing_Investigation_1080p60.mp4",
-      "gemini_url": "https://gemini.google.com/app/72a652ee27d8f51a",
-      "duration_label": "122.42s · 1080×1920 60fps · Google自然饱满真声 V2 成片就绪",
-      "sources": [
-        "S&P Global 2026.12：科技巨头全年外部融资逼近 6000 亿美元",
-        "Fitch 2026.11：债权融资占比达 62%，AI 初创与新云循环注资",
-        "OECD 2026.12：2027 全球算力资本开支或突破 1.5 万亿美元"
-      ],
-      "douyin_meta": {
-        "title": "硅谷巨头排队借6000亿！起底AI算力循环融资：一笔钱转三圈变营收，谁在买单？",
-        "hashtags": "#AI算力 #商业逻辑 #循环融资 #深度调查 #Vibe知识",
-        "pinned_comment": "算力芯片3年淘汰，财报却按6年折旧——你觉得这轮AI算力周期更像2000年光纤泡沫（扣1），还是新工业革命起点（扣2）？评论区聊聊👇",
-        "ai_declaration": true,
-        "status": "approved"
-      },
-      "has_render_py": false,
-      "has_qa_png": true
-    },
-    {
-      "id": "B",
-      "name": "方案 B · 历史镜像与周期律",
-      "short_name": "B 历史镜像",
-      "tagline": "Gemini Carbon 音频先行 V3 · 9页全屏纪实照片背景 + 个人克隆音色 (voice_9fdiq02z6rzt) + 0s首帧显影",
-      "visual_style": "9:16 1080p60 Dark-Gold Archive + Historical Evidence & Cycle Topology",
-      "topic_title": "AI 抢饭碗焦虑：把150年前历史档案叠上去看",
-      "repo_path": "episodes/scheme_B",
-      "video_url": "/episodes/scheme_B/output.mp4?v=1796793162",
-      "expected_filename": "2026_AI与百年技术周期镜像_深度调查_1080x1920_60fps.mp4",
-      "gemini_url": "https://gemini.google.com/app/5eddcf703f0fbbee",
-      "duration_label": "107.48s · 1080×1920 60fps · 9页全屏实景照片 + 克隆原声 V3 就绪 (14.49 MiB)",
-      "sources": [
-        "1870-1910 工业普查与老照片实证：照相机普及后视觉职业扩张十倍",
-        "2000 纳斯达克光纤泡沫档案：基建过剩出清 90% 伪概念后的赢家规律",
-        "2026 全球就业结构报告：传统执行岗收缩，工具编排岗增长三倍"
-      ],
-      "douyin_meta": {
-        "title": "AI真会抢饭碗吗？把150年前历史账本叠上去：画师不降反暴涨736%！",
-        "hashtags": "#AI时代 #认知觉醒 #历史周期 #职场真相 #Vibe知识",
-        "pinned_comment": "你现在的工作里，AI帮你省下了几成重复劳动？是觉得「快被替代了」（扣1），还是「一人能干三人的活」（扣2）？说说真实行业👇",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": false,
-      "has_qa_png": true
-    },
-    {
-      "id": "C",
-      "name": "方案 C · 商业暗线解剖",
-      "short_name": "C 商业暗线",
-      "tagline": "Gemini Carbon 音频先行 V3 · 流量抽水闭环 + 74%-80%安全区 + P08收藏定格卡",
-      "visual_style": "9:16 1080p60 Editorial Bill Dissection + Profit Chain Topology",
-      "topic_title": "卖爆了却狂亏：切开网红爆款与平台补贴暗账",
-      "repo_path": "episodes/scheme_C",
-      "video_url": "/episodes/scheme_C/output.mp4?v=1796785471",
-      "expected_filename": "2026_卖爆却亏钱_商业暗线解剖_1080x1920_60fps.mp4",
-      "gemini_url": "https://gemini.google.com/app/aca6fc71ab1802c7",
-      "duration_label": "143.64s · 1080×1920 60fps · 音频先行 V3 安全区精修成片就绪 (6.97 MiB)",
-      "sources": [
-        "2026 头部消费/茶饮上市财报真实毛利与履约成本拆分",
-        "商业地产与本地生活平台抽佣/投流费率公开数据",
-        "门店单店盈亏平衡模型与十二个月闭店率统计"
-      ],
-      "douyin_meta": {
-        "title": "日卖3000杯却月赚不到400！切开2026爆款门店真实账单：钱全被谁抽走了？",
-        "hashtags": "#商业暗账 #实体创业 #消费真相 #底层逻辑 #Vibe知识",
-        "pinned_comment": "19块钱的外卖奶茶，平台与配送扣走6块6、商家补贴再扣6块4——如果你是老板，这单到底接还是不接？评论区算算账👇",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": true,
-      "has_qa_png": true,
-      "drive_mp4_url": "https://drive.google.com/file/d/1XIG23gvPGsv5_rDvw1UMmpWiEUf-6ZZY/view?usp=drivesdk",
-      "drive_qa_url": "https://drive.google.com/file/d/1aRE0zeOLAwq2Ad4aay-Sv7EAWczbo2wl/view?usp=drivesdk"
-    },
-    {
-      "id": "D",
-      "name": "方案 D · 科技/AI 原理透视",
-      "short_name": "D AI原理透视",
-      "tagline": "Gemini Carbon 已出片 · 论文/基准证据 + 算力传导拓扑图",
-      "visual_style": "9:16 1080p60 Precision Blueprint + Sparse MoE Architecture Topology",
-      "topic_title": "推理成本暴降九成：MoE稀疏路由如何省掉算力？",
-      "repo_path": "episodes/scheme_D",
-      "video_url": "/episodes/scheme_D/output.mp4?v=1796717298",
-      "expected_filename": "2026_AI_API_Cost_Drop_90Pct_MoE_KVCache_1080p60.mp4",
-      "gemini_url": "https://gemini.google.com/app/b15cd97a5e0ceed9",
-      "duration_label": "122.50s · 1080×1920 60fps · Google自然饱满真声 V2 成片就绪",
-      "sources": [
-        "2026 公开大模型技术报告与 API 定价降幅实证对比",
-        "Dense 全量激活 vs MoE 稀疏专家路由算力基准测试",
-        "KV-Cache 内存复用与端云协同延迟实测数据"
-      ],
-      "douyin_meta": {
-        "title": "AI算力暴降90%谁先出局？从30美金砸到3厘钱，看懂超级个体新机会！",
-        "hashtags": "#人工智能 #超级个体 #大模型原理 #科技科普 #Vibe知识",
-        "pinned_comment": "大模型调用价快趋近于零了：如果明年算力成本几乎免费，你最想用它替代掉自己工作里的哪一件事？评论区聊聊👇",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": false,
-      "has_qa_png": true
-    },
-    {
-      "id": "E",
-      "name": "方案 E · 群体心理模拟",
-      "short_name": "E 群体心理模拟",
-      "tagline": "Gemini Carbon 已出片 · 反转实证切片 + 舆论传染拓扑图",
-      "visual_style": "9:16 1080p60 Crowd Dynamics + Echo Chamber Contagion Topology",
-      "topic_title": "热搜48小时三连反转：全网情绪是如何失控的？",
-      "repo_path": "episodes/scheme_E",
-      "video_url": "/episodes/scheme_E/output.mp4?v=1796717387",
-      "expected_filename": "热搜48小时反转定律_群体心理与因果拓扑模拟.mp4",
-      "gemini_url": "https://gemini.google.com/app/846c462c765a0f9d",
-      "duration_label": "112.47s · 1080×1920 60fps · Google自然饱满真声 V2 成片就绪",
-      "sources": [
-        "2026 典型热搜事件 48 小时舆情时间线与辟谣节点实证",
-        "高唤醒情绪传播阈值与算法回音室放大实验数据",
-        "辟谣信息触达率不足原始谣言百分之十五的传播学复盘"
-      ],
-      "douyin_meta": {
-        "title": "热搜48小时必反转真相！假消息快6倍，看清我们是怎么交「情绪流量税」的",
-        "hashtags": "#认知清醒 #热搜反转 #群体心理 #信息茧房 #Vibe知识",
-        "pinned_comment": "你上一次看完热搜怒气冲冲发评论、结果两天后发现是摆拍或断章取义，是哪件事？评论区避个雷👇",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": false,
-      "has_qa_png": true
-    },
-    {
-      "id": "F",
-      "name": "方案 F · 每日热点暗账（EP02）",
-      "short_name": "F EP02热点",
-      "tagline": "Gemini Carbon 音频先行 V5 · 方案A同款 emo1_lively 克隆原声 + SAFE_L=80..948 防裁切",
-      "visual_style": "9:16 1080p60 Dark Financial Cinema + 2026-12-08 Primary Press Clipping + ANCHOR Safe-Zone",
-      "topic_title": "阿里今日突发 HappyWan 把 AI 视频价砍到 3 成：400 亿短剧与套壳中间商，谁一夜清场？",
-      "repo_path": "episodes/scheme_F",
-      "video_url": "/episodes/scheme_F/output.mp4?v=1796815453",
-      "drive_mp4_url": "https://drive.google.com/file/d/1_pJk7MaG77yLoCV2GuHmr3XRgyICNqoE/view?usp=drivesdk",
-      "drive_qa_url": "https://drive.google.com/file/d/1W1RoBrF873aZLqLomROXU-bSvFvRdW3A/view?usp=drivesdk",
-      "expected_filename": "EP02_scheme_F_output.mp4",
-      "gemini_url": "https://gemini.google.com/app/887c22ddb65bc771",
-      "duration_label": "139.10s · 1080×1920 60fps · emo1_lively饱满克隆原声 + 宽边距防裁切 V5 就绪",
-      "sources": [
-        "2026-12-08 凤凰科技/东方财富：阿里发布 HappyWan 视频大模型，单次原生45秒直出、70组全模态参考，API最低 0.3元/秒",
-        "2026-12-08 Segmind 同题实测：6组测试总花费 $6.82 vs Seedance 2.5 $20.34，成本直降 66%–72%（约竞品3成）",
-        "DataEye 研究院 2026：预计国内AI剧/漫剧市场规模达 400 亿元，2026H1 抖音端新剧达 22.19 万部",
-        "2026-12-03 中国人民银行行长潘功胜致辞预警：部分国家AI投资高度依赖高风险借贷与影子银行（P09下期钩子）"
-      ],
-      "douyin_meta": {
-        "title": "AI视频价一夜砍掉70%！阿里HappyWan掀翻400亿短剧牌桌，谁会归零？",
-        "hashtags": "#AI短剧 #商业暗账 #阿里HappyWan #老雷拆暗账 #Vibe知识",
-        "pinned_comment": "AI生成45秒视频成本被打到3成：你觉得明年真人短剧小作坊会被清场（扣1），还是普通人单兵拍大片的机会来了（扣2）？评论区聊聊👇",
-        "collection": "《老雷拆暗账 · 第一季》",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": true,
-      "has_qa_png": true
-    },
-    {
-      "id": "G",
-      "name": "方案 G · 央行预警 AI 影子银行暗账（EP03）",
-      "short_name": "G EP03影子银行",
-      "tagline": "Gemini Carbon 双画幅 (9:16 + B站16:9) · emo1_lively 克隆原声 + 风险过渡句 + 无片尾预告",
-      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) Dark Wall Street & Compute Cinema + Primary PBOC-IMF Clipping",
-      "topic_title": "买显卡的钱竟是刷华尔街高利贷？央行罕见点名「AI影子银行」4万亿表外暗账！",
-      "repo_path": "episodes/scheme_G",
-      "video_url": "/episodes/scheme_G/output.mp4?v=1796838197",
-      "video_16x9_url": "/episodes/scheme_G/output_16x9.mp4?v=1796838225",
-      "expected_filename": "EP03_scheme_G_output.mp4",
-      "duration_label": "192.65s · 9:16竖屏(14.0MiB) + 16:9 B站横屏(14.1MiB) · emo1_lively克隆原声双画幅就绪",
-      "sources": [
-        "2026-12 中国人民银行-IMF「人工智能、货币政策和金融稳定」高级别会议致辞：警惕部分国家AI投资过度依赖高风险借贷与影子银行、科技巨头演变为类金融企业",
-        "华尔街私募信贷实证：CoreWeave 借助表外 SPV 隔离架构，以英伟达 GPU 硬件与 Meta 长期算力租约作抵押融资 43–45 亿美元",
-        "另类资管与表外合资模式：Blackstone（黑石）、Blue Owl Capital 携养老金/保险资金注资超大型数据中心项目，剥离科技巨头表内资本开支",
-        "中美算力融资对比：海外高度依赖私募信贷与表外 SPV 杠杆 vs 国内依托股权融资与国家电网绿电基建托底"
-      ],
-      "douyin_meta": {
-        "title": "买显卡的钱竟是刷高利贷？央行罕见点名AI影子银行暗账！",
-        "hashtags": "#AI影子银行 #商业暗账 #算力泡沫 #老雷拆暗账 #Vibe知识",
-        "pinned_comment": "央行罕见点名海外“AI影子银行”——你觉得硅谷这轮拿GPU显卡抵押借私募高息债，最后会靠AI应用赚回本软着陆（扣1），还是重演次贷式表外连环违约（扣2）？另外下期老雷准备深扒「大模型API推理成本暴跌90%背后的稀疏路由与电力暗账」，想看的评论区扣3👇",
-        "collection": "《老雷拆暗账 · 第一季》",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": true,
-      "has_qa_png": true
-    },
-    {
-      "id": "H",
-      "name": "方案 H · 美联储加息5维暗账（EP04）",
-      "short_name": "H EP04美联储",
-      "tagline": "克隆原声 emo1_lively · 5维影响(国家/企业/外贸/理财/换汇股市) + 收藏关注双钩子 + 投票置顶",
-      "visual_style": "Dual-Aspect 9:16 + 16:9 Fed/FOMC Dark Macro Cinema",
-      "topic_title": "美联储12:0全票加息至4.25%、明年或再加3次！5维拆透沃什4.6%鹰派点阵图背后的美元抽水暗账",
-      "repo_path": "episodes/scheme_H",
-      "video_url": "/episodes/scheme_H/output.mp4?v=1796879354",
-      "video_16x9_url": "/episodes/scheme_H/output_16x9.mp4?v=1796879400",
-      "expected_filename": "EP04_scheme_H_output.mp4",
-      "duration_label": "208.83s · 9:16竖屏(14.9MiB) + 16:9 B站横屏(15.2MiB) · emo1_lively克隆原声双画幅就绪(v5排版修复)",
-      "sources": [
-        "2026-12-09/10 FOMC 12:0 加息25bp至4.00%-4.25%；SEP 2027年末中值4.6%；主席沃什发布会表态（东方财富/Investing/Fed官网）"
-      ],
-      "douyin_meta": {
-        "title": "美联储12:0全票加息！点阵图直指4.6%：5类人谁最受伤？",
-        "hashtags": "#美联储加息 #宏观暗账 #理财避坑 #老雷拆暗账 #Vibe知识",
-        "pinned_comment": "美联储 12:0 全票加息到 4.25%、点阵图暴拉到 4.6% 暗示明年还要再加 2–3 次！这波高息冲击波里你眼下是什么仓位/身份？评论区 1 秒对号入座👇\n【扣 1】持有 A股 / 港股（看重高股息现金奶牛与内需硬科技抗跌）\n【扣 2】配置了美债 / 美元理财或黄金（避开长债久期坑、拿短久期吃息）\n【扣 3】做外贸出海或实体制造（一边享美元结汇顺风、一边防海外大件砍单）\n【扣 4】家里有留学换汇刚需（盯紧汇率回调窗口分批锁汇）\n另外下期老雷准备深扒「日本央行下周被迫加息至 1.5%：数万亿日元套息平仓潮会砸穿哪类资产？」，想第一时间看拆解的直接【扣 5】！",
-        "poll_widget": {
-          "question": "美联储全票加息至4.25%+明年或再加2-3次，你眼下最关心哪块钱包？",
-          "options": [
-            "1. A股/港股持仓（高股息与硬科技防守）",
-            "2. 美债与黄金配置（弃长债转短久期吃息）",
-            "3. 外贸出海订单（汇兑顺风 vs 需求降温）",
-            "4. 家庭留学换汇（逢回调分批锁汇）"
-          ]
-        },
-        "collection": "《老雷拆暗账 · 第一季》",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": false,
-      "has_qa_png": true,
-      "has_qa_16x9_png": true,
-      "article_url": "/episodes/scheme_H/xiaolin_article.md"
-    },
-    {
-      "id": "I",
-      "name": "方案 I · 小Lin说风美联储加息（EP04 特别版）",
-      "short_name": "I EP04小Lin说风",
-      "tagline": "小Lin说神比喻叙事 × 克隆原声 emo1_lively · 9:16 + B站16:9双画幅 (246.83s)",
-      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) XiaoLin Storytelling Metaphor Visuals + Dark Financial Terminal",
-      "topic_title": "以为发双薪结果掏出加班表？美联储12:0全票加息、明年还要加3次！一口气扒透4.6%点阵图阳谋与5类人避坑底牌",
-      "repo_path": "episodes/scheme_I",
-      "video_url": "/episodes/scheme_I/output.mp4?v=1796898787",
-      "video_16x9_url": "/episodes/scheme_I/output_16x9.mp4?v=1796896400",
-      "expected_filename": "EP04_XL_scheme_I_output.mp4",
-      "duration_label": "246.83s · 9:16竖屏(17.2MiB) + 16:9 B站横屏(17.4MiB) · 小Lin说风+克隆原声双画幅就绪",
-      "sources": [
-        "episodes/scheme_H/xiaolin_article.md（网页端 Gemini 结合 skill 生成的小Lin说风深度长文）",
-        "2026-12-09/10 FOMC 12:0 加息25bp至4.00%-4.25%；SEP 2027年末中值4.6%；主席沃什发布会表态"
-      ],
-      "douyin_meta": {
-        "title": "以为发双薪结果掏出加班表？美联储12:0加息4.6%点阵图5维避坑！",
-        "hashtags": "#美联储加息 #小Lin说风 #宏观暗账 #老雷拆暗账 #Vibe知识",
-        "pinned_comment": "以为等来美联储降息发糖，结果等来 12:0 全票加息 + 明年还要加 2–3 次的「周末加班表」！这波美元抽水里你现在是哪类仓位？评论区 1 秒对号入座👇\n【扣 1】拿了 A股 / 港股（一手高股息现金奶牛收租、一手自主硬科技杠铃抗揍）\n【扣 2】买了美债理财或黄金（拒绝坐 20 年长债跷跷板远端，拿短久期稳吃息）\n【扣 3】做外贸出海制造（收美金享结汇红包，主攻高性价比刚需与降本设备）\n【扣 4】家里有留学换汇刚需（拒绝恐慌高点一把换满，分 3–4 批逢回调锁汇）\n另外下期准备深扒「日本央行下周被迫加息到 1.5%：全球数万亿日元套息交易平仓会砸穿谁？」，想第一时间看的直接【扣 5】！",
-        "poll_widget": {
-          "question": "美联储12:0加息+点阵图冲4.6%，你眼下最关心哪笔账？",
-          "options": [
-            "1. A股/港股持仓（高股息+硬科技杠铃防守）",
-            "2. 美债与黄金（下长债跷跷板，转短久期吃息）",
-            "3. 出海外贸订单（结汇红包 vs 大件需求降温）",
-            "4. 家庭留学换汇（分3-4批逢回调锁汇）"
-          ]
-        },
-        "collection": "《老雷拆暗账 · 第一季》",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": false,
-      "has_qa_png": true,
-      "has_qa_16x9_png": true,
-      "article_url": "/episodes/scheme_H/xiaolin_article.md"
-    },
-    {
-      "id": "I_90s",
-      "name": "方案 I-90s · 抖音/小红书破池紧凑版（83.3s）",
-      "short_name": "I-90s 抖音破池版",
-      "tagline": "0.00s重锤音效 + 15s直入5%抽水泵 + 45s评论互动 + 7天日银倒计时 (83.32s)",
-      "visual_style": "9:16 High-Retention Punchy Cut (1080x1920 60fps, 19 Visual Sub-States, Rule 19)",
-      "topic_title": "以为发双薪掏出加班表？美联储突然加息，直接关系你的股票、理财和换汇！",
-      "repo_path": "episodes/scheme_I_90s",
-      "video_url": "/episodes/scheme_I_90s/output.mp4?v=1796927403",
-      "expected_filename": "EP04_XL_90s_douyin_output.mp4",
-      "duration_label": "83.32s · 9:16竖屏(7.32MiB) · 抖音/小红书L2→L3破池专版 (emo1_lively克隆原声)",
-      "sources": [
-        "DOUYIN_QUALITY_REVIEW_20261211.md（抖音数据复盘与 L2→L3 破池诊断）",
-        "VIDEO_PRODUCTION_RULES.md（第 19 条双轨时长制：75–100s 抖音冲池版）"
-      ],
-      "douyin_meta": {
-        "title": "以为发双薪掏出加班表？美联储加息直接关系你的股票、理财和换汇！",
-        "hashtags": "#美联储加息 #小Lin说风 #理财避坑 #老雷拆暗账 #Vibe知识",
-        "pinned_comment": "美联储 12:0 加息 + 2027 点阵图拉到 4.6%！还在拿长债赌降息的直接【扣 2】，拿 A股高股息+硬科技杠铃【扣 1】，做外贸/算力避坑【扣 3】，留学换汇分批锁【扣 4】！7 天后（12.18）日本央行被迫加息到 1.5% 落地当晚老雷第一时间拆真账，点个关注不迷路👇",
-        "collection": "《老雷拆暗账 · 第一季》",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": false,
-      "has_qa_png": true,
-      "article_url": "/episodes/scheme_H/xiaolin_article.md"
-    },
-    {
-      "id": "J",
-      "name": "方案 J · 美联储加息（复刻 EP02 砍价 70% 标杆方法）",
-      "short_name": "J EP04复刻EP02",
-      "tagline": "1:1复刻 EP02 呼吸感排版 + 大数字红绿对比 + emo1_lively克隆原声 (140.17s)",
-      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) EP02 Scheme-F Benchmark Layout",
-      "topic_title": "降息梦碎！美联储12:0加息至4.25%，明年再加3次：4.6%点阵图如何抽水？",
-      "repo_path": "episodes/scheme_J",
-      "video_url": "/episodes/scheme_J/output.mp4?v=1797000966",
-      "video_16x9_url": "/episodes/scheme_J/output_16x9.mp4?v=1797092000",
-      "expected_filename": "EP04_scheme_J_output.mp4",
-      "duration_label": "151.71s · 9:16竖屏(11.2MiB) + 16:9 B站横屏(11.2MiB) · 标准普通话去口音+emo1_lively双画幅就绪(v3)",
-      "sources": [
-        "1:1 复刻 episodes/scheme_F（EP02 阿里 HappyWan 降价 70%）排版框架与 140s 黄金节奏",
-        "2026-12-09/10 FOMC 12:0 加息25bp至4.00%-4.25%；SEP 2027年末中值4.6%"
-      ],
-      "douyin_meta": {
-        "title": "降息梦碎！美联储12:0加息4.25%，明年再加3次：普通人怎么避坑？",
-        "hashtags": "#美联储加息 #宏观暗账 #理财避坑 #老雷拆暗账 #Vibe知识",
-        "pinned_comment": "美联储 12:0 加息 + 点阵图拉到 4.6%！你眼下最关心哪笔账？\n【扣 1】高股息现金奶牛 + 硬科技杠铃（A股/港股）\n【扣 2】短久期吃息 + 黄金定投（避开 20 年长债）\n【扣 3】留学分批锁汇 / 外贸出海\n另外 7 天后（12.18）日本央行预计加息至 1.5%，想看第一时间拆解的【扣 4】👇",
-        "collection": "《老雷拆暗账 · 第一季》",
-        "ai_declaration": true,
-        "status": "pending_review"
-      },
-      "has_render_py": false,
-      "has_qa_png": true,
-      "has_qa_16x9_png": true,
-      "article_url": "/episodes/scheme_H/xiaolin_article.md"
-    },
-    {
       "id": "K",
-      "name": "方案 K · 日本央行31年最高加息与800万亿假回流暗账（EP05）",
-      "short_name": "K EP05日本加息",
-      "tagline": "4分45秒深度中长版 + 5进度条章节 + 去口音克隆原声 + EP02呼吸感排版 (285.34s)",
-      "visual_style": "Dual-Aspect (1080x1920 9:16 + 1920x1080 16:9) Authentic Tokyo/BoJ/Treasury Documentary + EP02 Spacious Layout",
+      "name": "EP05 · 日本央行 31 年最高加息与 800 万亿“假回流”猎杀局",
+      "short_name": "EP05 日本加息1.5%",
+      "tagline": "4分45秒深度版 · 5进度条章节 · 去口音纯净双画幅",
       "topic_title": "日本加息到31年最高，日元却跌破161？揭秘800万亿套息交易的“假回流”猎杀局",
       "repo_path": "episodes/scheme_K",
       "video_url": "/episodes/scheme_K/output.mp4?v=1797144500",
       "video_16x9_url": "/episodes/scheme_K/output_16x9.mp4?v=1797144500",
-      "expected_filename": "EP05_scheme_K_output.mp4",
-      "duration_label": "285.34s (04:45) · 9:16竖屏(19.0MiB) + 16:9 B站横屏(19.1MiB) · 已清除背景人声杂音·纯净配音双画幅就绪",
-      "sources": [
-        "Bloomberg / 日本财务省跨境证券资金底账：10月底10Y美债破5%后日本机构反手买回75%海外债，日本家庭前10月净买11.4万亿日元海外股票",
-        "美财长贝森特与日本财务大臣片山皋月汇率沟通；日本央行12月18日拟加息25bp至1.5%（31年最高）"
-      ],
+      "duration_label": "04:45 (285.34s) · 9:16(19.0MiB) + B站16:9(19.1MiB)",
+      "outline": {
+        "summary": "12月18日日本央行拟加息25bp至1.5%创31年新高，全网都在恐慌日本800万亿海外资产班师回朝砸崩美债，但日元却反常跌破161。扒开日本财务省跨境资金底账发现，所谓“日资大回流”6周前已反转，这局真正收割的是追涨日元的散户和10倍杠杆短线多头。",
+        "highlights": [
+          "反常识1：10月底10Y美债破5%后，日本机构瞬间倒戈买回75%此前卖出的海外债；日本家庭前10月更狂买11.4万亿日元海外股票（11年新高）。",
+          "反常识2：美财长贝森特与日本财相片山皋月紧急控盘划下“不许砸美债”红线，日银也放风不倾向明年1月背靠背连续加息。",
+          "反常识3：2万亿美元日本养老金纹丝不动，一旦落地“鸽派加息”，追多日元散户与高杠杆多头将遭遇股汇双杀。"
+        ],
+        "takeaway": "建立「看资金流底账，不看央行嘴炮」的宏观标尺：盯紧美日真实利差（5.0% vs 2.6%）与对冲成本，识破新闻鬼故事，不被恐慌盘洗出优质筹码。"
+      },
       "chapters": [
         "00:00 31年最高加息日元却暴跌",
         "00:49 财务省底账大反转：日资反手买回75%",
@@ -351,15 +26,18 @@
         "02:50 鸽派加息如何双向绞杀杠杆盘",
         "04:08 普通人看资金底账的3把避险标尺"
       ],
+      "sources": [
+        "Bloomberg / 日本财务省跨境证券资金底账（2026年10-12月）",
+        "美财长贝森特与日本财务大臣片山皋月汇率沟通；日银12月18日议息前瞻"
+      ],
       "douyin_meta": {
         "title": "日本加息到31年最高，日元却跌破161？揭秘800万亿套息“假回流”猎杀局",
         "hashtags": "#日本央行加息 #日元套息交易 #宏观暗账 #老雷拆暗账 #Vibe知识",
         "pinned_comment": "下周四（12.18）日本央行拟加息到 1.5% 创 31 年新高，但日元反而跌破 161！你觉得这波落地后谁最受伤？评论区 1 秒对号入座👇\n【扣 1】追涨日元赌暴涨的散户（警惕“鸽派加息”反向砸盘）\n【扣 2】加 10 倍杠杆赌美股/加密货币的短线多头（防保证金跳升闪崩）\n【扣 3】有赴日旅游/留学/日货采购刚需（逢急跌分批锁汇最划算）\n【扣 4】拿稳短久期高息 + A股高股息与硬科技底仓看戏",
         "collection": "《老雷拆暗账 · 第一季》",
         "ai_declaration": true,
-        "status": "pending_review"
+        "status": "published"
       },
-      "has_render_py": false,
       "has_qa_png": true,
       "has_qa_16x9_png": true
     }
