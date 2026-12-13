@@ -8,6 +8,10 @@ let consentChunks = [];
 let knownJobStatuses = {};
 let pollInitialized = false;
 
+const IS_LOCAL_HOST = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+const API_BASE = IS_LOCAL_HOST ? "" : "http://127.0.0.1:8765";
+function apiUrl(path) { return API_BASE + path; }
+
 const videoEl = document.getElementById("stageVideo");
 const phCard = document.getElementById("placeholderCard");
 
@@ -98,7 +102,7 @@ function checkJobTransitions(newJobs) {
 async function fetchState() {
   let next;
   try {
-    const res = await fetch("/api/state");
+    const res = await fetch(apiUrl("/api/state"));
     const ct = res.headers.get("content-type") || "";
     if (res.ok && ct.includes("application/json")) {
       next = await res.json();
@@ -240,7 +244,7 @@ function renderGitHubHub() {
 
 window.rollbackTo = async (hash, shortHash) => {
   if (!confirm(`确定将 episodes/ 与方案配置回滚到版本 ${shortHash} 吗？（会生成一条可撤销的回滚提交）`)) return;
-  const res = await fetch("/api/git/rollback", {
+  const res = await fetch(apiUrl("/api/git/rollback"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ commit_hash: hash }),
@@ -465,7 +469,7 @@ videoEl.ontimeupdate = () => {
 async function runGitSync() {
   const tip = document.getElementById("gitSyncTip");
   tip.textContent = "同步中...";
-  const res = await fetch("/api/git/sync", { method: "POST" });
+  const res = await fetch(apiUrl("/api/git/sync"), { method: "POST" });
   const data = await res.json();
   tip.textContent = data.ok ? "✓ Git 同步完成" : "⚠ 本地已提交（远端同步请检查仓库配置/权限）";
   await fetchState();
@@ -475,14 +479,14 @@ document.getElementById("gitSyncTopBtn").onclick = runGitSync;
 document.getElementById("syncPullBtn").onclick = runGitSync;
 
 document.getElementById("refreshStateBtn").onclick = async () => {
-  await fetch("/api/import_downloads", { method: "POST" });
+  await fetch(apiUrl("/api/import_downloads"), { method: "POST" });
   await fetchState();
 };
 
 document.getElementById("rerenderBtn").onclick = async () => {
   const btn = document.getElementById("rerenderBtn");
   btn.textContent = "⏳ 正在本地重跑 render.py（套用你的克隆声线）...";
-  const res = await fetch("/api/episode/rerender", {
+  const res = await fetch(apiUrl("/api/episode/rerender"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ scheme_id: currentId }),
@@ -494,7 +498,7 @@ document.getElementById("rerenderBtn").onclick = async () => {
 
 document.getElementById("saveRemoteBtn").onclick = async () => {
   const remote_url = document.getElementById("gitRemoteInput").value.trim();
-  const res = await fetch("/api/git/remote", {
+  const res = await fetch(apiUrl("/api/git/remote"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ remote_url }),
@@ -537,7 +541,7 @@ document.getElementById("submitFeedbackBtn").onclick = async () => {
   const btn = document.getElementById("submitFeedbackBtn");
   btn.disabled = true;
   try {
-    const res = await fetch("/api/feedback", {
+    const res = await fetch(apiUrl("/api/feedback"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -563,7 +567,7 @@ document.getElementById("appendRuleBtn").onclick = async () => {
   const inp = document.getElementById("quickRuleInput");
   const rule = inp.value.trim();
   if (!rule) return;
-  await fetch("/api/rules", {
+  await fetch(apiUrl("/api/rules"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ append_rule: rule }),
@@ -576,7 +580,7 @@ document.getElementById("appendRuleBtn").onclick = async () => {
 
 document.getElementById("saveRulesBtn").onclick = async () => {
   const rules_markdown = document.getElementById("rulesEditor").value;
-  await fetch("/api/rules", {
+  await fetch(apiUrl("/api/rules"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ rules_markdown }),
@@ -587,7 +591,7 @@ document.getElementById("saveRulesBtn").onclick = async () => {
 };
 
 document.getElementById("clearFeedbackBtn").onclick = async () => {
-  await fetch("/api/feedback/clear", {
+  await fetch(apiUrl("/api/feedback/clear"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ scheme_id: currentId }),
@@ -604,7 +608,7 @@ async function saveMeta(extraStatus) {
     ai_declaration: document.getElementById("metaAiDecl").checked,
   };
   if (extraStatus) payload.status = extraStatus;
-  await fetch("/api/meta", {
+  await fetch(apiUrl("/api/meta"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -621,7 +625,7 @@ document.getElementById("approveBtn").onclick = async () => {
   btn.disabled = true;
   try {
     await saveMeta("approved");
-    const res = await fetch("/api/publish", {
+    const res = await fetch(apiUrl("/api/publish"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -644,7 +648,7 @@ document.getElementById("reviseBtn").onclick = () => saveMeta("needs_revision");
 async function uploadAudioBlob(blob, ext) {
   const reader = new FileReader();
   reader.onloadend = async () => {
-    await fetch("/api/voice/upload", {
+    await fetch(apiUrl("/api/voice/upload"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ audio_base64: reader.result, ext }),
@@ -695,7 +699,7 @@ async function uploadConsentBlob(blob, ext) {
   const reader = new FileReader();
   reader.onloadend = async () => {
     try {
-      const res = await fetch("/api/voice/consent", {
+      const res = await fetch(apiUrl("/api/voice/consent"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ audio_base64: reader.result, ext }),
@@ -762,7 +766,7 @@ document.getElementById("runCloneTestBtn").onclick = async () => {
   cMsg.style.color = "#38bdf8";
   cMsg.textContent = "⏳ 正在用你的克隆真声（去口音润色）重新合成这句试听...";
   try {
-    const res = await fetch("/api/voice/test_tts", {
+    const res = await fetch(apiUrl("/api/voice/test_tts"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: inp.value.trim(), style: styleInp ? styleInp.value.trim() : undefined }),
