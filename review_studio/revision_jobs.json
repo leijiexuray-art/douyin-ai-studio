@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-09 00:28:30",
-  "batch_status": "completed",
-  "summary": "✅ Gemini 云端已完成 EP02（方案 F：阿里 HappyWan 砍价70% · 131.48s · 6.85MiB）与方案 C V3（流量抽水闭环修复 + 74%-80%安全区字幕 + P08收藏卡 · 143.64s · 6.97MiB）1080×1920 60fps 渲染与 5×5 质检，单文件 MP4 与 QA 图已同步至 Google Drive，时间轴/渲染脚本与元数据已写入 main。",
+  "updated_at": "2026-12-13 14:37:46",
+  "batch_status": "running",
+  "summary": "已自动派发方案 K 至云端 Gemini Carbon 修改，完成后将弹窗提醒您复核",
   "schemes": {
     "A": {
       "status": "completed",
@@ -67,6 +67,11 @@
         "P04 顺时针逐拍点亮「算力暴降洗牌闭环」(#01→#02→#03→#04 零提前剧透)",
         "全片主字幕上提至 74%–80% 安全区、右侧留空 14.4%、P08 一图流收藏定格卡、P09 央行预警AI影子银行下期钩子、零AI水印"
       ]
+    },
+    "K": {
+      "status": "cloud_rendering",
+      "stage": "已提交修改意见并自动派发 Gemini Carbon 修改中，完成后将提醒您复核",
+      "updated_at": "14:37:46"
     }
   }
 }
