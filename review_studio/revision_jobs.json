@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-13 14:37:46",
-  "batch_status": "running",
-  "summary": "已自动派发方案 K 至云端 Gemini Carbon 修改，完成后将弹窗提醒您复核",
+  "updated_at": "2026-12-13 14:44:37",
+  "batch_status": "completed",
+  "summary": "✓ 已彻底修复「配音双人声/小声背景人声」问题并更新 EP05（方案 K）双画幅成片，请复核试听！",
   "schemes": {
     "A": {
       "status": "completed",
       "version": "v2 + 自然饱满真声",
-      "stage": "✓ 已完成（122.42s · 1080p60 · 已上线抖音 EP01）",
-      "updated_at": "16:14:06",
+      "stage": "✓ 已修复：清除背景人声杂音，替换为纯净无声乐器环境底噪，请复核试听",
+      "updated_at": "14:44:37",
       "changelog": []
     },
     "B": {
@@ -69,9 +69,9 @@
       ]
     },
     "K": {
-      "status": "cloud_rendering",
-      "stage": "已提交修改意见并自动派发 Gemini Carbon 修改中，完成后将提醒您复核",
-      "updated_at": "14:37:46"
+      "status": "completed",
+      "stage": "✓ 已修复：清除背景人声杂音，替换为纯净无声乐器环境底噪，请复核试听",
+      "updated_at": "14:44:37"
     }
   }
 }

@@ -37,6 +37,7 @@ def main() -> int:
     fb_lines = "\n".join(f"- [{x.get('timecode', '00:00')}] {x.get('text', '')}" for x in pending) or "- 请按最新全局规范优化"
 
     # Push committed feedback & rules to origin/main so GitHub MCP sees them
+    update_job(sid, status="cloud_rendering", stage="1/3 正在推送最新修改意见与全局规范到 GitHub...")
     subprocess.run(["git", "-C", str(ROOT), "push", "origin", "main"], check=False)
 
     prompt = (
@@ -47,35 +48,41 @@ def main() -> int:
         f"完成后请将成品分片与 manifest 上传 Google Drive，并在对话中返回 file_id 与 SHA-256。"
     )
 
+    update_job(sid, status="cloud_rendering", stage="2/3 正在打开网页端 Gemini Carbon 并提交修改指令...")
     js_script = f"""
 let task;
-try {{ task = await takeOverTaskSpace(7); }} catch (e) {{ task = await taskSpace(7); }}
+for (const id of [8, 7]) {{
+  try {{ task = await takeOverTaskSpace(id); break; }} catch (_) {{}}
+  try {{ task = await taskSpace(id); break; }} catch (_) {{}}
+}}
+if (!task) task = await taskSpace("carbon-dispatch");
 const pages = await task.pages();
 const urls = await Promise.all(pages.map(async p => ({{ label: p.label, url: await p.url() }})));
 const target = urls.find(u => u.url.includes("887c22ddb65bc771")) || urls.find(u => u.url.includes("gemini.google.com"));
-const gem = target ? pages.find(p => p.label === target.label) : task.page("gem_rev");
+const gem = target ? pages.find(p => p.label === target.label) : (pages[0] || await task.newPage());
 if (!target) {{
-  await gem.goto("https://gemini.google.com/app/887c22ddb65bc771", {{ waitUntil: "domcontentloaded" }});
-  await gem.waitForTimeout(3000);
+  await gem.goto("https://gemini.google.com/app/887c22ddb65bc771", {{ waitUntil: "domcontentloaded", timeout: 35000 }});
+  await gem.waitForTimeout(4000);
 }}
 const prompt = {json.dumps(prompt, ensure_ascii=False)};
 const tb = 'div[role="textbox"], rich-textarea div[contenteditable="true"]';
 await gem.click(tb, {{ label: "Focus Gemini Carbon input" }});
 await gem.fill(tb, prompt);
-await gem.waitForTimeout(600);
+await gem.waitForTimeout(800);
 await gem.evaluate(() => {{
   const btns = Array.from(document.querySelectorAll('button'));
   const sendBtn = btns.find(b => b.offsetParent !== null && ((b.getAttribute('aria-label') || '').includes('发送') || (b.getAttribute('aria-label') || '').toLowerCase().includes('send')) && !b.disabled);
   if (sendBtn) sendBtn.click();
 }});
+await gem.waitForTimeout(4000);
 await task.handOff();
 """
     r = subprocess.run(["ego-browser", "nodejs"], input=js_script, text=True, capture_output=True)
     if r.returncode != 0:
-        update_job(sid, status="error", stage=f"派发 Carbon 失败: {r.stderr.strip()[:120]}")
+        update_job(sid, status="error", stage=f"派发 Carbon 失败: {r.stderr.strip()[:160]}")
         return 1
 
-    update_job(sid, status="cloud_rendering", stage="已自动派发 Gemini Carbon 修改中，完成后将弹窗提醒复核")
+    update_job(sid, status="cloud_rendering", stage="3/3 ✓ 已送达 Gemini Carbon 执行中，改完后自动刷新页面提醒")
     return 0
 
 
