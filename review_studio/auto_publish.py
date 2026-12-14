@@ -36,6 +36,8 @@ def main() -> int:
     v16x9 = str(repo_path / "output_16x9.mp4")
     if not Path(v16x9).exists():
         v16x9 = v9x16
+    c9x16 = str(repo_path / "cover_9x16.png") if (repo_path / "cover_9x16.png").exists() else ""
+    c16x9 = str(repo_path / "cover_16x9.png") if (repo_path / "cover_16x9.png").exists() else ""
 
     meta = scheme.get("douyin_meta", {})
     full_title = meta.get("title") or scheme["topic_title"]
@@ -72,6 +74,8 @@ async function getOrOpen(match, targetUrl) {{
 
 const v9x16 = {json.dumps(v9x16)};
 const v16x9 = {json.dumps(v16x9)};
+const c9x16 = {json.dumps(c9x16)};
+const c16x9 = {json.dumps(c16x9)};
 const dyTitle = {json.dumps(dy_title, ensure_ascii=False)};
 const fullTitle = {json.dumps(full_title, ensure_ascii=False)};
 const xhsTitle = {json.dumps(xhs_title, ensure_ascii=False)};
@@ -168,6 +172,43 @@ await dy.evaluate(() => {{
   if (ok) ok.click();
 }});
 await dy.waitForTimeout(800);
+// Upload viral 3:4 custom cover (Rule 20) if present
+if (c9x16) {{
+  const rect = await dy.evaluate(() => {{
+    const el = [...document.querySelectorAll("div")].find(d => (d.innerText || "").includes("竖封面3:4") && d.className.includes("coverControl"));
+    if (!el) return null;
+    el.scrollIntoView({{ block: "center" }});
+    const r = el.getBoundingClientRect();
+    return {{ x: r.left + r.width / 2, y: r.top + r.height / 2 }};
+  }});
+  if (rect) {{
+    await dy.mouse.move(rect.x, rect.y);
+    await dy.waitForTimeout(400);
+    await dy.mouse.click(rect.x, rect.y, {{ label: "Open Douyin 3:4 cover modal" }});
+    await dy.waitForTimeout(1800);
+    await dy.evaluate(() => {{
+      const tabs = [...document.querySelectorAll("div, span, button")].filter(el => /上传封面/.test((el.innerText || "").trim()) && el.innerText.trim().length < 12 && el.getBoundingClientRect().width > 0);
+      tabs.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
+      if (tabs[0]) tabs[0].click();
+    }});
+    await dy.waitForTimeout(800);
+    const hasImg = await dy.evaluate(() => {{
+      const inputs = [...document.querySelectorAll('input[type="file"]')];
+      const imgIn = inputs.find(i => /image|png|jpg|jpeg/i.test(i.accept || ""));
+      if (imgIn) {{ imgIn.setAttribute("data-dy-cover", "1"); return true; }}
+      return false;
+    }});
+    if (hasImg) {{
+      await dy.setInputFiles('input[data-dy-cover="1"]', c9x16);
+      await dy.waitForTimeout(3000);
+      await dy.evaluate(() => {{
+        const btns = [...document.querySelectorAll("button")].filter(b => (b.innerText || "").trim() === "完成" && b.getBoundingClientRect().width > 0 && !b.disabled);
+        if (btns.length > 0) btns[btns.length - 1].click();
+      }});
+      await dy.waitForTimeout(1500);
+    }}
+  }}
+}}
 await dy.evaluate(() => {{
   const pub = Array.from(document.querySelectorAll('button')).find(b => b.offsetParent !== null && (b.innerText || '').trim() === '发布');
   if (pub) pub.click();
