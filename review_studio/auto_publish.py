@@ -178,6 +178,8 @@ await dy.evaluate(() => {{
 await dy.waitForTimeout(800);
 // Upload viral 3:4 custom cover (Rule 20) if present
 if (c9x16) {{
+  await dy.mouse.click(20, 200);
+  await dy.waitForTimeout(400);
   const rect = await dy.evaluate(() => {{
     const el = [...document.querySelectorAll("div")].find(d => (d.innerText || "").includes("竖封面3:4") && d.className.includes("coverControl"));
     if (!el) return null;

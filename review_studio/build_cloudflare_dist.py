@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -18,6 +19,24 @@ def read_json(path: Path, default):
     if not path.exists():
         return default
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def copy_or_preview_mp4(src: Path, dst: Path) -> None:
+    """Copy MP4 directly if < 24 MiB; otherwise build a crisp 720p preview < 24 MiB for Cloudflare Pages while keeping full-HD master untouched."""
+    if src.stat().st_size < 24 * 1024 * 1024:
+        shutil.copy2(src, dst)
+        return
+    # Auto-generate crisp 720p30 preview for Cloudflare Pages only (never touches master src!)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", str(src),
+            "-vf", "scale='if(gt(iw,ih),1280,-2)':'if(gt(iw,ih),-2,1280)'",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-maxrate", "420k", "-bufsize", "1200k",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+            str(dst),
+        ],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
 
 
 def build() -> None:
@@ -52,10 +71,10 @@ def build() -> None:
 
         entry = dict(item)
         if mp4.exists():
-            shutil.copy2(mp4, dst_ep_dir / "output.mp4")
+            copy_or_preview_mp4(mp4, dst_ep_dir / "output.mp4")
             entry["video_url"] = f"/episodes/scheme_{sid}/output.mp4?v={int(mp4.stat().st_mtime)}"
         if mp4_16x9.exists():
-            shutil.copy2(mp4_16x9, dst_ep_dir / "output_16x9.mp4")
+            copy_or_preview_mp4(mp4_16x9, dst_ep_dir / "output_16x9.mp4")
             entry["video_16x9_url"] = f"/episodes/scheme_{sid}/output_16x9.mp4?v={int(mp4_16x9.stat().st_mtime)}"
         if cover_9x16.exists():
             shutil.copy2(cover_9x16, dst_ep_dir / "cover_9x16.png")

@@ -34,9 +34,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-FPS = 60
+FPS = 30
 CHUNK_MAX_BYTES = 6_291_456
-MAX_MP4_BYTES = int(23.5 * 1024 * 1024)  # 23.5 MiB strict Cloudflare Pages redline
+MAX_MP4_BYTES = int(95 * 1024 * 1024)  # High-definition master (Cloudflare preview auto-scaled separately)
 
 WORK_DIR = Path("/working_dir/c_887c22ddb65bc771")
 INTER_DIR = WORK_DIR / "artifacts/file_generation/ttl=63d/intermediate"
@@ -1845,8 +1845,8 @@ def render_aspect_video(mode: str, tl_path: Path, audio_path: Path | None, out_m
     qa_png.parent.mkdir(parents=True, exist_ok=True)
 
     # 444.9s video + 6.83 MiB audio: cap video stream at 270k/280k so total muxed MP4 lands ~19.5-21.8 MiB (< 23.5 MiB)
-    maxrate = "270k" if mode == "9x16" else "280k"
-    bufsize = "540k" if mode == "9x16" else "560k"
+    maxrate = "3000k" if mode == "9x16" else "3200k"
+    bufsize = "6000k" if mode == "9x16" else "6400k"
 
     if audio_path and audio_path.exists():
         cmd = [
@@ -1855,7 +1855,7 @@ def render_aspect_video(mode: str, tl_path: Path, audio_path: Path | None, out_m
             "-i", str(audio_path),
             "-map", "0:v:0", "-map", "1:a:0",
             "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-level", "4.2",
-            "-crf", "24", "-maxrate", maxrate, "-bufsize", bufsize, "-pix_fmt", "yuv420p",
+            "-crf", "19", "-maxrate", maxrate, "-bufsize", bufsize, "-pix_fmt", "yuv420p",
             "-c:a", "copy",
             "-movflags", "+faststart", str(out_mp4),
         ]
@@ -1865,7 +1865,7 @@ def render_aspect_video(mode: str, tl_path: Path, audio_path: Path | None, out_m
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
             "-an",
             "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-level", "4.2",
-            "-crf", "24", "-maxrate", maxrate, "-bufsize", bufsize, "-pix_fmt", "yuv420p",
+            "-crf", "19", "-maxrate", maxrate, "-bufsize", bufsize, "-pix_fmt", "yuv420p",
             "-movflags", "+faststart", str(out_mp4),
         ]
 
