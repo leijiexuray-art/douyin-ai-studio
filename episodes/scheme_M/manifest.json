@@ -3,7 +3,7 @@
   "episode": "EP07_AI_Money_Scams_vs_Real_Monetization_Ledger",
   "version": "v1_real_deaccent_cloned_voice_durations",
   "topic_title": "实测市面上最火的 5 种 AI 搞钱野路子：做 AI 的还在亏，为什么教人用 AI 的先赚翻了？",
-  "target_duration_s": 444.887,
+  "target_duration_s": 458.5,
   "chapters": [
     {
       "chapter_id": "CH01",
@@ -19,70 +19,70 @@
       "chapter_id": "CH02",
       "page": "P03",
       "start_beat": "B05",
-      "start_s": 69.693,
-      "timestamp": "01:10",
+      "start_s": 71.778,
+      "timestamp": "01:12",
       "title": "实测扒皮5大AI搞钱野路子",
-      "label": "01:10 实测扒皮5大AI搞钱野路子",
+      "label": "01:12 实测扒皮5大AI搞钱野路子",
       "summary": "逐一拆穿AI洗稿限流、20万数字人无人直播封号、短剧课培训贷、API二道贩子与套娃卖课盘"
     },
     {
       "chapter_id": "CH03",
       "page": "P05",
       "start_beat": "B09",
-      "start_s": 152.909,
-      "timestamp": "02:33",
+      "start_s": 157.224,
+      "timestamp": "02:37",
       "title": "起底AI焦虑收割4步闭环",
-      "label": "02:33 起底AI焦虑收割4步闭环",
+      "label": "02:37 起底AI焦虑收割4步闭环",
       "summary": "伪造高薪截图→199元低价筛客→高价贴牌软件与培训贷→封号拒退换马甲闭环"
     },
     {
       "chapter_id": "CH04",
       "page": "P06",
       "start_beat": "B13",
-      "start_s": 212.668,
-      "timestamp": "03:33",
+      "start_s": 219.049,
+      "timestamp": "03:39",
       "title": "谁在真赚钱？老本行×10倍杠杆实锤",
-      "label": "03:33 谁在真赚钱？老本行×10倍杠杆实锤",
+      "label": "03:39 谁在真赚钱？老本行×10倍杠杆实锤",
       "summary": "中文在线年报降本90%/75%创收数千万实证：AI不是替小白无中生有，而是给内行加杠杆"
     },
     {
       "chapter_id": "CH05",
       "page": "P07",
       "start_beat": "B15",
-      "start_s": 251.002,
-      "timestamp": "04:11",
+      "start_s": 258.486,
+      "timestamp": "04:18",
       "title": "老板必看：企业的2个确定性机会",
-      "label": "04:11 老板必看：企业的2个确定性机会",
+      "label": "04:18 老板必看：企业的2个确定性机会",
       "summary": "砍掉套壳花架子嵌进真实业务流降本、从卖工具账号转向交付“包结果”行业微工作流"
     },
     {
       "chapter_id": "CH06",
       "page": "P08",
       "start_beat": "B17",
-      "start_s": 291.062,
-      "timestamp": "04:51",
+      "start_s": 299.814,
+      "timestamp": "05:00",
       "title": "普通人5个真机会+三不碰验毒表",
-      "label": "04:51 普通人5个真机会+三不碰验毒表",
+      "label": "05:00 普通人5个真机会+三不碰验毒表",
       "summary": "焊死钱包止损、老手艺10倍提效、小老板代交付、强剧本AI漫剧精校、复合岗跳槽与避坑转发卡"
     }
   ],
-  "chapters_copy_paste": "00:00 199元AI躺赚课？先掀3万亿回本真账本\n01:10 实测扒皮5大AI搞钱野路子\n02:33 起底AI焦虑收割4步闭环\n03:33 谁在真赚钱？老本行×10倍杠杆实锤\n04:11 老板必看：企业的2个确定性机会\n04:51 普通人5个真机会+三不碰验毒表",
+  "chapters_copy_paste": "00:00 199元AI躺赚课？先掀3万亿回本真账本\n01:12 实测扒皮5大AI搞钱野路子\n02:37 起底AI焦虑收割4步闭环\n03:39 谁在真赚钱？老本行×10倍杠杆实锤\n04:18 老板必看：企业的2个确定性机会\n05:00 普通人5个真机会+三不碰验毒表",
   "chunk_max_bytes": 6291456,
-  "max_mp4_bytes": 24641536,
+  "max_mp4_bytes": 99614720,
   "timeline_file": {
     "filename": "audio_timeline_v1.json",
-    "bytes": 74474,
-    "sha256": "f8581b7d74de568b1e449e11d8e06e357d5cd3bd3f68c03c6d31cc0d7dde6190"
+    "bytes": 74456,
+    "sha256": "412cd777de015d73ffa838b04982b0ee19662f8828e59928db3f40133d9adf10"
   },
   "audio_file": {
     "filename": "mixed_audio.m4a",
-    "bytes": 7157855,
-    "sha256": "81bdfb3ecf443cdfecbcba627be37914cbec7f424e59667f3a490e0ad94daaab"
+    "bytes": 7373946,
+    "sha256": "bd101599a0828b9e9d37b8ec020b6f0cd2b752fb9c6575064f293636d87e4113"
   },
   "render_script": {
     "filename": "render.py",
-    "bytes": 116489,
-    "sha256": "245fae80beb5b54abf79c91766349c435256ab4f761360b627ba966b0481450c"
+    "bytes": 116517,
+    "sha256": "a6c8f5079cafb6839d212693db3058c695218b58061922289e88159f7c8d7338"
   },
   "videos": {
     "vertical_9x16": {
@@ -90,7 +90,7 @@
       "repo_target_path": "episodes/scheme_M/output.mp4",
       "aspect_ratio": "9:16",
       "resolution": "1080x1920",
-      "fps": 60,
+      "fps": 30,
       "codec": "h264",
       "pix_fmt": "yuv420p",
       "has_audio_stream": true,
@@ -104,114 +104,57 @@
         1422,
         1534
       ],
-      "total_bytes": 22127996,
-      "total_mib": 21.103,
-      "sha256": "9e78aa0657a820d04e66cab88ab50388a01e37061bd75102ec5e2fd11a2a08ff",
-      "duration_s": 444.919,
-      "target_duration_s": 444.887,
-      "nb_frames": 26693,
+      "total_bytes": 28860465,
+      "total_mib": 27.523,
+      "sha256": "6eea7b3dbb16053c3b1bca2af4375c977ea37ffbe7321f931da2c8dcf4221672",
+      "duration_s": 458.5,
+      "target_duration_s": 458.5,
+      "nb_frames": 13755,
       "qa_sheet": "qa_5x5.png",
       "repo_qa_target_path": "episodes/scheme_M/qa_5x5.png",
-      "qa_sheet_bytes": 4614419,
-      "qa_sheet_sha256": "98d56a28b28ae3a81933c5960fd2538698a4615bbc7f24ecbc5a07c1a9c63aca",
+      "qa_sheet_bytes": 4443182,
+      "qa_sheet_sha256": "8106ac6616603692ca129427a0dbf5ad96e2c085b7c000b04c93f55441c4ebbb",
       "parts": [
         "scheme_M_9x16_part01.bin",
         "scheme_M_9x16_part02.bin",
         "scheme_M_9x16_part03.bin",
-        "scheme_M_9x16_part04.bin"
+        "scheme_M_9x16_part04.bin",
+        "scheme_M_9x16_part05.bin"
       ],
       "part_details": [
         {
           "filename": "scheme_M_9x16_part01.bin",
           "bytes": 6291456,
-          "sha256": "c923c8f44fe7763f8555aa4a397494e990fbf943dc902d41f8c89c677e657767",
-          "drive_url": "https://drive.google.com/file/d/1NjcHXXhLbW2bMQNLPEWvQZvTDUqujbx3/view?usp=drivesdk"
+          "sha256": "e611faac9e91fe0287768537b9b7069326203e603457fa2d73bb1688f8a5d198",
+          "drive_url": "https://drive.google.com/file/d/1mFeyjbKuDHOvmxaq3Us0Ej4AgxSwPiLn/view?usp=drivesdk"
         },
         {
           "filename": "scheme_M_9x16_part02.bin",
           "bytes": 6291456,
-          "sha256": "651bcb3bd49a4183cabed400916863203e3851f4d39ed7195f6e016a70fd0182",
-          "drive_url": "https://drive.google.com/file/d/10_mlVXhT4tdkfmCKuU-oPLAjnOng1eFh/view?usp=drivesdk"
+          "sha256": "3ab6b53e683dc14240285f08c06538645aa01f4aa94c01c0fce20e25d5e0aff3",
+          "drive_url": "https://drive.google.com/file/d/1HzmokgrUv1WDRV9NTdVtJ_WWJ6yLTlAm/view?usp=drivesdk"
         },
         {
           "filename": "scheme_M_9x16_part03.bin",
           "bytes": 6291456,
-          "sha256": "b1314ef265f2e93101c020442b353c976b5d7d54bdea36217d4a2a1388cdea8e",
-          "drive_url": "https://drive.google.com/file/d/1X1BMPgOX9Ict8yyLJmhsFb7OfzADdZsD/view?usp=drivesdk"
+          "sha256": "2a46298169dd17fe592e0a81c2e039997b98040de56102784d8fd210fff0a484",
+          "drive_url": "https://drive.google.com/file/d/1Cb6ubRwAoaz26OnwOoppENGKx0_rfdet/view?usp=drivesdk"
         },
         {
           "filename": "scheme_M_9x16_part04.bin",
-          "bytes": 3253628,
-          "sha256": "383307429061b95c071b69ffa9b2980abf745c24005367f5f7b0849496736cbb",
-          "drive_url": "https://drive.google.com/file/d/15KMqLw1FEjlUF8xFQ3Ix-ICgXlXqNGAo/view?usp=drivesdk"
+          "bytes": 6291456,
+          "sha256": "5ad9483121bc9854c0c8fe51284f6243180a6715daa4949c0ca22e9be8196924",
+          "drive_url": "https://drive.google.com/file/d/1Wr4quxOcrX5iX0MpM0jJrWaiDZ1uln1L/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_M_9x16_part05.bin",
+          "bytes": 3694641,
+          "sha256": "dd4ced03d55663442f9f0a91233e5b9c0297056fe4f5c7c72bdc80d5e843dfcc",
+          "drive_url": "https://drive.google.com/file/d/1umZgfmoXtyxddqQshmXji3bi7fwHZQLx/view?usp=drivesdk"
         }
       ],
-      "qa_sheet_drive_url": "https://drive.google.com/file/d/1b73d2HLDYCgcSQqqAtXLIbKz63vSx0vR/view?usp=drivesdk",
-      "reassembly_command": "cat scheme_M_9x16_part01.bin scheme_M_9x16_part02.bin scheme_M_9x16_part03.bin scheme_M_9x16_part04.bin > episodes/scheme_M/output.mp4"
-    },
-    "horizontal_16x9": {
-      "video_filename": "output_16x9.mp4",
-      "repo_target_path": "episodes/scheme_M/output_16x9.mp4",
-      "aspect_ratio": "16:9",
-      "resolution": "1920x1080",
-      "fps": 60,
-      "codec": "h264",
-      "pix_fmt": "yuv420p",
-      "has_audio_stream": true,
-      "audio_codec": "aac",
-      "audio_sample_rate": 48000,
-      "safe_x_range": [
-        96,
-        1824
-      ],
-      "subtitle_y_range": [
-        910,
-        1016
-      ],
-      "total_bytes": 21821469,
-      "total_mib": 20.811,
-      "sha256": "0f4f4194e5d9c82c89f87ff59839973cc574555ed6b212ae54252dbf5eafe03a",
-      "duration_s": 444.919,
-      "target_duration_s": 444.887,
-      "nb_frames": 26693,
-      "qa_sheet": "qa_5x5_16x9.png",
-      "repo_qa_target_path": "episodes/scheme_M/qa_5x5_16x9.png",
-      "qa_sheet_bytes": 2739637,
-      "qa_sheet_sha256": "5b89639526afe47729edb35ca476b1366440334527aaf70b44fc21f3c4a7a5b8",
-      "parts": [
-        "scheme_M_16x9_part01.bin",
-        "scheme_M_16x9_part02.bin",
-        "scheme_M_16x9_part03.bin",
-        "scheme_M_16x9_part04.bin"
-      ],
-      "part_details": [
-        {
-          "filename": "scheme_M_16x9_part01.bin",
-          "bytes": 6291456,
-          "sha256": "c32dc578968f5d24a7854c14e25e7682a968a70cfec10a89f8ce47c8ae8fc197",
-          "drive_url": "https://drive.google.com/file/d/1mJVaKkYQsx7eBnkKnZi3JSSPB7CB8WBu/view?usp=drivesdk"
-        },
-        {
-          "filename": "scheme_M_16x9_part02.bin",
-          "bytes": 6291456,
-          "sha256": "018125f121ce54f974e13661a578d5d68399cda6875dc5d169d8cc24c8a64149",
-          "drive_url": "https://drive.google.com/file/d/1Th8lm9y33HwPl4HEdvC29lIEcv3KxJ6C/view?usp=drivesdk"
-        },
-        {
-          "filename": "scheme_M_16x9_part03.bin",
-          "bytes": 6291456,
-          "sha256": "11765b1a918e2f58e823bb149de76daa38f0be01253a09280bce2a80552e10d1",
-          "drive_url": "https://drive.google.com/file/d/1JBikTT6DonuyOpaYapSJm8c_LjVqQ1OQ/view?usp=drivesdk"
-        },
-        {
-          "filename": "scheme_M_16x9_part04.bin",
-          "bytes": 2947101,
-          "sha256": "e3965dc04bcc648a6c4a6460126a66907cbf84a59722b5965f976b44094faffe",
-          "drive_url": "https://drive.google.com/file/d/1niZrSY31rcAxAP9tYBuqHx_4z9nWjdxd/view?usp=drivesdk"
-        }
-      ],
-      "qa_sheet_drive_url": "https://drive.google.com/file/d/1EGSyqIILpscHO-JYlQg267ZQUzkH0JYj/view?usp=drivesdk",
-      "reassembly_command": "cat scheme_M_16x9_part01.bin scheme_M_16x9_part02.bin scheme_M_16x9_part03.bin scheme_M_16x9_part04.bin > episodes/scheme_M/output_16x9.mp4"
+      "qa_sheet_drive_url": "https://drive.google.com/file/d/1rFahIEUhK3OQBOoh9W59pgfwQppMHwA-/view?usp=drivesdk",
+      "reassembly_command": "cat scheme_M_9x16_part01.bin scheme_M_9x16_part02.bin scheme_M_9x16_part03.bin scheme_M_9x16_part04.bin scheme_M_9x16_part05.bin > episodes/scheme_M/output.mp4"
     }
   }
 }
