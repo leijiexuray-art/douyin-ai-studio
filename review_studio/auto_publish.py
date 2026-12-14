@@ -193,9 +193,13 @@ if (c9x16) {{
     }});
     await dy.waitForTimeout(800);
     const hasImg = await dy.evaluate(() => {{
-      const inputs = [...document.querySelectorAll('input[type="file"]')];
-      const imgIn = inputs.find(i => /image|png|jpg|jpeg/i.test(i.accept || ""));
-      if (imgIn) {{ imgIn.setAttribute("data-dy-cover", "1"); return true; }}
+      const dropEl = [...document.querySelectorAll("div, span")].find(d => (d.innerText || "").includes("点击上传文件") && d.innerText.length < 40 && d.getBoundingClientRect().width > 0);
+      let cur = dropEl;
+      for (let i = 0; i < 6 && cur; i++) {{
+        const inp = cur.querySelector('input[type="file"]');
+        if (inp) {{ inp.setAttribute("data-dy-cover", "1"); return true; }}
+        cur = cur.parentElement;
+      }}
       return false;
     }});
     if (hasImg) {{
