@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-14 14:33:52",
-  "batch_status": "running",
-  "summary": "方案 M 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）",
+  "updated_at": "2026-12-14 23:17:47",
+  "batch_status": "idle",
+  "summary": "已自动派发方案 M 至云端 Gemini Carbon 修改，完成后将弹窗提醒您复核",
   "schemes": {
     "A": {
       "status": "completed",
@@ -79,9 +79,9 @@
       "updated_at": "11:10:28"
     },
     "M": {
-      "status": "published",
-      "stage": "✓ 已发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）",
-      "updated_at": "14:33:52"
+      "status": "completed",
+      "stage": "✓ V2 实况动态影像视窗版已改完上线审片台（9:16 50.8MiB + 16:9 53.4MiB 高清母版），请复核",
+      "updated_at": "23:17:47"
     }
   }
 }
