@@ -45,6 +45,8 @@ def build() -> None:
         mp4_16x9 = ep_dir / "output_16x9.mp4"
         qa_png = ep_dir / "qa_5x5.png"
         qa_16x9_png = ep_dir / "qa_5x5_16x9.png"
+        cover_9x16 = ep_dir / "cover_9x16.png"
+        cover_16x9 = ep_dir / "cover_16x9.png"
         v3_json = ep_dir / "audio_timeline_v3.json"
         article_md = ep_dir / "xiaolin_article.md"
 
@@ -55,6 +57,12 @@ def build() -> None:
         if mp4_16x9.exists():
             shutil.copy2(mp4_16x9, dst_ep_dir / "output_16x9.mp4")
             entry["video_16x9_url"] = f"/episodes/scheme_{sid}/output_16x9.mp4?v={int(mp4_16x9.stat().st_mtime)}"
+        if cover_9x16.exists():
+            shutil.copy2(cover_9x16, dst_ep_dir / "cover_9x16.png")
+            entry["cover_url"] = f"/episodes/scheme_{sid}/cover_9x16.png?v={int(cover_9x16.stat().st_mtime)}"
+        if cover_16x9.exists():
+            shutil.copy2(cover_16x9, dst_ep_dir / "cover_16x9.png")
+            entry["cover_16x9_url"] = f"/episodes/scheme_{sid}/cover_16x9.png?v={int(cover_16x9.stat().st_mtime)}"
         if qa_png.exists():
             shutil.copy2(qa_png, dst_ep_dir / "qa_5x5.png")
             entry["has_qa_png"] = True

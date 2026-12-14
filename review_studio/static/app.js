@@ -1,8 +1,9 @@
-/* Minimal Review Studio: Newest First + Outline & Highlights + Scrubbable Dual-Aspect Player */
-let state = { schemes: [] };
+/* Minimal Review Studio: Newest First + Review/Revise/Publish + Cover Preview + Scrubbable Dual-Aspect Player */
+let state = { schemes: [], feedback: {}, jobs: { schemes: {} } };
 let currentId = null;
 let currentAspect = "9x16";
 let isScrubbing = false;
+let localBridgeBase = null;
 const blobUrlCache = {};
 
 const videoEl = document.getElementById("stageVideo");
@@ -13,6 +14,12 @@ const playPauseBtn = document.getElementById("playPauseBtn");
 const scrubDurationTag = document.getElementById("scrubDurationTag");
 const tab9x16 = document.getElementById("tab9x16");
 const tab16x9 = document.getElementById("tab16x9");
+const revisePanel = document.getElementById("revisePanel");
+const reviseInput = document.getElementById("reviseInput");
+const reviseTimecode = document.getElementById("reviseTimecode");
+const addGlobalRuleChk = document.getElementById("addGlobalRuleChk");
+const bridgeStatusHint = document.getElementById("bridgeStatusHint");
+const jobStatusLine = document.getElementById("jobStatusLine");
 
 function fmtTime(sec) {
   const s = Math.max(0, Math.floor(sec || 0));
@@ -22,6 +29,7 @@ function fmtTime(sec) {
 function statusLabel(st) {
   if (st === "published") return "✓ 已发布";
   if (st === "approved") return "✓ 已确认";
+  if (st === "needs_revision") return "✎ 修改中";
   if (st === "outline_pending") return "📝 大纲待选";
   return "🎬 待审片";
 }
@@ -32,11 +40,30 @@ function showToast(msg) {
   el.className = "toast";
   el.textContent = msg;
   stack.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), 3200);
 }
 
 function getCurrentScheme() {
   return state.schemes.find((s) => s.id === currentId) || state.schemes[0];
+}
+
+async function detectLocalBridge() {
+  if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+    localBridgeBase = "";
+    bridgeStatusHint.textContent = "已直连本机 Gemini 派单与发布通道";
+    return true;
+  }
+  try {
+    const r = await fetch("http://127.0.0.1:8765/api/state", { cache: "no-store" });
+    if (r.ok) {
+      localBridgeBase = "http://127.0.0.1:8765";
+      bridgeStatusHint.textContent = "已连接后台派单与发布通道";
+      return true;
+    }
+  } catch (_) {}
+  localBridgeBase = null;
+  bridgeStatusHint.textContent = "当前为纯静态浏览（点击将自动复制指令）";
+  return false;
 }
 
 function loadVideoWithBlob(url) {
@@ -83,7 +110,7 @@ function renderSidebar() {
       </div>
       <div class="scheme-item-sub">${s.topic_title || s.tagline || ""}</div>
     `;
-    btn.onclick = () => { currentId = s.id; renderAll(); };
+    btn.onclick = () => { currentId = s.id; revisePanel.classList.add("hidden"); renderAll(); };
     list.appendChild(btn);
   });
   document.getElementById("summaryBar").textContent = `共 ${state.schemes.length} 期（最新优先）`;
@@ -125,6 +152,40 @@ function renderInspector() {
   badge.className = `status-badge ${st}`;
   badge.textContent = statusLabel(st);
 
+  // Job status & feedback history
+  const sjob = state.jobs && state.jobs.schemes && state.jobs.schemes[s.id];
+  if (sjob && sjob.stage) {
+    jobStatusLine.textContent = `⚡ ${sjob.stage} (${sjob.updated_at || ""})`;
+    jobStatusLine.classList.remove("hidden");
+  } else {
+    jobStatusLine.classList.add("hidden");
+  }
+
+  const fbList = (state.feedback && state.feedback[s.id]) || [];
+  const fbEl = document.getElementById("feedbackList");
+  fbEl.innerHTML = fbList.map((f) =>
+    `<li class="${f.status === "resolved" ? "resolved" : ""}"><strong>[${f.timecode || "00:00"}]</strong> ${f.text} <span style="opacity:.65">(${f.status === "resolved" ? "已改完" : "待处理"})</span></li>`
+  ).join("");
+
+  // Covers
+  const coverCard = document.getElementById("coverCard");
+  const c9Wrap = document.getElementById("cover9x16Wrap");
+  const c16Wrap = document.getElementById("cover16x9Wrap");
+  if (s.cover_url || s.cover_16x9_url) {
+    coverCard.classList.remove("hidden");
+    if (s.cover_url) {
+      c9Wrap.classList.remove("hidden");
+      document.getElementById("cover9x16Img").src = s.cover_url;
+    } else c9Wrap.classList.add("hidden");
+    if (s.cover_16x9_url) {
+      c16Wrap.classList.remove("hidden");
+      document.getElementById("cover16x9Img").src = s.cover_16x9_url;
+    } else c16Wrap.classList.add("hidden");
+  } else {
+    coverCard.classList.add("hidden");
+  }
+
+  // Outline
   const outline = s.outline || {};
   const highlights = outline.highlights || [];
   document.getElementById("outlineBox").innerHTML = `
@@ -134,7 +195,7 @@ function renderInspector() {
     </div>
     ${highlights.length ? `
     <div class="outline-section">
-      <h3>最吸引人的反常识亮点</h3>
+      <h3>反常识亮点 &amp; 企业/个人机会</h3>
       <ul>${highlights.map((h) => `<li>${h}</li>`).join("")}</ul>
     </div>` : ""}
     ${outline.takeaway ? `
@@ -164,6 +225,7 @@ scrubBar.oninput = () => {
   isScrubbing = true;
   const t = Number(scrubBar.value || 0);
   document.getElementById("currentTimeTag").textContent = fmtTime(t);
+  reviseTimecode.textContent = fmtTime(t);
   if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) videoEl.currentTime = t;
 };
 scrubBar.onchange = () => {
@@ -183,11 +245,85 @@ videoEl.onloadedmetadata = () => {
 videoEl.onplay = () => { playPauseBtn.textContent = "⏸ 暂停"; };
 videoEl.onpause = () => { playPauseBtn.textContent = "▶ 播放"; };
 videoEl.ontimeupdate = () => {
-  document.getElementById("currentTimeTag").textContent = fmtTime(videoEl.currentTime);
+  const ts = fmtTime(videoEl.currentTime);
+  document.getElementById("currentTimeTag").textContent = ts;
+  reviseTimecode.textContent = ts;
   if (!isScrubbing && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
     scrubBar.max = String(videoEl.duration);
     scrubBar.value = String(videoEl.currentTime);
   }
+};
+
+document.getElementById("toggleReviseBtn").onclick = () => {
+  revisePanel.classList.toggle("hidden");
+  if (!revisePanel.classList.contains("hidden")) {
+    reviseTimecode.textContent = fmtTime(videoEl.currentTime);
+    reviseInput.focus();
+  }
+};
+
+document.getElementById("submitReviseBtn").onclick = async () => {
+  const s = getCurrentScheme();
+  const text = (reviseInput.value || "").trim();
+  if (!s || !text) { showToast("请先输入修改意见"); return; }
+  const tc = fmtTime(videoEl.currentTime);
+  if (localBridgeBase === null) await detectLocalBridge();
+  if (localBridgeBase !== null) {
+    try {
+      const r = await fetch(`${localBridgeBase}/api/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scheme_id: s.id,
+          timecode: tc,
+          text,
+          add_to_global_rules: !!addGlobalRuleChk.checked,
+        }),
+      });
+      const res = await r.json();
+      if (r.ok && res.ok) {
+        state.feedback = res.feedback || state.feedback;
+        state.jobs = res.jobs || state.jobs;
+        if (s.douyin_meta) s.douyin_meta.status = "needs_revision";
+        reviseInput.value = "";
+        addGlobalRuleChk.checked = false;
+        revisePanel.classList.add("hidden");
+        renderAll();
+        showToast("✓ 已提交给 Gemini Carbon 修改，改完会提醒你复核");
+        return;
+      }
+    } catch (_) {}
+  }
+  const clip = `请修改方案 ${s.id}（${s.short_name}）[时间点 ${tc}]：${text}`;
+  await navigator.clipboard.writeText(clip).catch(() => {});
+  showToast("已复制修改指令（可直接发到聊天触发 Gemini 修改）");
+};
+
+document.getElementById("publishBtn").onclick = async () => {
+  const s = getCurrentScheme();
+  if (!s) return;
+  if (!confirm(`确认「${s.short_name}」审片无误，立即发布到抖音（9:16）、小红书（9:16）、B站（16:9）？`)) return;
+  if (localBridgeBase === null) await detectLocalBridge();
+  if (localBridgeBase !== null) {
+    try {
+      const r = await fetch(`${localBridgeBase}/api/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scheme_id: s.id }),
+      });
+      const res = await r.json();
+      if (r.ok && res.ok) {
+        state.jobs = res.jobs || state.jobs;
+        if (s.douyin_meta) s.douyin_meta.status = "approved";
+        renderAll();
+        showToast("✓ 已确认并启动全平台发布（抖音/小红书/B站，跳过快手）");
+        return;
+      }
+    } catch (_) {}
+  }
+  const clip = `确认方案 ${s.id}（${s.short_name}）没问题，立即发布到抖音、小红书、B站`;
+  await navigator.clipboard.writeText(clip).catch(() => {});
+  showToast("已复制发布指令（发到聊天即刻发布）");
 };
 
 document.getElementById("copyAllMetaBtn").onclick = async () => {
@@ -199,8 +335,10 @@ document.getElementById("copyAllMetaBtn").onclick = async () => {
   showToast("✓ 已复制标题、章节与置顶评论");
 };
 
-fetch("/state.json?t=" + Date.now()).then((r) => r.json()).then((next) => {
-  state = next;
+(async () => {
+  const r = await fetch("/state.json?t=" + Date.now());
+  state = await r.json();
   if (state.schemes && state.schemes.length) currentId = state.schemes[0].id;
+  await detectLocalBridge();
   renderAll();
-});
+})();

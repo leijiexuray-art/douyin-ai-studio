@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import urllib.error
 import urllib.request
 import wave
@@ -555,7 +556,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
 
             subprocess.Popen(
                 [sys.executable, str(BASE_DIR / "dispatch_carbon.py"), sid],
-                cwd=str(ROOT_DIR),
+                cwd=str(REPO_ROOT),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
@@ -588,7 +589,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             auto_commit_review_files(f"chore(publish): confirm and publish scheme {sid}")
             subprocess.Popen(
                 [sys.executable, str(BASE_DIR / "auto_publish.py"), sid],
-                cwd=str(ROOT_DIR),
+                cwd=str(REPO_ROOT),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )

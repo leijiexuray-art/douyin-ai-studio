@@ -49,19 +49,58 @@
       </div>
     </section>
 
-    <!-- Right: Outline & Highlights + Publish Copy -->
+    <!-- Right: Review Actions + Cover + Outline & Highlights + Publish Copy -->
     <aside class="inspector">
+      <div class="card review-card">
+        <div class="card-head">
+          <h2>1. 审稿决策（提修改给 Gemini / 一键发布）</h2>
+          <span id="currentStatusBadge" class="status-badge">待审片</span>
+        </div>
+        <div class="action-row">
+          <button id="publishBtn" class="btn-primary btn-ok" type="button">✓ 确认没问题 · 直接发布（抖/红/B站）</button>
+          <button id="toggleReviseBtn" class="btn-primary btn-warn" type="button">✎ 提修改意见给 Gemini</button>
+        </div>
+        <div id="revisePanel" class="revise-panel hidden">
+          <div class="revise-meta">
+            <span>当前卡点：<strong id="reviseTimecode">00:00</strong></span>
+            <label class="rule-check"><input id="addGlobalRuleChk" type="checkbox" /> 沉淀进全局规范</label>
+          </div>
+          <textarea id="reviseInput" rows="3" placeholder="输入修改意见，例如：04:28 标尺2不要提前出现 / 封面标题字再放大一点..."></textarea>
+          <div class="revise-actions">
+            <button id="submitReviseBtn" class="btn-mini active" type="button">🚀 立即发给 Gemini 修改</button>
+            <span id="bridgeStatusHint" class="bridge-hint"></span>
+          </div>
+        </div>
+        <div id="jobStatusLine" class="job-status-line hidden"></div>
+        <ul id="feedbackList" class="feedback-list"></ul>
+      </div>
+
+      <div id="coverCard" class="card hidden">
+        <div class="card-head">
+          <h2>2. 爆款封面预览（竖版 / B站横版）</h2>
+        </div>
+        <div class="cover-grid">
+          <div id="cover9x16Wrap" class="cover-box hidden">
+            <div class="cover-label">抖音 / 小红书竖版封面</div>
+            <img id="cover9x16Img" alt="竖版封面" />
+          </div>
+          <div id="cover16x9Wrap" class="cover-box hidden">
+            <div class="cover-label">B 站横版封面</div>
+            <img id="cover16x9Img" alt="横版封面" />
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head">
-          <h2>1. 选题大纲 &amp; 最吸引人的亮点</h2>
-          <span id="currentStatusBadge" class="status-badge">待审片</span>
+          <h2>3. 选题大纲 &amp; 最吸引人的亮点</h2>
         </div>
         <div id="outlineBox" class="outline-box"></div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h2>2. 进度条章节 &amp; 发布文案</h2>
+          <h2>4. 进度条章节 &amp; 发布文案</h2>
           <button id="copyAllMetaBtn" class="btn-mini" type="button">一键复制文案</button>
         </div>
         <div class="meta-readonly">
@@ -74,7 +113,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2>3. 核实信源</h2>
+          <h2>5. 核实信源</h2>
         </div>
         <ul id="sourcesList" class="sources-list"></ul>
       </div>
