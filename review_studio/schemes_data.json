@@ -7,7 +7,7 @@
       "tagline": "5分08秒深度版 · 6进度条章节 · 零剧透逐条显影 + 去口音纯净双画幅",
       "topic_title": "告别撒钱补贴、首次严盯「AI 抢饭碗」：2027 中国经济剧本大换挡",
       "repo_path": "episodes/scheme_L",
-      "video_url": "/episodes/scheme_L/output.mp4?v=1797186468",
+      "video_url": "/episodes/scheme_L/output.mp4?v=1797185972",
       "video_16x9_url": "/episodes/scheme_L/output_16x9.mp4?v=1797186468",
       "duration_label": "05:08 (308.40s) · 9:16(21.9MiB) + B站16:9(21.6MiB)",
       "outline": {
@@ -51,7 +51,8 @@
         "status": "pending_review"
       },
       "has_qa_png": true,
-      "has_qa_16x9_png": true
+      "has_qa_16x9_png": true,
+      "has_render_py": true
     },
     {
       "id": "K",
@@ -60,7 +61,7 @@
       "tagline": "4分45秒深度版 · 5进度条章节 · 去口音纯净双画幅",
       "topic_title": "日本加息到31年最高，日元却跌破161？揭秘800万亿套息交易的“假回流”猎杀局",
       "repo_path": "episodes/scheme_K",
-      "video_url": "/episodes/scheme_K/output.mp4?v=1797144500",
+      "video_url": "/episodes/scheme_K/output.mp4?v=1797144235",
       "video_16x9_url": "/episodes/scheme_K/output_16x9.mp4?v=1797144500",
       "duration_label": "04:45 (285.34s) · 9:16(19.0MiB) + B站16:9(19.1MiB)",
       "outline": {
@@ -92,7 +93,8 @@
         "status": "published"
       },
       "has_qa_png": true,
-      "has_qa_16x9_png": true
+      "has_qa_16x9_png": true,
+      "has_render_py": false
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-13 18:49:30",
-  "batch_status": "completed",
-  "summary": "✓ 已彻底修复「配音双人声/小声背景人声」问题并更新 EP05（方案 K）双画幅成片，请复核试听！",
+  "updated_at": "2026-12-14 11:09:52",
+  "batch_status": "running",
+  "summary": "方案 L 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）",
   "schemes": {
     "A": {
       "status": "completed",
@@ -72,6 +72,11 @@
       "status": "published",
       "stage": "✓ 已发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）",
       "updated_at": "18:49:30"
+    },
+    "L": {
+      "status": "publishing",
+      "stage": "正在自动发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）",
+      "updated_at": "11:09:52"
     }
   }
 }
