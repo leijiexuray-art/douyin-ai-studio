@@ -57,11 +57,15 @@ def main() -> int:
 
     js_script = f"""
 let task;
-for (const id of [8, 7]) {{
+for (const id of ["auto-publish", 19, 8, 7]) {{
   try {{ task = await takeOverTaskSpace(id); break; }} catch (_) {{}}
-  try {{ task = await taskSpace(id); break; }} catch (_) {{}}
 }}
-if (!task) task = await taskSpace("auto-publish");
+if (!task) {{
+  task = await taskSpace("auto-publish");
+  if (task.ownership === "user") {{
+    task = await takeOverTaskSpace(task.spaceId);
+  }}
+}}
 const pages = await task.pages();
 const urls = await Promise.all(pages.map(async p => ({{ label: p.label, url: await p.url() }})));
 
