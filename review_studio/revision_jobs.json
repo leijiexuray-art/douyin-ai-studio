@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-14 11:09:52",
+  "updated_at": "2026-12-14 14:23:12",
   "batch_status": "running",
-  "summary": "方案 L 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）",
+  "summary": "方案 M 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）",
   "schemes": {
     "A": {
       "status": "completed",
@@ -74,9 +74,14 @@
       "updated_at": "18:49:30"
     },
     "L": {
+      "status": "published",
+      "stage": "✓ 已发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）",
+      "updated_at": "11:10:28"
+    },
+    "M": {
       "status": "publishing",
       "stage": "正在自动发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）",
-      "updated_at": "11:09:52"
+      "updated_at": "14:23:12"
     }
   }
 }
