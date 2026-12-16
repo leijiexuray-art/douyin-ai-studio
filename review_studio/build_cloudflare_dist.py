@@ -41,14 +41,19 @@ def copy_or_preview_mp4(src: Path, dst: Path) -> None:
 
 def review_drafts():
     # Only these previews are cleared for sharing. Other local episodes stay private.
-    folder = EPISODES_DIR / "scheme_EP08_DY"
-    draft = read_json(folder / "draft.json", None)
-    if not draft or not (folder / "output.mp4").is_file():
-        raise FileNotFoundError(f"Missing draft or preview in {folder}")
-    assert draft["douyin_meta"]["status"] == "draft" and folder.name == "scheme_" + draft["id"]
-    draft["video_url"] = f"/episodes/{folder.name}/output.mp4"
-    draft["cover_url"] = f"/episodes/{folder.name}/cover_9x16.png"
-    return [draft]
+    drafts = []
+    for sid in ("EP08_V2", "EP08_DY"):
+        folder = EPISODES_DIR / f"scheme_{sid}"
+        draft = read_json(folder / "draft.json", None)
+        if not draft or not (folder / "output.mp4").is_file():
+            raise FileNotFoundError(f"Missing draft or preview in {folder}")
+        assert draft["douyin_meta"]["status"] == "draft" and draft["id"] == sid
+        if sid == "EP08_DY":
+            draft["short_name"] = "无人直播 · 初版"
+        draft["video_url"] = f"/episodes/{folder.name}/output.mp4"
+        draft["cover_url"] = f"/episodes/{folder.name}/cover_9x16.png"
+        drafts.append(draft)
+    return drafts
 
 
 def build() -> None:
