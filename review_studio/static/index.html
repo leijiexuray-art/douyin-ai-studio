@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>老雷拆暗账 · 极简审片台</title>
+  <title>老雷拆暗账 · SilkLab</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="dot"></span>
-      <h1>老雷拆暗账 · 极简审片台</h1>
-      <span class="badge">最新优先 · 先审大纲再出片</span>
+      <h1>老雷拆暗账 · SilkLab</h1>
+      <span class="badge">审片工作台</span>
     </div>
     <div class="top-actions">
       <span id="summaryBar" class="summary">加载中...</span>
@@ -21,18 +21,19 @@
   <main class="layout">
     <!-- Left: Episode List (Newest First) -->
     <aside class="sidebar">
-      <div class="panel-title">视频与大纲列表（最新优先）</div>
+      <div class="panel-title">作品库</div>
       <div id="schemeList" class="scheme-list"></div>
     </aside>
 
     <!-- Center: Video Player (9:16 / 16:9 Toggle) + Scrub Bar -->
     <section class="stage-col">
       <div class="aspect-tabs">
-        <button id="tab9x16" class="btn-mini active" type="button">9:16 竖屏（抖音/小红书）</button>
-        <button id="tab16x9" class="btn-mini" type="button">16:9 横屏（B站）</button>
+        <button id="tab9x16" class="btn-mini active" type="button">9:16 竖屏</button>
+        <button id="tab16x9" class="btn-mini" type="button">16:9 横屏</button>
       </div>
       <div id="playerFrame" class="phone-frame">
-        <video id="stageVideo" controls playsinline preload="auto"></video>
+        <video id="stageVideo" controls playsinline preload="metadata"></video>
+        <div id="captionPreview" hidden></div>
         <div id="placeholderCard" class="placeholder-card hidden">
           <h3 id="phTitle">大纲待确认</h3>
           <p id="phDesc">确认右侧「大纲与最吸引人的亮点」没问题后，在聊天中告诉我开拍，即由云端生成视频；不满意直接删掉该选题。</p>
@@ -47,14 +48,46 @@
         <span id="durationLabel">1080×1920 60fps</span>
         <span id="currentTimeTag">00:00</span>
       </div>
+      <a id="videoDownload" class="download" download>下载原版视频 ↓</a>
     </section>
 
     <!-- Right: Review Actions + Cover + Outline & Highlights + Publish Copy -->
     <aside class="inspector">
+      <section class="card editor">
+        <div class="card-head">
+          <h2 id="editingTitle"></h2>
+          <span id="currentStatusBadge" class="status-badge"></span>
+        </div>
+        <div class="editor-tabs">
+          <button type="button" data-panel="scriptPanel">分镜口播</button>
+          <button type="button" data-panel="postPanel">发布文案</button>
+          <button type="button" data-panel="referencePanel">大纲与信源</button>
+        </div>
+        <div id="scriptPanel">
+          <p class="tip">点时间跳转，直接改口播。字幕随改随看，配音和原片保持不变。</p>
+          <div id="segments"></div>
+        </div>
+        <div id="postPanel" hidden>
+          <div id="postFields"></div>
+          <button id="copyAllMetaBtn" class="btn-mini" type="button">复制发布文案</button>
+        </div>
+        <div id="referencePanel" hidden>
+          <div id="outlineBox" class="outline-box"></div>
+          <h3>核实信源</h3>
+          <ul id="sourcesList" class="sources-list"></ul>
+          <a id="sourceLink" target="_blank" rel="noopener">阅读报道原文 ↗</a>
+        </div>
+        <div class="editor-footer">
+          <span id="saveState" role="status"></span>
+          <button id="resetDraft" type="button">恢复原稿</button>
+          <button id="exportDraft" class="btn-mini" type="button">导出草稿</button>
+          <button id="saveDraft" class="btn-mini active" type="button">保存草稿</button>
+        </div>
+      </section>
       <div class="card review-card">
         <div class="card-head">
-          <h2>1. 审稿决策（提修改给 Gemini / 一键发布）</h2>
-          <span id="currentStatusBadge" class="status-badge">待审片</span>
+          <h2>审片操作</h2>
+
         </div>
         <div class="action-row">
           <button id="publishBtn" class="btn-primary btn-ok" type="button">✓ 确认没问题 · 直接发布（抖/红/B站）</button>
@@ -77,11 +110,11 @@
 
       <div id="coverCard" class="card hidden">
         <div class="card-head">
-          <h2>2. 爆款封面预览（竖版 / B站横版）</h2>
+          <h2>封面预览</h2>
         </div>
         <div class="cover-grid">
           <div id="cover9x16Wrap" class="cover-box hidden">
-            <div class="cover-label">抖音 / 小红书竖版封面</div>
+            <div class="cover-label">竖版封面</div>
             <img id="cover9x16Img" alt="竖版封面" />
           </div>
           <div id="cover16x9Wrap" class="cover-box hidden">
@@ -91,32 +124,6 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2>3. 选题大纲 &amp; 最吸引人的亮点</h2>
-        </div>
-        <div id="outlineBox" class="outline-box"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>4. 进度条章节 &amp; 发布文案</h2>
-          <button id="copyAllMetaBtn" class="btn-mini" type="button">一键复制文案</button>
-        </div>
-        <div class="meta-readonly">
-          <div class="meta-row"><strong>标题：</strong><span id="metaTitleText"></span></div>
-          <div class="meta-row"><strong>标签：</strong><span id="metaTagsText"></span></div>
-          <div class="meta-row"><strong>章节：</strong><pre id="metaChaptersText" class="meta-pre"></pre></div>
-          <div class="meta-row"><strong>置顶评论：</strong><pre id="metaCommentText" class="meta-pre"></pre></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>5. 核实信源</h2>
-        </div>
-        <ul id="sourcesList" class="sources-list"></ul>
-      </div>
     </aside>
   </main>
 

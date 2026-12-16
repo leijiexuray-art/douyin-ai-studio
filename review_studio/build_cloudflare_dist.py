@@ -39,6 +39,18 @@ def copy_or_preview_mp4(src: Path, dst: Path) -> None:
     )
 
 
+def review_drafts():
+    # Only these previews are cleared for sharing. Other local episodes stay private.
+    folder = EPISODES_DIR / "scheme_EP08_DY"
+    draft = read_json(folder / "draft.json", None)
+    if not draft or not (folder / "output.mp4").is_file():
+        raise FileNotFoundError(f"Missing draft or preview in {folder}")
+    assert draft["douyin_meta"]["status"] == "draft" and folder.name == "scheme_" + draft["id"]
+    draft["video_url"] = f"/episodes/{folder.name}/output.mp4"
+    draft["cover_url"] = f"/episodes/{folder.name}/cover_9x16.png"
+    return [draft]
+
+
 def build() -> None:
     if DIST_DIR.exists():
         shutil.rmtree(DIST_DIR)
@@ -54,7 +66,7 @@ def build() -> None:
     rules_md = rules_path.read_text(encoding="utf-8") if rules_path.exists() else ""
 
     schemes = []
-    for item in schemes_payload.get("schemes", []):
+    for item in review_drafts() + schemes_payload.get("schemes", []):
         sid = item["id"]
         ep_dir = EPISODES_DIR / f"scheme_{sid}"
         dst_ep_dir = DIST_DIR / "episodes" / f"scheme_{sid}"

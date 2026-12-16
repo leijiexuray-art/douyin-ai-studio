@@ -20,6 +20,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+if __package__:
+    from .build_cloudflare_dist import review_drafts
+else:
+    from build_cloudflare_dist import review_drafts
+
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -456,7 +461,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             jobs = read_json(JOBS_PATH, {"batch_status": "idle", "schemes": {}})
             rules_md = RULES_PATH.read_text(encoding="utf-8") if RULES_PATH.exists() else ""
             self._send_json(HTTPStatus.OK, {
-                "schemes": schemes["schemes"],
+                "schemes": review_drafts() + schemes["schemes"],
                 "feedback": feedback,
                 "jobs": jobs,
                 "rules_markdown": rules_md,
@@ -479,7 +484,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             if not str(target).startswith(str(EPISODES_DIR.resolve())) or not target.is_file():
                 self.send_error(HTTPStatus.NOT_FOUND, "Episode asset not found")
                 return
-            self._serve_file_with_range(target, "video/mp4")
+            self._serve_file_with_range(target, mimetypes.guess_type(target.name)[0] or "application/octet-stream")
             return
 
         if path.startswith("/videos/"):
