@@ -134,6 +134,7 @@ function renderPlayer() {
   const activeUrl = currentAspect === "16x9" ? s.video_16x9_url : s.video_url;
   document.getElementById("durationLabel").textContent = s.duration_label || "大纲待确认";
   $("videoDownload").hidden = !activeUrl;
+  $("videoDownload").textContent = s.preview_label ? `下载${s.preview_label} ↓` : "下载原版视频 ↓";
   $("videoDownload").href = activeUrl || "";
   $("videoDownload").download = s.id + "-" + currentAspect + ".mp4";
   videoEl.poster = (currentAspect === "16x9" ? s.cover_16x9_url : s.cover_url) || "";
@@ -214,7 +215,24 @@ function renderInspector() {
   `;
 
   renderEditor(s);
-  document.getElementById("sourcesList").innerHTML = (s.sources || []).map((x) => `<li>${x}</li>`).join("") || "<li>待补充</li>";
+  const sources = $("sourcesList");
+  sources.replaceChildren();
+  for (const item of s.sources || []) {
+    const row = document.createElement("li");
+    row.textContent = item;
+    sources.append(row);
+  }
+  for (const { text, url } of s.source_links || []) {
+    if (!URL.canParse(url) || new URL(url).protocol !== "https:") continue;
+    const link = document.createElement("a");
+    link.href = url;
+    link.textContent = text + " ↗";
+    link.className = "download";
+    link.target = "_blank";
+    link.rel = "noopener";
+    sources.appendChild(document.createElement("li")).append(link);
+  }
+  if (!sources.childElementCount) sources.textContent = "待补充";
 }
 
 function renderAll() {
