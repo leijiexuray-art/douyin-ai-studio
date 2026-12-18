@@ -87,20 +87,27 @@ def build() -> None:
         article_md = ep_dir / "xiaolin_article.md"
 
         entry = dict(item)
+        preview_9 = ep_dir / "preview.mp4"
         if mp4.exists():
-            preview_9 = ep_dir / "preview.mp4"
             if preview_9.exists() and mp4.stat().st_size >= 24 * 1024 * 1024:
                 shutil.copy2(preview_9, dst_ep_dir / "output.mp4")
             else:
                 copy_or_preview_mp4(mp4, dst_ep_dir / "output.mp4")
             entry["video_url"] = f"/episodes/scheme_{sid}/output.mp4?v={int(mp4.stat().st_mtime)}"
+        elif preview_9.exists():
+            shutil.copy2(preview_9, dst_ep_dir / "output.mp4")
+            entry["video_url"] = f"/episodes/scheme_{sid}/output.mp4?v={int(preview_9.stat().st_mtime)}"
+
+        preview_16 = ep_dir / "preview_16x9.mp4"
         if mp4_16x9.exists():
-            preview_16 = ep_dir / "preview_16x9.mp4"
             if preview_16.exists() and mp4_16x9.stat().st_size >= 24 * 1024 * 1024:
                 shutil.copy2(preview_16, dst_ep_dir / "output_16x9.mp4")
             else:
                 copy_or_preview_mp4(mp4_16x9, dst_ep_dir / "output_16x9.mp4")
             entry["video_16x9_url"] = f"/episodes/scheme_{sid}/output_16x9.mp4?v={int(mp4_16x9.stat().st_mtime)}"
+        elif preview_16.exists():
+            shutil.copy2(preview_16, dst_ep_dir / "output_16x9.mp4")
+            entry["video_16x9_url"] = f"/episodes/scheme_{sid}/output_16x9.mp4?v={int(preview_16.stat().st_mtime)}"
         if cover_9x16.exists():
             shutil.copy2(cover_9x16, dst_ep_dir / "cover_9x16.png")
             entry["cover_url"] = f"/episodes/scheme_{sid}/cover_9x16.png?v={int(cover_9x16.stat().st_mtime)}"
