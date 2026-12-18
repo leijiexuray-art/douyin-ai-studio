@@ -111,16 +111,9 @@ await xhs.evaluate(() => {{
 await xhs.waitForTimeout(3000);
 console.log("XHS_URL:", await xhs.url());
 
-// 2. Bilibili fill, cover & submit
+// 2. Bilibili fill, tags, cover & submit (no AI declaration)
 await bili.fill('input[placeholder="请输入稿件标题"]', fullTitle);
 await bili.fill('div[contenteditable="true"]', desc);
-await bili.click('input[placeholder="请选择符合您视频内容的创作声明"]', {{ label: "Select Bilibili AI declaration" }});
-await bili.waitForTimeout(500);
-await bili.evaluate(() => {{
-  const items = Array.from(document.querySelectorAll('.bcc-select-item, .drop-list-item, li, [role="option"]')).filter(e => e.offsetParent !== null);
-  const ai = items.find(e => (e.innerText || '').includes('含AI生成内容'));
-  if (ai) ai.click();
-}});
 for (const tag of biliTags) {{
   await bili.fill('input[placeholder="按回车键Enter创建标签"]', tag);
   await bili.press('input[placeholder="按回车键Enter创建标签"]', "Enter");
@@ -161,21 +154,6 @@ await dy.evaluate(() => {{
   if (item) item.click();
 }});
 await dy.waitForTimeout(500);
-await dy.evaluate(() => {{
-  const decl = Array.from(document.querySelectorAll('span, div')).find(e => e.offsetParent !== null && e.innerText && e.innerText.trim() === '请选择自主声明');
-  if (decl) decl.click();
-}});
-await dy.waitForTimeout(800);
-await dy.evaluate(() => {{
-  const ai = Array.from(document.querySelectorAll('span, div, label')).find(e => e.offsetParent !== null && e.innerText && (e.innerText.trim() === '内容由AI生成' || e.innerText.trim().includes('由AI生成')));
-  if (ai) ai.click();
-}});
-await dy.waitForTimeout(500);
-await dy.evaluate(() => {{
-  const ok = Array.from(document.querySelectorAll('button')).find(b => b.offsetParent !== null && (b.innerText || '').trim() === '确定');
-  if (ok) ok.click();
-}});
-await dy.waitForTimeout(800);
 // Upload viral 3:4 custom cover (Rule 20) if present
 if (c9x16) {{
   await dy.mouse.click(20, 200);
