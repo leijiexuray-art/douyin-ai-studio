@@ -1,0 +1,303 @@
+{
+  "scheme_id": "O",
+  "episode": "EP08_BOJ_1_5_Rate_Hike_Verification_Ledger",
+  "version": "v1_live_documentary_kline_monitors_hd30",
+  "topic_title": "31年最高加息落地！日经反涨716点、日元卡在161：翻牌验真账，2027真正暗雷在哪？",
+  "target_duration_s": 425.376,
+  "chapters": [
+    {
+      "chapter_id": "CH01",
+      "page": "P01",
+      "start_beat": "B01",
+      "title": "31年最高加息落地：为什么股涨汇弱？",
+      "start_s": 0.0,
+      "timestamp": "00:00",
+      "label": "00:00 31年最高加息落地：为什么股涨汇弱？"
+    },
+    {
+      "chapter_id": "CH02",
+      "page": "P02",
+      "start_beat": "B03",
+      "title": "实况拆解：7:2投票与发布会变脸",
+      "start_s": 41.855,
+      "timestamp": "00:42",
+      "label": "00:42 实况拆解：7:2投票与发布会变脸"
+    },
+    {
+      "chapter_id": "CH03",
+      "page": "P04",
+      "start_beat": "B06",
+      "title": "底账真相：实际利率-1.1%与美日利差闭环",
+      "start_s": 113.085,
+      "timestamp": "01:53",
+      "label": "01:53 底账真相：实际利率-1.1%与美日利差闭环"
+    },
+    {
+      "chapter_id": "CH04",
+      "page": "P06",
+      "start_beat": "B10",
+      "title": "2027真暗雷：中小企利息墙与162干预红线",
+      "start_s": 207.564,
+      "timestamp": "03:28",
+      "label": "03:28 2027真暗雷：中小企利息墙与162干预红线"
+    },
+    {
+      "chapter_id": "CH05",
+      "page": "P07",
+      "start_beat": "B12",
+      "title": "老板必看：企业的2个确定性机会",
+      "start_s": 260.564,
+      "timestamp": "04:21",
+      "label": "04:21 老板必看：企业的2个确定性机会"
+    },
+    {
+      "chapter_id": "CH06",
+      "page": "P08",
+      "start_beat": "B14",
+      "title": "普通人5个落地机会+避坑转发卡",
+      "start_s": 312.653,
+      "timestamp": "05:13",
+      "label": "05:13 普通人5个落地机会+避坑转发卡"
+    }
+  ],
+  "chapters_copy_paste": "00:00 31年最高加息落地：为什么股涨汇弱？\n00:42 实况拆解：7:2投票与发布会变脸\n01:53 底账真相：实际利率-1.1%与美日利差闭环\n03:28 2027真暗雷：中小企利息墙与162干预红线\n04:21 老板必看：企业的2个确定性机会\n05:13 普通人5个落地机会+避坑转发卡",
+  "chunk_max_bytes": 6291456,
+  "max_mp4_bytes": 99614720,
+  "timeline_file": {
+    "filename": "audio_timeline_v1.json",
+    "bytes": 25410,
+    "sha256": "d6085fc41a439d228fbb5fd46fe911fe44527030831f672c2ff80c5eabb7fd2b"
+  },
+  "audio_file": {
+    "filename": "mixed_audio.m4a",
+    "bytes": 6842498,
+    "sha256": "16ba7ef65fb4c33771a5edcb70981a8f5fcad68ef2aa2d19329dadaa23b83f32"
+  },
+  "render_script": {
+    "filename": "render.py",
+    "bytes": 140441,
+    "sha256": "5cab154613ad957bfa9d37844f7e4619e9eb3ac92eec46c65a576888416cacbe",
+    "drive_file_id": "18B5MCQdbAb-9eIB93vsEK7NyR3R9OuN3",
+    "drive_url": "https://drive.google.com/file/d/18B5MCQdbAb-9eIB93vsEK7NyR3R9OuN3/view?usp=drivesdk"
+  },
+  "videos": {
+    "vertical_9x16": {
+      "video_filename": "output.mp4",
+      "repo_target_path": "episodes/scheme_O/output.mp4",
+      "aspect_ratio": "9:16",
+      "resolution": "1080x1920",
+      "fps": 30,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "has_audio_stream": true,
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "safe_x_range": [
+        80,
+        948
+      ],
+      "subtitle_y_range": [
+        1422,
+        1534
+      ],
+      "total_bytes": 50719223,
+      "total_mib": 48.37,
+      "sha256": "6b63fdf6a6e519f5be3bfdc8588ba7ae803982dd0b02e113586ebd447237efe1",
+      "duration_s": 425.368,
+      "target_duration_s": 425.376,
+      "nb_frames": 12761,
+      "qa_sheet": "qa_5x5.png",
+      "repo_qa_target_path": "episodes/scheme_O/qa_5x5.png",
+      "qa_sheet_bytes": 5851562,
+      "qa_sheet_sha256": "0b1dd76ef4075cd88dc5616d9ba77c06a1bd8374d8d6eb5423380dfe966726d9",
+      "parts": [
+        "scheme_O_9x16_part01.bin",
+        "scheme_O_9x16_part02.bin",
+        "scheme_O_9x16_part03.bin",
+        "scheme_O_9x16_part04.bin",
+        "scheme_O_9x16_part05.bin",
+        "scheme_O_9x16_part06.bin",
+        "scheme_O_9x16_part07.bin",
+        "scheme_O_9x16_part08.bin",
+        "scheme_O_9x16_part09.bin"
+      ],
+      "part_details": [
+        {
+          "filename": "scheme_O_9x16_part01.bin",
+          "bytes": 6291456,
+          "sha256": "eab192fc1e820863bd3a3563562d2faa6082308ede9581781b3cfbfedbda8f07",
+          "drive_file_id": "1Fmip1pyQzy8icWnz_q2UpDLOU1DpbbJp",
+          "drive_url": "https://drive.google.com/file/d/1Fmip1pyQzy8icWnz_q2UpDLOU1DpbbJp/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part02.bin",
+          "bytes": 6291456,
+          "sha256": "d3b85b509485cb08935e003cacba3b97ef5bf9eccaa15cc6b9b67ba10c6e1afe",
+          "drive_file_id": "1GjV_sRNBF-O1coS4GiBLaS-lETDvW7s5",
+          "drive_url": "https://drive.google.com/file/d/1GjV_sRNBF-O1coS4GiBLaS-lETDvW7s5/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part03.bin",
+          "bytes": 6291456,
+          "sha256": "5e16735b4319287c73b2d7c08ddd3e786c8a75fa14295e18cbbdd15756db0145",
+          "drive_file_id": "14kabrkqb6f_fKwyPjDY69W4fbYL8Wgeg",
+          "drive_url": "https://drive.google.com/file/d/14kabrkqb6f_fKwyPjDY69W4fbYL8Wgeg/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part04.bin",
+          "bytes": 6291456,
+          "sha256": "feb7bc016e5b1f0ca52465bd8d5c2fb9e440e5a0a42e8bf735453a2847723247",
+          "drive_file_id": "1XyV4XaGwjg6nuJQFq5WfE8rSI1MphBpm",
+          "drive_url": "https://drive.google.com/file/d/1XyV4XaGwjg6nuJQFq5WfE8rSI1MphBpm/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part05.bin",
+          "bytes": 6291456,
+          "sha256": "72ab8c8beede462f9ab1e81399c64a24212eaf573cc6e2b0df815b79ca54a43e",
+          "drive_file_id": "15vBJXZSWRwAmNV4t7eXPINV4ibus5hXa",
+          "drive_url": "https://drive.google.com/file/d/15vBJXZSWRwAmNV4t7eXPINV4ibus5hXa/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part06.bin",
+          "bytes": 6291456,
+          "sha256": "1e82a1b2704afa88b1aab303dd1a1626553d517e262a1679a0f11bf9470d23c2",
+          "drive_file_id": "1oIyINZURQU6RbzigCibSMq5KM3p94Gci",
+          "drive_url": "https://drive.google.com/file/d/1oIyINZURQU6RbzigCibSMq5KM3p94Gci/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part07.bin",
+          "bytes": 6291456,
+          "sha256": "e3f3debb435c6fb0a952c7fdc51bfdf4ac776e6911d49f2719fddda057f83130",
+          "drive_file_id": "1X9WGSSoq-QdhlMigrLeAoCu--khb-Ppv",
+          "drive_url": "https://drive.google.com/file/d/1X9WGSSoq-QdhlMigrLeAoCu--khb-Ppv/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part08.bin",
+          "bytes": 6291456,
+          "sha256": "0d471af4a46e9697896c61a49d893b2add826bd054bacd4dfdcfd38a3f5f2076",
+          "drive_file_id": "15xkdoHVPR8Da5B1kaEMPDgyjmt1dq1Ey",
+          "drive_url": "https://drive.google.com/file/d/15xkdoHVPR8Da5B1kaEMPDgyjmt1dq1Ey/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_9x16_part09.bin",
+          "bytes": 387575,
+          "sha256": "00103d806d812438f5a605bfe7945bda0d427d63694fd09ae638628104651383",
+          "drive_file_id": "1aBjxh5UMvqxeldx2ey7racwQmUzHRD6F",
+          "drive_url": "https://drive.google.com/file/d/1aBjxh5UMvqxeldx2ey7racwQmUzHRD6F/view?usp=drivesdk"
+        }
+      ],
+      "qa_sheet_drive_file_id": "19frwXwOClqTSXODvhHzxEbBgBhm4ZZah",
+      "qa_sheet_drive_url": "https://drive.google.com/file/d/19frwXwOClqTSXODvhHzxEbBgBhm4ZZah/view?usp=drivesdk",
+      "reassembly_command": "cat scheme_O_9x16_part01.bin scheme_O_9x16_part02.bin scheme_O_9x16_part03.bin scheme_O_9x16_part04.bin scheme_O_9x16_part05.bin scheme_O_9x16_part06.bin scheme_O_9x16_part07.bin scheme_O_9x16_part08.bin scheme_O_9x16_part09.bin > episodes/scheme_O/output.mp4"
+    },
+    "horizontal_16x9": {
+      "video_filename": "output_16x9.mp4",
+      "repo_target_path": "episodes/scheme_O/output_16x9.mp4",
+      "aspect_ratio": "16:9",
+      "resolution": "1920x1080",
+      "fps": 30,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "has_audio_stream": true,
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "safe_x_range": [
+        96,
+        1824
+      ],
+      "subtitle_y_range": [
+        910,
+        1016
+      ],
+      "total_bytes": 54711942,
+      "total_mib": 52.177,
+      "sha256": "27942f3075f988c961d3341e21fa0e75c65b664c2a6e4416d99c3a1777b0b3ed",
+      "duration_s": 425.368,
+      "target_duration_s": 425.376,
+      "nb_frames": 12761,
+      "qa_sheet": "qa_5x5_16x9.png",
+      "repo_qa_target_path": "episodes/scheme_O/qa_5x5_16x9.png",
+      "qa_sheet_bytes": 3755047,
+      "qa_sheet_sha256": "5d992ef627a73b3f43f98f38d73e73c835b3c6aa74455acf92b2df62283428f3",
+      "parts": [
+        "scheme_O_16x9_part01.bin",
+        "scheme_O_16x9_part02.bin",
+        "scheme_O_16x9_part03.bin",
+        "scheme_O_16x9_part04.bin",
+        "scheme_O_16x9_part05.bin",
+        "scheme_O_16x9_part06.bin",
+        "scheme_O_16x9_part07.bin",
+        "scheme_O_16x9_part08.bin",
+        "scheme_O_16x9_part09.bin"
+      ],
+      "part_details": [
+        {
+          "filename": "scheme_O_16x9_part01.bin",
+          "bytes": 6291456,
+          "sha256": "bf3d709ed85005aedd903a3a3f3ca51b9b900614143f33da1b7226a60daaf779",
+          "drive_file_id": "1_yl79FeKb6aJmShKgT_6eH0ZRWSd_a2Q",
+          "drive_url": "https://drive.google.com/file/d/1_yl79FeKb6aJmShKgT_6eH0ZRWSd_a2Q/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part02.bin",
+          "bytes": 6291456,
+          "sha256": "1533229f07e310ebf3a12aaa26b77474985af42540a4fed61ba50531a7cb8a95",
+          "drive_file_id": "18xjIuH8oLaAGlIpqspJuJv37ju8szuG8",
+          "drive_url": "https://drive.google.com/file/d/18xjIuH8oLaAGlIpqspJuJv37ju8szuG8/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part03.bin",
+          "bytes": 6291456,
+          "sha256": "29676428d5152b0684b20512f764c54b282eb2fce718439a4ef33164f22eb93f",
+          "drive_file_id": "1i3kNBB-xqne0qCfyQaDsweLgxX7uQcM8",
+          "drive_url": "https://drive.google.com/file/d/1i3kNBB-xqne0qCfyQaDsweLgxX7uQcM8/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part04.bin",
+          "bytes": 6291456,
+          "sha256": "7bb6a9a08d58d9247e8d9ad52acc7041ebff2bb8154dde040a354376507c05e2",
+          "drive_file_id": "1IFrCXJnxu4XNRPibK9bZLBQOsqxZN56B",
+          "drive_url": "https://drive.google.com/file/d/1IFrCXJnxu4XNRPibK9bZLBQOsqxZN56B/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part05.bin",
+          "bytes": 6291456,
+          "sha256": "eaba6fc6543c6c9786e50ae79d883f59d86843aa8557f535c26f71e0aa9c30a8",
+          "drive_file_id": "1fugaX17wAQ1Hb7MwFO0RIkIzgdwfadAk",
+          "drive_url": "https://drive.google.com/file/d/1fugaX17wAQ1Hb7MwFO0RIkIzgdwfadAk/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part06.bin",
+          "bytes": 6291456,
+          "sha256": "93e90c0658e88da75dbb75ca638362316f46a386d3761e8b6109cd83cb42c54e",
+          "drive_file_id": "1ZVk006j2KjTG7NfDJ_rckK9fiy4D1QuY",
+          "drive_url": "https://drive.google.com/file/d/1ZVk006j2KjTG7NfDJ_rckK9fiy4D1QuY/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part07.bin",
+          "bytes": 6291456,
+          "sha256": "484095e52d21e2fc9401ab061bd997fe5c2312a4527f438f97464c0d168f0dcf",
+          "drive_file_id": "11gGGb2LOihXa0nynupljRg3WTlAAzn-h",
+          "drive_url": "https://drive.google.com/file/d/11gGGb2LOihXa0nynupljRg3WTlAAzn-h/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part08.bin",
+          "bytes": 6291456,
+          "sha256": "823ec1d2231bbf43216ed415e603cd4ace4092ff1fd093cb08d583a43029e13e",
+          "drive_file_id": "1TGHQiFQtEa52thstpxW5CESnAD-eGGzk",
+          "drive_url": "https://drive.google.com/file/d/1TGHQiFQtEa52thstpxW5CESnAD-eGGzk/view?usp=drivesdk"
+        },
+        {
+          "filename": "scheme_O_16x9_part09.bin",
+          "bytes": 4380294,
+          "sha256": "b266c6c3bd859daeae8d7142405d67753ccc8f630dd45811af0144ad57d73a55",
+          "drive_file_id": "1KkPKMi44xBE-6KJCPCoOBZ_xjRgZfns9",
+          "drive_url": "https://drive.google.com/file/d/1KkPKMi44xBE-6KJCPCoOBZ_xjRgZfns9/view?usp=drivesdk"
+        }
+      ],
+      "qa_sheet_drive_file_id": "1tWEzJEbRYr1bYJl4pSfvusKefUSFsUqI",
+      "qa_sheet_drive_url": "https://drive.google.com/file/d/1tWEzJEbRYr1bYJl4pSfvusKefUSFsUqI/view?usp=drivesdk",
+      "reassembly_command": "cat scheme_O_16x9_part01.bin scheme_O_16x9_part02.bin scheme_O_16x9_part03.bin scheme_O_16x9_part04.bin scheme_O_16x9_part05.bin scheme_O_16x9_part06.bin scheme_O_16x9_part07.bin scheme_O_16x9_part08.bin scheme_O_16x9_part09.bin > episodes/scheme_O/output_16x9.mp4"
+    }
+  }
+}
