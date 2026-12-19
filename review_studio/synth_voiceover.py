@@ -229,10 +229,11 @@ def main() -> int:
         [
             "ffmpeg", "-y", "-i", str(vo_full), "-i", str(bgm_wav),
             "-filter_complex",
-            "[0:a]loudnorm=I=-16:TP=-1.5:LRA=9,aformat=channel_layouts=stereo,asplit=2[vo_out][vo_sc];"
+            "[0:a]loudnorm=I=-15:TP=-1.5:LRA=9,aformat=channel_layouts=stereo,asplit=2[vo_out][vo_sc];"
             "[1:a][vo_sc]sidechaincompress=threshold=0.02:ratio=6:attack=40:release=350[bgm_duck];"
-            "[vo_out][bgm_duck]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[mix]",
-            "-map", "[mix]", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+            "[vo_out][bgm_duck]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
+            "loudnorm=I=-15:TP=-1.5:LRA=10[mix]",
+            "-map", "[mix]", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
             str(out_m4a),
         ],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
