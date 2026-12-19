@@ -42,7 +42,7 @@ def copy_or_preview_mp4(src: Path, dst: Path) -> None:
 def review_drafts():
     # Only these previews are cleared for sharing. Other local episodes stay private.
     drafts = []
-    for sid in ("EP08_CODEX", "EP09_V2", "EP09_DY", "EP08_V6", "EP08_V5", "EP08_V4", "EP08_V3", "EP08_V2", "EP08_DY"):
+    for sid in ("EP08_CODEX_V2", "EP08_CODEX", "EP09_V2", "EP09_DY", "EP08_V6", "EP08_V5", "EP08_V4", "EP08_V3", "EP08_V2", "EP08_DY"):
         folder = EPISODES_DIR / f"scheme_{sid}"
         draft = read_json(folder / "draft.json", None)
         if not draft or not (folder / "output.mp4").is_file():
