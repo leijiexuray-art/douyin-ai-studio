@@ -67,28 +67,33 @@ def ffprobe_duration(path: Path) -> float:
     )
 
 
-def synthesize_beat(api_key: str, text: str, raw_wav: Path, clean_wav: Path, work_dir: Path) -> float:
+def synthesize_beat(api_key: str, text: str, raw_wav: Path, clean_wav: Path, work_dir: Path, preferred_model: str = "gemini-3.8-flash-tts") -> float:
     if not (raw_wav.exists() and raw_wav.stat().st_size > 10000):
         url = f"https://generativelanguage.googleapis.com/v1beta/interactions?key={api_key}"
-        payload = {
-            "model": "gemini-3.8-flash-tts",
-            "input": [{
-                "type": "user_input",
-                "content": [{
-                    "type": "text",
-                    "text": text,
-                    "annotations": [{"type": "speech_metadata", "style": DEFAULT_TTS_STYLE}],
-                }],
-            }],
-            "response_format": {"type": "audio"},
-            "generation_config": {"speech_config": [{"voice": VOICE_TOKEN}]},
-        }
-        req_f = work_dir / f"{raw_wav.stem}_req.json"
-        resp_f = work_dir / f"{raw_wav.stem}_resp.json"
-        req_f.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        models_to_try = [preferred_model]
+        if "gemini-3.8-flash-lite-tts" not in models_to_try:
+            models_to_try.append("gemini-3.8-flash-lite-tts")
 
         last_err = ""
-        for attempt in range(1, 5):
+        cur_model_idx = 0
+        for attempt in range(1, 6):
+            cur_model = models_to_try[min(cur_model_idx, len(models_to_try) - 1)]
+            payload = {
+                "model": cur_model,
+                "input": [{
+                    "type": "user_input",
+                    "content": [{
+                        "type": "text",
+                        "text": text,
+                        "annotations": [{"type": "speech_metadata", "style": DEFAULT_TTS_STYLE}],
+                    }],
+                }],
+                "response_format": {"type": "audio"},
+                "generation_config": {"speech_config": [{"voice": VOICE_TOKEN}]},
+            }
+            req_f = work_dir / f"{raw_wav.stem}_req.json"
+            resp_f = work_dir / f"{raw_wav.stem}_resp.json"
+            req_f.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             try:
                 subprocess.run(
                     ["curl", "-sS", "--max-time", "90", "-H", "Content-Type: application/json", "-d", f"@{req_f}", "-o", str(resp_f), url],
@@ -111,6 +116,12 @@ def synthesize_beat(api_key: str, text: str, raw_wav: Path, clean_wav: Path, wor
                     raw_wav.write_bytes(pcm_or_wav_to_wav_bytes(base64.b64decode(audio_b64), mime))
                     break
                 last_err = json.dumps(resp, ensure_ascii=False)[:300]
+                if "too_many_requests" in last_err or "Rate limit" in last_err:
+                    if cur_model_idx + 1 < len(models_to_try) and "per day" in last_err:
+                        cur_model_idx += 1
+                        continue
+                    time.sleep(15 * attempt)
+                    continue
             except Exception as exc:
                 last_err = str(exc)
             time.sleep(2 * attempt)
@@ -165,13 +176,14 @@ def main() -> int:
     prev_page = None
     beat_start_map = {}
 
+    preferred_model = data.get("voice_model") or "gemini-3.8-flash-tts"
     for idx, b in enumerate(beats):
         bid = b.get("id") or b.get("beat_id") or f"B{idx+1:02d}"
         page = b.get("page", "")
         text = b.get("narration") or b.get("text")
         raw_wav = work_dir / f"{bid}_raw.wav"
         clean_wav = work_dir / f"{bid}_clean.wav"
-        dur = synthesize_beat(api_key, text, raw_wav, clean_wav, work_dir)
+        dur = synthesize_beat(api_key, text, raw_wav, clean_wav, work_dir, preferred_model=preferred_model)
         if idx > 0:
             cur += MIN_PAGE_TRANSITION_GAP_S if page != prev_page else MIN_INTRA_PAGE_GAP_S
         start_s = round(cur, 3)
