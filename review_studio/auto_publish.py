@@ -148,7 +148,7 @@ await dy.setInputFiles("input[type=file]", {json.dumps(str(v9x16_p))});
 await dy.waitForFunction(
   () => {{
     const t = document.body.innerText || "";
-    return (t.includes("重新上传") || t.includes("上传成功") || t.includes("高清")) && !!document.querySelector('input[placeholder*="作品标题"]');
+    return (t.includes("重新上传") || t.includes("上传成功")) && !!document.querySelector('input[placeholder*="作品标题"]');
   }},
   undefined,
   {{ timeout: 120000 }}
@@ -174,68 +174,93 @@ for (const tg of {json.dumps(tags, ensure_ascii=False)}) {{
 }}
 await dy.click('css=input[placeholder*="填写作品标题"]');
 
-// Mount collection 《老雷拆暗账》 if available
-const clickedCol = await dy.evaluate(() => {{
+// Mount collection 《老雷拆暗账》 if available via real mouse.click inside Semi portal
+const colPos = await dy.evaluate(() => {{
   const els = [...document.querySelectorAll("div, span")].filter(
-    e => e.offsetParent !== null && (e.innerText || "").trim() === "请选择合集"
+    e => (e.innerText || "").trim() === "请选择合集" && e.getBoundingClientRect().width > 20
   );
   els.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
-  if (els[0]) {{ els[0].click(); return true; }}
-  return false;
+  const el = els[0];
+  if (!el) return null;
+  el.scrollIntoView({{ block: "center" }});
+  const r = el.getBoundingClientRect();
+  return {{ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }};
 }});
-if (clickedCol) {{
+if (colPos) {{
+  await dy.mouse.click(colPos.x, colPos.y);
   await dy.waitForFunction(
-    () => [...document.querySelectorAll("div, span, li")].some(e => e.offsetParent !== null && (e.innerText || "").includes("老雷拆暗账")),
+    () => [...document.querySelectorAll(".semi-portal div, .semi-portal li, .semi-select-option")].some(
+      e => e.getBoundingClientRect().width > 10 && (e.innerText || "").includes("老雷拆暗账")
+    ),
     undefined,
     {{ timeout: 6000 }}
   ).catch(() => {{}});
-  await dy.evaluate(() => {{
-    const opts = [...document.querySelectorAll("div, span, li")].filter(
-      e => e.offsetParent !== null && (e.innerText || "").includes("老雷拆暗账") && (e.innerText || "").trim().length < 30
+  const optPos = await dy.evaluate(() => {{
+    const opts = [...document.querySelectorAll(".semi-portal div, .semi-portal li, .semi-select-option")].filter(
+      e => e.getBoundingClientRect().width > 10 && (e.innerText || "").includes("老雷拆暗账") && (e.innerText || "").trim().length < 30
     );
     opts.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
-    if (opts[0]) opts[0].click();
+    const o = opts[0];
+    if (!o) return null;
+    const r = o.getBoundingClientRect();
+    return {{ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }};
   }});
+  if (optPos) {{
+    await dy.mouse.click(optPos.x, optPos.y);
+    await new Promise(r => setTimeout(r, 500));
+  }}
 }}
 
-async function uploadCoverByLabel(labelText, expectedPreviewText, filePath) {{
+async function uploadCover(isVertical, filePath) {{
   if (!filePath) return;
-  const thumbInfo = await dy.evaluate((lbl) => {{
-    const leaf = [...document.querySelectorAll("div, span")].find(
-      d => d.children.length === 0 && (d.innerText || "").trim() === lbl && d.getBoundingClientRect().width > 0
-    );
-    if (!leaf) return null;
-    leaf.scrollIntoView({{ block: "center" }});
-    const r = leaf.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
+  const labelText = isVertical ? "竖封面3:4" : "横封面4:3";
+
+  // Wait for Douyin to finish generating initial cover thumbnails (90x120 portrait & 160x120 landscape)
+  await dy.waitForFunction(
+    (vert) => {{
+      const coverRow = [...document.querySelectorAll("div, span")].find(e => (e.innerText || "").trim() === "设置封面");
+      const scope = (coverRow && coverRow.parentElement) ? coverRow.parentElement : document.body;
+      return [...scope.querySelectorAll("img")].some(im => {{
+        const r = im.getBoundingClientRect();
+        return vert ? (r.width >= 75 && r.width <= 110 && r.height > r.width) : (r.width >= 130 && r.width > r.height);
+      }});
+    }},
+    isVertical,
+    {{ timeout: 30000 }}
+  );
+
+  const thumbInfo = await dy.evaluate((vert) => {{
     const coverRow = [...document.querySelectorAll("div, span")].find(e => (e.innerText || "").trim() === "设置封面");
     const scope = (coverRow && coverRow.parentElement) ? coverRow.parentElement : document.body;
-    const alignedImg = [...scope.querySelectorAll("img")].find(im => {{
-      const ir = im.getBoundingClientRect();
-      return ir.width > 40 && Math.abs((ir.left + ir.width / 2) - cx) < 45;
+    const im = [...scope.querySelectorAll("img")].find(el => {{
+      const r = el.getBoundingClientRect();
+      return vert ? (r.width >= 75 && r.width <= 110 && r.height > r.width) : (r.width >= 130 && r.width > r.height);
     }});
+    if (!im) return null;
+    im.scrollIntoView({{ block: "center" }});
+    const r = im.getBoundingClientRect();
     return {{
-      x: Math.round(cx),
-      y: Math.round(r.top - 60),
-      oldSrc: alignedImg ? (alignedImg.src || "").split("?")[0] : ""
+      x: Math.round(r.left + r.width / 2),
+      y: Math.round(r.top + r.height / 2),
+      oldSrc: (im.src || "").split("?")[0]
     }};
-  }}, labelText);
+  }}, isVertical);
   if (!thumbInfo) throw new Error("未找到封面缩略图入口: " + labelText);
 
   await dy.mouse.move(thumbInfo.x, thumbInfo.y, {{ label: "hover " + labelText }});
   await dy.mouse.click(thumbInfo.x, thumbInfo.y, {{ label: "open " + labelText }});
 
-  // Wait for Semi UI modal scale(0.7 -> 1.0) entrance animation AND canvas initialization to finish
+  // Wait for Semi UI modal entrance animation AND canvas initialization ("完成" exists on both publish & edit modals)
   await dy.waitForFunction(
-    (exp) => {{
+    () => {{
       const dlg = document.querySelector("[role=dialog]");
-      if (!dlg && !(document.body.innerText || "").includes(exp)) return false;
       if (!dlg) return false;
-      const cancelBtn = [...dlg.querySelectorAll("button")].find(b => (b.innerText || "").trim() === "取消");
-      return cancelBtn && !cancelBtn.disabled && cancelBtn.getBoundingClientRect().height >= 30;
+      const btns = [...dlg.querySelectorAll("button")].filter(b => (b.innerText || "").trim() === "完成" && b.getBoundingClientRect().width > 0);
+      const doneBtn = btns[btns.length - 1];
+      return doneBtn && !doneBtn.disabled && doneBtn.getBoundingClientRect().height >= 28;
     }},
-    expectedPreviewText,
-    {{ timeout: 15000 }}
+    undefined,
+    {{ timeout: 20000 }}
   );
 
   // Click visible "+ 上传封面" button via native FileChooser (works identically for 3:4 vertical and 4:3 horizontal)
@@ -266,7 +291,10 @@ async function uploadCoverByLabel(labelText, expectedPreviewText, filePath) {{
   const donePos = await dy.evaluate(() => {{
     const dlg = document.querySelector("[role=dialog]");
     if (!dlg) return null;
-    const btn = [...dlg.querySelectorAll("button")].find(x => (x.innerText || "").trim() === "完成" && !x.disabled);
+    const btns = [...dlg.querySelectorAll("button")].filter(
+      x => (x.innerText || "").trim() === "完成" && !x.disabled && x.getBoundingClientRect().width > 0
+    );
+    const btn = btns[btns.length - 1];
     if (!btn) return null;
     btn.scrollIntoView({{ block: "center" }});
     const r = btn.getBoundingClientRect();
@@ -275,40 +303,52 @@ async function uploadCoverByLabel(labelText, expectedPreviewText, filePath) {{
   if (!donePos) throw new Error("封面弹窗未找到可用「完成」按钮: " + labelText);
 
   await dy.mouse.click(donePos.x, donePos.y, {{ label: "click 完成 for " + labelText }});
-  await dy.waitForFunction(() => !document.querySelector("[role=dialog]"), undefined, {{ timeout: 20000 }});
-
-  // Assert the edit/publish form thumbnail IMG src actually updated on TOS before proceeding
-  if (thumbInfo.oldSrc) {{
-    await dy.waitForFunction(
-      (arg) => {{
-        const leaf = [...document.querySelectorAll("div, span")].find(
-          d => d.children.length === 0 && (d.innerText || "").trim() === arg.lbl && d.getBoundingClientRect().width > 0
-        );
-        if (!leaf) return false;
-        const r = leaf.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const coverRow = [...document.querySelectorAll("div, span")].find(e => (e.innerText || "").trim() === "设置封面");
-        const scope = (coverRow && coverRow.parentElement) ? coverRow.parentElement : document.body;
-        const alignedImg = [...scope.querySelectorAll("img")].find(im => {{
-          const ir = im.getBoundingClientRect();
-          return ir.width > 40 && Math.abs((ir.left + ir.width / 2) - cx) < 45;
-        }});
-        const cur = alignedImg ? (alignedImg.src || "").split("?")[0] : "";
-        return cur.length > 10 && cur !== arg.oldSrc;
-      }},
-      {{ lbl: labelText, oldSrc: thumbInfo.oldSrc }},
-      {{ timeout: 15000 }}
-    );
+  // On fresh publish page, clicking 完成 on 竖封面3:4 pops up secondary "设置横封面获更多流量 [暂不设置]" modal; dismiss it cleanly
+  for (let k = 0; k < 40; k++) {{
+    await new Promise(r => setTimeout(r, 500));
+    const state = await dy.evaluate(() => {{
+      const dlgs = [...document.querySelectorAll("[role=dialog]")];
+      if (!dlgs.length) return {{ closed: true }};
+      const skipBtns = [...document.querySelectorAll("[role=dialog] button")].filter(
+        b => (b.innerText || "").trim() === "暂不设置" && b.getBoundingClientRect().width > 0
+      );
+      const sb = skipBtns[skipBtns.length - 1];
+      if (!sb) return {{ closed: false, skip: null }};
+      sb.scrollIntoView({{ block: "center" }});
+      const r = sb.getBoundingClientRect();
+      return {{ closed: false, skip: {{ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }} }};
+    }});
+    if (state.closed) break;
+    if (state.skip) {{
+      await dy.mouse.click(state.skip.x, state.skip.y, {{ label: "dismiss 设置横封面获更多流量 prompt" }});
+    }}
   }}
+  await dy.waitForFunction(() => !document.querySelector("[role=dialog]"), undefined, {{ timeout: 10000 }});
+
+  // Assert the publish form thumbnail IMG src actually mounted & updated on TOS before proceeding
+  await dy.waitForFunction(
+    (arg) => {{
+      const coverRow = [...document.querySelectorAll("div, span")].find(e => (e.innerText || "").trim() === "设置封面");
+      const scope = (coverRow && coverRow.parentElement) ? coverRow.parentElement : document.body;
+      const im = [...scope.querySelectorAll("img")].find(el => {{
+        const r = el.getBoundingClientRect();
+        return arg.vert ? (r.width >= 75 && r.width <= 110 && r.height > r.width) : (r.width >= 130 && r.width > r.height);
+      }});
+      const cur = im ? (im.src || "").split("?")[0] : "";
+      return cur.startsWith("http") && (!arg.oldSrc || cur !== arg.oldSrc);
+    }},
+    {{ vert: isVertical, oldSrc: thumbInfo.oldSrc }},
+    {{ timeout: 15000 }}
+  );
 }}
 
 const c9 = {json.dumps(c9x16)};
 const c16 = {json.dumps(c16x9)};
 if (c9) {{
-  await uploadCoverByLabel("竖封面3:4", "竖封面预览", c9);
+  await uploadCover(true, c9);
 }}
 if (c16) {{
-  await uploadCoverByLabel("横封面4:3", "横封面预览", c16);
+  await uploadCover(false, c16);
 }}
 
 // Rule 1 safety assertion: NEVER select AI generation declaration
