@@ -200,11 +200,16 @@ def crop_ken_burns(
 
 def make_bg_plate(ep_dir: Path, photo_name: str, w: int, h: int) -> Image.Image:
     im = crop_ken_burns(get_photo(ep_dir, photo_name), w, h, 0.25, zoom=0.04, pan_x=0.0)
-    im = im.filter(ImageFilter.GaussianBlur(radius=12))
-    arr = (np.asarray(im, dtype=np.float32) * 0.24 + np.array(BG_DARK, dtype=np.float32) * 0.76).astype(np.uint8)
-    y_grad = np.linspace(0.58, 1.0, h, dtype=np.float32)
-    y_grad = np.minimum(y_grad, np.linspace(1.0, 0.48, h, dtype=np.float32))[:, None, None]
-    arr = np.clip(arr * (0.68 + 0.32 * y_grad), 0, 255).astype(np.uint8)
+    im = im.filter(ImageFilter.GaussianBlur(radius=14))
+    arr = (np.asarray(im, dtype=np.float32) * 0.28 + np.array(BG_DARK, dtype=np.float32) * 0.72)
+    yy = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
+    xx = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
+    glow = np.exp(-(xx ** 2 * 1.4 + (yy + 0.08) ** 2 * 1.8))
+    arr[:, :, 0] += 14.0 * glow
+    arr[:, :, 1] += 16.0 * glow
+    arr[:, :, 2] += 28.0 * glow
+    vig = np.clip(1.04 - 0.28 * (xx ** 2 * 0.7 + yy ** 2 * 0.9), 0.62, 1.0)[:, :, None]
+    arr = np.clip(arr * vig, 0, 255).astype(np.uint8)
     return Image.fromarray(arr)
 
 
@@ -402,6 +407,65 @@ def compute_p03_step_triggers(beats_by_id: Dict[str, dict]) -> Tuple[List[float]
     )
 
 
+def draw_true_circular_arc(
+    glow_draw: ImageDraw.ImageDraw,
+    crisp_draw: ImageDraw.ImageDraw,
+    cx: float,
+    cy: float,
+    radius: float,
+    deg_start: float,
+    deg_end: float,
+    progress: float,
+    color: Tuple[int, int, int],
+    t: float,
+    phase: float = 0.0,
+    ss: int = 2,
+) -> None:
+    """2x-supersampled true geometric circular arc with real Gaussian optical bloom, tangential arrowhead, and orbiting comet."""
+    if progress <= 0.02:
+        return
+    p = min(1.0, progress)
+    span = deg_end - deg_start
+    cur_end = deg_start + span * p
+    steps = max(10, int(64 * p))
+    pts: List[Tuple[float, float]] = []
+    for i in range(steps + 1):
+        ang = math.radians(deg_start + (cur_end - deg_start) * (i / steps))
+        pts.append(((cx + radius * math.cos(ang)) * ss, (cy + radius * math.sin(ang)) * ss))
+
+    if len(pts) >= 2:
+        # Smooth optical bloom on glow layer + razor-sharp vector core on crisp 2x layer
+        glow_draw.line(pts, fill=(*color, 185), width=9 * ss, joint="curve")
+        crisp_draw.line(pts, fill=(*color, 255), width=4 * ss, joint="curve")
+
+        end_rad = math.radians(cur_end)
+        tx, ty = pts[-1]
+        tang = end_rad + (math.pi / 2.0 if span >= 0 else -math.pi / 2.0)
+        ah = 16 * ss
+        arrow_poly = [
+            (tx + 4 * ss * math.cos(tang), ty + 4 * ss * math.sin(tang)),
+            (tx - ah * math.cos(tang - 0.48), ty - ah * math.sin(tang - 0.48)),
+            (tx - ah * math.cos(tang + 0.48), ty - ah * math.sin(tang + 0.48)),
+        ]
+        glow_draw.polygon(arrow_poly, fill=(*color, 190))
+        crisp_draw.polygon(arrow_poly, fill=(*color, 255))
+
+        if p >= 0.60:
+            u_orb = ((t * 0.58) + phase) % 1.0
+            if u_orb <= p:
+                for tail_i in range(5, -1, -1):
+                    u_t = max(0.0, u_orb - tail_i * 0.032)
+                    ang_t = math.radians(deg_start + span * u_t)
+                    ox = (cx + radius * math.cos(ang_t)) * ss
+                    oy = (cy + radius * math.sin(ang_t)) * ss
+                    if tail_i == 0:
+                        glow_draw.ellipse((ox - 12 * ss, oy - 12 * ss, ox + 12 * ss, oy + 12 * ss), fill=(*color, 220))
+                        crisp_draw.ellipse((ox - 5 * ss, oy - 5 * ss, ox + 5 * ss, oy + 5 * ss), fill=(255, 255, 255, 255))
+                    else:
+                        r_t = max(2, 6 - tail_i) * ss
+                        crisp_draw.ellipse((ox - r_t, oy - r_t, ox + r_t, oy + r_t), fill=(*color, max(32, 145 - tail_i * 24)))
+
+
 def draw_animated_p03_closed_loop(
     ep_dir: Path,
     frame: Image.Image,
@@ -415,8 +479,8 @@ def draw_animated_p03_closed_loop(
     cy0: int,
     cy1: int,
 ) -> None:
-    """Signature animated 4-step diamond closed-loop (#01 Top -> #02 Right -> #03 Bottom -> #04 Left -> #01)
-    paired with a live step-switching top/left video monitor."""
+    """True 1:1 Geometric Circular Closed-Loop (#01 12-o'clock -> #02 3-o'clock -> #03 6-o'clock -> #04 9-o'clock)
+    mounted on a visible 360-degree double concentric orbital dial, paired with a live step-switching video monitor."""
     d = ImageDraw.Draw(frame, "RGBA")
     triggers, b05_is_preface = compute_p03_step_triggers(beats_by_id)
 
@@ -443,25 +507,31 @@ def draw_animated_p03_closed_loop(
     hub_l1, hub_l2 = p3["hub_title"]
 
     if not is_16x9:
-        # 1. Top Dynamic Step-Switching Video Viewport (changes scene on EVERY step #01..#04!)
-        mon_rect = (cx0, cy0, cx1, cy0 + 346)
+        # 1. Top Dynamic Step-Switching Video Viewport
+        mon_rect = (cx0, cy0, cx1, cy0 + 352)
         draw_step_switching_video_monitor(ep_dir, frame, mon_rect, steps_media, active_step, step_local_prog, step_elapsed, t)
 
-        # 2. Diamond 4-Node Closed-Loop Arena (y = cy0 + 366 .. cy1)
+        # 2. Exact 1:1 True Circular Arena (Rx == Ry == R_orb = 272px) + 4 Uniform Cards (276 x 146)
         CX = (cx0 + cx1) // 2
-        CY = (cy0 + 366 + cy1) // 2
-        r_core, r_halo = 66, 84
-        boxes = [
-            (CX - 232, cy0 + 368, CX + 232, cy0 + 522),  # #01 Top (464 x 154)
-            (CX + 126, CY - 95, cx1, CY + 95),           # #02 Right (308 x 190)
-            (CX - 232, cy1 - 154, CX + 232, cy1),        # #03 Bottom (464 x 154)
-            (cx0, CY - 95, CX - 126, CY + 95),           # #04 Left (308 x 190)
+        CY = (cy0 + 366 + cy1) // 2 + 2
+        R_orb = 272
+        nw_u, nh_u = 276, 146
+        r_core, r_halo = 80, 100
+        centers = [
+            (CX, CY - R_orb),  # #01 12 o'clock
+            (CX + R_orb, CY),  # #02 3 o'clock
+            (CX, CY + R_orb),  # #03 6 o'clock
+            (CX - R_orb, CY),  # #04 9 o'clock
         ]
-        arcs = [
-            ((boxes[0][2] + 4, (boxes[0][1] + boxes[0][3]) / 2), (cx1 - 62, boxes[0][1] + 92), ((boxes[1][0] + boxes[1][2]) / 2, boxes[1][1] - 6), nodes[1][3]),
-            (((boxes[1][0] + boxes[1][2]) / 2, boxes[1][3] + 6), (cx1 - 62, boxes[2][3] - 92), (boxes[2][2] + 4, (boxes[2][1] + boxes[2][3]) / 2), nodes[2][3]),
-            ((boxes[2][0] - 4, (boxes[2][1] + boxes[2][3]) / 2), (cx0 + 62, boxes[2][3] - 92), ((boxes[3][0] + boxes[3][2]) / 2, boxes[3][3] + 6), nodes[3][3]),
-            (((boxes[3][0] + boxes[3][2]) / 2, boxes[3][1] - 6), (cx0 + 62, boxes[0][1] + 92), (boxes[0][0] - 4, (boxes[0][1] + boxes[0][3]) / 2), nodes[0][3]),
+        boxes = [
+            (cx_i - nw_u // 2, cy_i - nh_u // 2, cx_i + nw_u // 2, cy_i + nh_u // 2)
+            for (cx_i, cy_i) in centers
+        ]
+        arc_angles = [
+            (-57.0, -17.5, nodes[1][3]),
+            (17.5, 57.0, nodes[2][3]),
+            (123.0, 162.5, nodes[3][3]),
+            (197.5, 237.0, nodes[0][3]),
         ]
         assert_no_overlap([
             ("mon", mon_rect),
@@ -469,101 +539,165 @@ def draw_animated_p03_closed_loop(
             ("n1", boxes[0]), ("n2", boxes[1]), ("n3", boxes[2]), ("n4", boxes[3]),
         ])
     else:
-        # 16:9 Left: Huge Dynamic Step-Switching Video Player + 4-Step Switcher Bar & Quote Card
-        lx1 = cx0 + 704
-        mon_rect = (cx0, cy0, lx1, cy0 + 464)
+        # 16:9 Left: Huge Dynamic Step-Switching Video Player + Active Step & Quote Card
+        lx1 = cx0 + 696
+        mon_rect = (cx0, cy0, lx1, cy0 + 458)
         draw_step_switching_video_monitor(ep_dir, frame, mon_rect, steps_media, active_step, step_local_prog, step_elapsed, t)
 
-        # Left lower info card: active step highlight + core punchline quote
-        qy0 = cy0 + 482
+        qy0 = cy0 + 476
         act_col = nodes[active_step - 1][3]
-        d.rounded_rectangle((cx0, qy0, lx1, cy1), radius=18, fill=CARD_BG_ALT, outline=(*act_col, 210), width=2)
-        draw_text_fit(d, (cx0 + 22, qy0 + 18), f"当前拆解 >> {nodes[active_step - 1][0]} · {nodes[active_step - 1][1]}", lx1 - cx0 - 44, base_size=26, bold=True, fill=act_col)
-        draw_text_fit(d, (cx0 + 22, qy0 + 64), steps_media[active_step - 1][2], lx1 - cx0 - 44, base_size=21, bold=True, fill=WHITE)
-        d.line([(cx0 + 22, qy0 + 112), (lx1 - 22, qy0 + 112)], fill=(255, 180, 42, 100), width=1)
+        d.rounded_rectangle((cx0, qy0, lx1, cy1), radius=18, fill=CARD_BG_ALT, outline=(*act_col, 205), width=2)
+        draw_text_fit(d, (cx0 + 22, qy0 + 18), f"当前拆解 >> {nodes[active_step - 1][0]} · {nodes[active_step - 1][1]}", lx1 - cx0 - 44, base_size=25, bold=True, fill=act_col)
+        draw_text_fit(d, (cx0 + 22, qy0 + 62), steps_media[active_step - 1][2], lx1 - cx0 - 44, base_size=21, bold=True, fill=WHITE)
+        d.line([(cx0 + 22, qy0 + 110), (lx1 - 22, qy0 + 110)], fill=(255, 180, 42, 95), width=1)
         q_lines = wrap_text(d, p3["quote"], F_TAG, lx1 - cx0 - 44)[:2]
         for qi, qln in enumerate(q_lines):
-            d.text((cx0 + 22, qy0 + 132 + qi * 34), qln, font=F_TAG, fill=GOLD_SOFT)
+            d.text((cx0 + 22, qy0 + 128 + qi * 34), qln, font=F_TAG, fill=GOLD_SOFT)
 
-        # 16:9 Right: Diamond 4-Node Closed-Loop Arena
-        rx0 = lx1 + 28
+        # 16:9 Right: Exact 1:1 True Circular Arena (Rx == Ry == R_orb = 248px) + 4 Uniform Cards (266 x 136)
+        rx0 = lx1 + 24
         CX = (rx0 + cx1) // 2
         CY = (cy0 + cy1) // 2
-        r_core, r_halo = 60, 76
-        boxes = [
-            (CX - 220, cy0, CX + 220, cy0 + 146),        # #01 Top (440 x 146)
-            (CX + 156, CY - 92, cx1, CY + 92),           # #02 Right (340 x 184)
-            (CX - 220, cy1 - 146, CX + 220, cy1),        # #03 Bottom (440 x 146)
-            (rx0, CY - 92, CX - 156, CY + 92),           # #04 Left (340 x 184)
+        R_orb = 248
+        nw_u, nh_u = 266, 136
+        r_core, r_halo = 74, 92
+        centers = [
+            (CX, CY - R_orb),
+            (CX + R_orb, CY),
+            (CX, CY + R_orb),
+            (CX - R_orb, CY),
         ]
-        arcs = [
-            ((boxes[0][2] + 4, (boxes[0][1] + boxes[0][3]) / 2), (cx1 - 74, boxes[0][1] + 74), ((boxes[1][0] + boxes[1][2]) / 2, boxes[1][1] - 6), nodes[1][3]),
-            (((boxes[1][0] + boxes[1][2]) / 2, boxes[1][3] + 6), (cx1 - 74, boxes[2][3] - 74), (boxes[2][2] + 4, (boxes[2][1] + boxes[2][3]) / 2), nodes[2][3]),
-            ((boxes[2][0] - 4, (boxes[2][1] + boxes[2][3]) / 2), (rx0 + 74, boxes[2][3] - 74), ((boxes[3][0] + boxes[3][2]) / 2, boxes[3][3] + 6), nodes[3][3]),
-            (((boxes[3][0] + boxes[3][2]) / 2, boxes[3][1] - 6), (rx0 + 74, boxes[0][1] + 74), (boxes[0][0] - 4, (boxes[0][1] + boxes[0][3]) / 2), nodes[0][3]),
+        boxes = [
+            (cx_i - nw_u // 2, cy_i - nh_u // 2, cx_i + nw_u // 2, cy_i + nh_u // 2)
+            for (cx_i, cy_i) in centers
+        ]
+        arc_angles = [
+            (-56.0, -18.5, nodes[1][3]),
+            (18.5, 56.0, nodes[2][3]),
+            (124.0, 161.5, nodes[3][3]),
+            (198.5, 236.0, nodes[0][3]),
         ]
         assert_no_overlap([
             ("hub16", (CX - r_halo, CY - r_halo, CX + r_halo, CY + r_halo)),
             ("n1_16", boxes[0]), ("n2_16", boxes[1]), ("n3_16", boxes[2]), ("n4_16", boxes[3]),
         ])
 
-    # Draw Central Pulsing Hub Circle
-    pulse_r = int(r_halo + 6 * (0.5 + 0.5 * math.sin(t * 4.2)))
-    d.ellipse((CX - pulse_r, CY - pulse_r, CX + pulse_r, CY + pulse_r), fill=(255, 180, 42, 24), outline=(255, 180, 42, 85), width=2)
-    d.ellipse((CX - r_core, CY - r_core, CX + r_core, CY + r_core), fill=(18, 23, 38, 248), outline=GOLD, width=3)
-    draw_text_fit(d, (CX - r_core + 10, CY - 30), hub_l1, (r_core - 10) * 2, base_size=22, bold=True, fill=GOLD, align_center=True)
-    draw_text_fit(d, (CX - r_core + 10, CY + 2), hub_l2, (r_core - 10) * 2, base_size=22, bold=True, fill=WHITE, align_center=True)
+    # 3. 2x-Supersampled Anti-Aliased Circular Dial + Optical Bloom Arcs + Medallion Rings (zero staircase jaggies!)
+    SS = 2
+    pad_a = R_orb + 42
+    ax0, ay0 = max(0, CX - pad_a), max(0, CY - pad_a)
+    ax1, ay1 = min(frame.width, CX + pad_a), min(frame.height, CY + pad_a)
+    aw, ah_a = ax1 - ax0, ay1 - ay0
+    lcx, lcy = CX - ax0, CY - ay0
 
-    # Draw Glowing Curved Bezier Arcs progressively per step
+    glow_2x = Image.new("RGBA", (aw * SS, ah_a * SS), (0, 0, 0, 0))
+    crisp_2x = Image.new("RGBA", (aw * SS, ah_a * SS), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow_2x, "RGBA")
+    cd = ImageDraw.Draw(crisp_2x, "RGBA")
+
+    r_outer_track = R_orb + 16
+    r_inner_track = R_orb - 16
+    r_mid_ring = (r_halo + r_inner_track) // 2
+
+    def ell_2x(drw: ImageDraw.ImageDraw, rad: float, fill=None, outline=None, width_1x: int = 1) -> None:
+        drw.ellipse(
+            ((lcx - rad) * SS, (lcy - rad) * SS, (lcx + rad) * SS, (lcy + rad) * SS),
+            fill=fill, outline=outline, width=width_1x * SS,
+        )
+
+    ell_2x(cd, r_outer_track, outline=(255, 196, 88, 44), width_1x=1)
+    ell_2x(gd, R_orb, outline=(255, 196, 88, 65), width_1x=5)
+    ell_2x(cd, R_orb, outline=(255, 206, 112, 125), width_1x=2)
+    ell_2x(cd, r_inner_track, outline=(56, 194, 252, 46), width_1x=1)
+    ell_2x(cd, r_mid_ring, fill=(255, 180, 42, 12), outline=(255, 180, 42, 48), width_1x=1)
+
+    for deg_t in range(0, 360, 10):
+        rad_t = math.radians(deg_t)
+        t_in = R_orb - (9 if deg_t % 30 == 0 else 5)
+        t_out = R_orb + (9 if deg_t % 30 == 0 else 5)
+        al_t = 105 if deg_t % 30 == 0 else 48
+        cd.line(
+            [
+                ((lcx + t_in * math.cos(rad_t)) * SS, (lcy + t_in * math.sin(rad_t)) * SS),
+                ((lcx + t_out * math.cos(rad_t)) * SS, (lcy + t_out * math.sin(rad_t)) * SS),
+            ],
+            fill=(255, 212, 128, al_t),
+            width=(2 if deg_t % 30 == 0 else 1) * SS,
+        )
+
+    spoke_degs = [-90.0, 0.0, 90.0, 180.0]
+    for si_s in range(active_step):
+        s_rad = math.radians(spoke_degs[si_s])
+        s_col = nodes[si_s][3]
+        s_end = R_orb - (nh_u // 2 if si_s in (0, 2) else nw_u // 2) - 4
+        if s_end > r_halo + 4:
+            cd.line(
+                [
+                    ((lcx + (r_halo + 2) * math.cos(s_rad)) * SS, (lcy + (r_halo + 2) * math.sin(s_rad)) * SS),
+                    ((lcx + s_end * math.cos(s_rad)) * SS, (lcy + s_end * math.sin(s_rad)) * SS),
+                ],
+                fill=(*s_col, 145 if si_s == active_step - 1 else 72),
+                width=2 * SS,
+            )
+
+    # Central Layered Medallion Hub Circles (2x anti-aliased)
+    pulse_r = r_halo + 6.0 * (0.5 + 0.5 * math.sin(t * 4.0))
+    ell_2x(gd, pulse_r, fill=(255, 180, 42, 34), outline=(255, 198, 92, 95), width_1x=3)
+    ell_2x(cd, pulse_r, fill=(255, 180, 42, 20), outline=(255, 206, 110, 125), width_1x=2)
+    ell_2x(cd, r_core + 6, fill=(28, 22, 14, 215), outline=(255, 180, 42, 140), width_1x=1)
+    ell_2x(cd, r_core, fill=(16, 22, 38, 252), outline=GOLD, width_1x=3)
+
+    # Progressive True Circular Glowing Arcs along exact radius R_orb
     if active_step >= 2:
         p_a1 = min(1.0, (t - triggers[1]) / 0.45)
-        draw_glowing_bezier_arc(d, *arcs[0][:3], p_a1, arcs[0][3], t, phase=0.0)
+        draw_true_circular_arc(gd, cd, lcx, lcy, R_orb, arc_angles[0][0], arc_angles[0][1], p_a1, arc_angles[0][2], t, phase=0.0, ss=SS)
     if active_step >= 3:
         p_a2 = min(1.0, (t - triggers[2]) / 0.45)
-        draw_glowing_bezier_arc(d, *arcs[1][:3], p_a2, arcs[1][3], t, phase=0.25)
+        draw_true_circular_arc(gd, cd, lcx, lcy, R_orb, arc_angles[1][0], arc_angles[1][1], p_a2, arc_angles[1][2], t, phase=0.25, ss=SS)
     if active_step >= 4:
         p_a3 = min(1.0, (t - triggers[3]) / 0.45)
-        draw_glowing_bezier_arc(d, *arcs[2][:3], p_a3, arcs[2][3], t, phase=0.50)
+        draw_true_circular_arc(gd, cd, lcx, lcy, R_orb, arc_angles[2][0], arc_angles[2][1], p_a3, arc_angles[2][2], t, phase=0.50, ss=SS)
         if t - triggers[3] > 0.35:
             p_a4 = min(1.0, (t - triggers[3] - 0.35) / 0.50)
-            draw_glowing_bezier_arc(d, *arcs[3][:3], p_a4, arcs[3][3], t, phase=0.75)
+            draw_true_circular_arc(gd, cd, lcx, lcy, R_orb, arc_angles[3][0], arc_angles[3][1], p_a4, arc_angles[3][2], t, phase=0.75, ss=SS)
 
-    # Draw 4 Diamond Nodes progressively (1 -> 2 -> 3 -> 4) with active breathing glow & compact filled layout
+    glow_1x = glow_2x.resize((aw, ah_a), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(radius=6))
+    crisp_1x = crisp_2x.resize((aw, ah_a), Image.Resampling.LANCZOS)
+    comb_ring = Image.alpha_composite(glow_1x, crisp_1x)
+    base_patch = frame.crop((ax0, ay0, ax1, ay1)).convert("RGBA")
+    frame.paste(Image.alpha_composite(base_patch, comb_ring).convert("RGB"), (ax0, ay0))
+
+    # Central Hub Typography
+    draw_text_fit(d, (CX - r_core + 12, CY - 32), hub_l1, (r_core - 12) * 2, base_size=24, bold=True, fill=GOLD_BRIGHT, align_center=True)
+    d.line([(CX - r_core + 26, CY), (CX + r_core - 26, CY)], fill=(255, 180, 42, 115), width=1)
+    draw_text_fit(d, (CX - r_core + 12, CY + 7), hub_l2, (r_core - 12) * 2, base_size=23, bold=True, fill=WHITE, align_center=True)
+
+    # 6. 4 Uniform Symmetrical Jewel Nodes (1 -> 2 -> 3 -> 4)
     for idx_n in range(active_step):
         n_title, n_big, n_sub, n_col = nodes[idx_n]
         pop = ease_out((t - triggers[idx_n]) / 0.30)
         x0_n, y0_n, x1_n, y1_n = boxes[idx_n]
-        y_slide = int((1.0 - pop) * 16)
+        y_slide = int((1.0 - pop) * 14)
         rect_n = (x0_n, y0_n + y_slide, x1_n, y1_n + y_slide)
         nw = x1_n - x0_n
-        nh = y1_n - y0_n
         is_cur = (idx_n == active_step - 1)
 
         if is_cur:
-            glow_a = int(65 + 45 * (0.5 + 0.5 * math.sin(t * 6.0)))
-            d.rounded_rectangle((rect_n[0] - 5, rect_n[1] - 5, rect_n[2] + 5, rect_n[3] + 5), radius=21, fill=(*n_col, glow_a // 2), outline=(*n_col, glow_a + 80), width=3)
+            glow_a = int(68 + 46 * (0.5 + 0.5 * math.sin(t * 6.0)))
+            d.rounded_rectangle((rect_n[0] - 6, rect_n[1] - 6, rect_n[2] + 6, rect_n[3] + 6), radius=22, fill=(*n_col, glow_a // 2), outline=(*n_col, glow_a + 85), width=3)
 
-        d.rounded_rectangle(rect_n, radius=17, fill=(20, 28, 46, 246) if is_cur else CARD_BG_ALT, outline=n_col, width=3 if is_cur else 2)
+        d.rounded_rectangle(rect_n, radius=17, fill=(19, 27, 45, 248) if is_cur else (16, 23, 38, 244), outline=(*n_col, 245 if is_cur else 185), width=3 if is_cur else 2)
+        d.rounded_rectangle((rect_n[0] + 1, rect_n[1] + 14, rect_n[0] + 7, rect_n[3] - 14), radius=3, fill=n_col)
 
-        # Solid high-contrast step badge pill
         pill_txt = clean_txt(n_title)
-        pw = min(nw - 28, int(d.textlength(pill_txt, font=load_font(20, True))) + 24)
-        d.rounded_rectangle((rect_n[0] + 14, rect_n[1] + 12, rect_n[0] + 14 + pw, rect_n[1] + 44), radius=8, fill=(*n_col, 235 if is_cur else 55), outline=n_col, width=1)
+        pw = min(nw - 28, int(d.textlength(pill_txt, font=load_font(19, True))) + 22)
+        d.rounded_rectangle((rect_n[0] + 16, rect_n[1] + 11, rect_n[0] + 16 + pw, rect_n[1] + 41), radius=8, fill=(*n_col, 238 if is_cur else 52), outline=n_col, width=1)
         draw_text_fit(
-            d, (rect_n[0] + 22, rect_n[1] + 16), pill_txt, pw - 16,
-            base_size=20, bold=True, fill=(12, 14, 20) if is_cur else n_col,
+            d, (rect_n[0] + 24, rect_n[1] + 15), pill_txt, pw - 16,
+            base_size=19, bold=True, fill=(12, 14, 20) if is_cur else n_col,
         )
-
-        if idx_n in (0, 2):
-            # Wide Top/Bottom Node (464 x 154)
-            draw_text_fit(d, (rect_n[0] + 16, rect_n[1] + 54), n_big, nw - 32, base_size=33, bold=True, fill=WHITE)
-            draw_text_fit(d, (rect_n[0] + 16, rect_n[3] - 40), n_sub, nw - 32, base_size=19, bold=True, fill=GOLD_SOFT)
-        else:
-            # Compact Left/Right Node (308 x 190) — wrap sub cleanly to 2 lines so card is 100% rich & full
-            draw_text_fit(d, (rect_n[0] + 16, rect_n[1] + 56), n_big, nw - 32, base_size=30, bold=True, fill=WHITE)
-            sub_lns = wrap_text(d, n_sub, load_font(18, True), nw - 32)[:2]
-            for sli, sln in enumerate(sub_lns):
-                d.text((rect_n[0] + 16, rect_n[1] + 106 + sli * 26), sln, font=load_font(18, True), fill=GOLD_SOFT)
+        draw_text_fit(d, (rect_n[0] + 18, rect_n[1] + 50), n_big, nw - 32, base_size=28 if not is_16x9 else 26, bold=True, fill=WHITE)
+        draw_text_fit(d, (rect_n[0] + 18, rect_n[3] - 38), n_sub, nw - 32, base_size=18 if not is_16x9 else 17, bold=True, fill=GOLD_SOFT)
 
 
 def draw_live_badge(draw: ImageDraw.ImageDraw, x: int, y: int, label: str, t: float, accent=RED) -> Tuple[int, int, int, int]:
@@ -806,22 +940,22 @@ def draw_p06_magazine_card_9x16(
     d = ImageDraw.Draw(frame, "RGBA")
     d.rounded_rectangle(rect, radius=18, fill=CARD_BG_ALT, outline=(*accent, 210), width=2)
 
-    # Huge 396x316 vivid cinematic illustration occupying top 56% of card
-    img_h = 316
+    # Huge vivid cinematic illustration occupying top 56% of card (badge without redundant pill prefix)
+    img_h = 322
     draw_photo_monitor(
         ep_dir, frame, (x0 + 14, y0 + 14, x1 - 14, y0 + 14 + img_h),
-        photo_name, f"{pill} · {mon_badge}", "", prog, t, accent=accent, zoom_out=zoom_out,
+        photo_name, mon_badge, "", prog, t, accent=accent, zoom_out=zoom_out,
     )
 
     # Pill + Crisp 2-line bold headline
-    ty = y0 + 14 + img_h + 16
+    ty = y0 + 14 + img_h + 14
     pw = int(d.textlength(clean_txt(pill), font=F_TAG)) + 24
     d.rounded_rectangle((x0 + 16, ty, x0 + 16 + pw, ty + 34), radius=8, fill=(*accent, 52), outline=accent, width=2)
     d.text((x0 + 28, ty + 4), clean_txt(pill), font=F_TAG, fill=accent)
 
     lines = wrap_text(d, headline, load_font(27, True), cw_c - 32)[:2]
     for li, ln in enumerate(lines):
-        d.text((x0 + 16, ty + 48 + li * 38), ln, font=load_font(27, True), fill=WHITE)
+        d.text((x0 + 16, ty + 46 + li * 38), ln, font=load_font(27, True), fill=WHITE)
 
     # Bottom glowing action capsule
     ay0 = y1 - 66
@@ -904,32 +1038,37 @@ def draw_exquisite_share_poster(
             d.rounded_rectangle((24, ry0, w - 24, ry1), radius=15, fill=(14, 20, 34, 238), outline=(*col, 210), width=2)
             d.rounded_rectangle((24, ry0 + 12, 32, ry1 - 12), radius=4, fill=col)
 
-            # Left Jewel Crest
-            crest_w = 118
-            d.rounded_rectangle((40, ry0 + 12, 40 + crest_w, ry1 - 12), radius=11, fill=(*col, 48), outline=col, width=2)
+            # Left Jewel Crest (extract bold 2-3 char seal inside 【...】 for 28pt high-impact legibility!)
+            crest_w = 128
+            seal_txt = badge_main
+            if "【" in badge_main and "】" in badge_main:
+                s0 = badge_main.find("【") + 1
+                s1 = badge_main.find("】")
+                seal_txt = badge_main[s0:s1]
+            d.rounded_rectangle((40, ry0 + 12, 40 + crest_w, ry1 - 12), radius=12, fill=(*col, 50), outline=col, width=2)
             cy_mid = (ry0 + ry1) // 2
-            draw_text_fit(d, (45, cy_mid - 26), badge_main, crest_w - 10, base_size=22, bold=True, fill=col, align_center=True)
-            draw_text_fit(d, (45, cy_mid + 6), badge_sub, crest_w - 10, base_size=17, bold=True, fill=GOLD_SOFT, align_center=True)
+            draw_text_fit(d, (46, cy_mid - 32), seal_txt, crest_w - 12, base_size=28, bold=True, fill=col, align_center=True)
+            draw_text_fit(d, (46, cy_mid + 8), badge_sub, crest_w - 12, base_size=18, bold=True, fill=GOLD_SOFT, align_center=True)
 
             # Right Verdict Stamp Pill
-            verd_w = 132
-            vx0 = w - 38 - verd_w
-            vy0, vy1 = cy_mid - 24, cy_mid + 24
-            d.rounded_rectangle((vx0, vy0, vx0 + verd_w, vy1), radius=24, fill=(*col, 44), outline=col, width=2)
-            draw_text_fit(d, (vx0 + 8, vy0 + 12), verdict, verd_w - 16, base_size=19, bold=True, fill=col, align_center=True)
+            verd_w = 136
+            vx0 = w - 36 - verd_w
+            vy0, vy1 = cy_mid - 25, cy_mid + 25
+            d.rounded_rectangle((vx0, vy0, vx0 + verd_w, vy1), radius=25, fill=(*col, 44), outline=col, width=2)
+            draw_text_fit(d, (vx0 + 8, vy0 + 13), verdict, verd_w - 16, base_size=19, bold=True, fill=col, align_center=True)
 
-            # Middle Concrete Items (large 22pt bold wrapped up to 2 lines) + Exact Trap Math
+            # Middle Concrete Items (large 23pt bold wrapped up to 2 lines) + Crisp 18pt Note
             mx0 = 40 + crest_w + 16
             mw = vx0 - 14 - mx0
-            f_it = load_font(22, True)
+            f_it = load_font(23, True)
             t_lines = wrap_text(d, item_title, f_it, mw)[:2]
             if len(t_lines) == 1:
-                d.text((mx0, cy_mid - 30), t_lines[0], font=f_it, fill=WHITE)
-                draw_text_fit(d, (mx0, cy_mid + 6), item_note, mw, base_size=18, bold=False, fill=GOLD_SOFT)
+                d.text((mx0, cy_mid - 32), t_lines[0], font=f_it, fill=WHITE)
+                draw_text_fit(d, (mx0, cy_mid + 8), item_note, mw, base_size=19, bold=False, fill=GOLD_SOFT)
             else:
-                d.text((mx0, ry0 + 14), t_lines[0], font=f_it, fill=WHITE)
-                d.text((mx0, ry0 + 44), t_lines[1], font=f_it, fill=WHITE)
-                draw_text_fit(d, (mx0, ry1 - 36), item_note, mw, base_size=17, bold=False, fill=GOLD_SOFT)
+                d.text((mx0, ry0 + 16), t_lines[0], font=f_it, fill=WHITE)
+                d.text((mx0, ry0 + 48), t_lines[1], font=f_it, fill=WHITE)
+                draw_text_fit(d, (mx0, ry1 - 38), item_note, mw, base_size=18, bold=False, fill=GOLD_SOFT)
 
         # Bottom Golden Red-Line Mantra Box + Share Footer
         my0 = h - bot_h - 20
@@ -972,9 +1111,12 @@ def draw_exquisite_share_poster(
             d.rounded_rectangle((34, ry0 + 8, 42, ry1 - 8), radius=4, fill=col)
 
             crest_w = 186
+            seal_16 = badge_main
+            if "【" in badge_main and "】" in badge_main:
+                seal_16 = badge_main[badge_main.find("【") + 1 : badge_main.find("】")]
             d.rounded_rectangle((54, ry0 + 8, 54 + crest_w, ry1 - 8), radius=9, fill=(*col, 48), outline=col, width=2)
-            draw_text_fit(d, (60, cy_mid - 23), badge_main, crest_w - 12, base_size=21, bold=True, fill=col, align_center=True)
-            draw_text_fit(d, (60, cy_mid + 4), badge_sub, crest_w - 12, base_size=16, bold=True, fill=GOLD_SOFT, align_center=True)
+            draw_text_fit(d, (60, cy_mid - 26), seal_16, crest_w - 12, base_size=25, bold=True, fill=col, align_center=True)
+            draw_text_fit(d, (60, cy_mid + 5), badge_sub, crest_w - 12, base_size=17, bold=True, fill=GOLD_SOFT, align_center=True)
 
             verd_w = 180
             vx0 = w - 52 - verd_w
@@ -1003,17 +1145,17 @@ def draw_live_yield_crash_panel(
     curve_prog: float,
     t: float,
 ) -> None:
-    """30fps animated yield-breakdown chart (Rule 4 compliant: 0% stub-free growth, zero line-over-number collision)."""
+    """Broadcast-grade 30fps animated yield-breakdown area chart (zero line-over-label collision, smooth gradient fill)."""
     x0, y0, x1, y1 = rect
     w, h = x1 - x0, y1 - y0
-    draw.rounded_rectangle(rect, radius=14, fill=(10, 15, 27, 246), outline=(56, 194, 252, 175), width=2)
+    draw.rounded_rectangle(rect, radius=15, fill=(10, 15, 27, 248), outline=(56, 194, 252, 175), width=2)
 
     title_box = (x0 + 14, y0 + 10, x1 - 14, y0 + 38)
     draw_text_fit(draw, (x0 + 16, y0 + 12), chart["title"], w - 32, base_size=19, bold=True, fill=CYAN)
 
-    # Plot coordinates inside panel
-    px0, px1 = x0 + 26, x1 - 26
-    py0, py1 = y0 + 62, y1 - 44
+    # Plot coordinates with left Y-axis tick margin
+    px0, px1 = x0 + 56, x1 - 24
+    py0, py1 = y0 + 62, y1 - 42
     pw_p = max(60, px1 - px0)
     ph_p = max(80, py1 - py0)
 
@@ -1025,25 +1167,28 @@ def draw_live_yield_crash_panel(
         frac = (val - v_min) / max(0.01, v_max - v_min)
         return py1 - max(0.0, min(1.0, frac)) * ph_p
 
-    # Subtle background grid lines (skip threshold band so grid never touches labels)
-    for gv in (0.25, 0.55, 0.85):
-        gy = int(py1 - gv * ph_p)
-        draw.line([(px0, gy), (px1, gy)], fill=(70, 90, 125, 42), width=1)
+    # Y-axis reference grid lines & clean left tick numbers
+    f_ax = load_font(14, True)
+    for y_val in (3.00, 2.25):
+        gy = int(val_to_y(y_val))
+        draw.line([(px0, gy), (px1, gy)], fill=(75, 96, 132, 46), width=1)
+        draw.text((x0 + 10, gy - 8), f"{y_val:.1f}%", font=f_ax, fill=(130, 148, 172))
 
-    # Threshold dashed red barrier (e.g. 1.50% historic floor)
+    # Threshold dashed red barrier (1.50% historic floor)
     ty = int(val_to_y(thresh))
-    dash_w = 11
+    draw.text((x0 + 10, ty - 8), f"{thresh:.1f}%", font=f_ax, fill=RED)
+    dash_w = 10
     for dx in range(px0, px1, dash_w * 2):
-        draw.line([(dx, ty), (min(px1, dx + dash_w), ty)], fill=(250, 88, 88, 210), width=2)
+        draw.line([(dx, ty), (min(px1, dx + dash_w), ty)], fill=(250, 88, 88, 215), width=2)
 
-    # Threshold pill badge placed cleanly ABOVE right side of dashed line (never colliding with plunging curve)
+    # Place threshold pill on the LEFT above dashed line (where curve is ~190px higher at 3.2% -> 2.7%, ZERO line collision!)
     th_txt = clean_txt(chart["threshold_label"])
-    th_tw = int(draw.textlength(th_txt, font=load_font(16, True))) + 18
-    th_box = (px1 - th_tw, ty - 31, px1, ty - 6)
-    draw.rounded_rectangle(th_box, radius=6, fill=(52, 16, 22, 240), outline=RED, width=1)
-    draw_text_fit(draw, (th_box[0] + 6, th_box[1] + 4), th_txt, th_tw - 12, base_size=15, bold=True, fill=RED, align_center=True)
+    th_tw = int(draw.textlength(th_txt, font=load_font(15, True))) + 18
+    th_box = (px0 + 4, ty - 31, px0 + 4 + th_tw, ty - 6)
+    draw.rounded_rectangle(th_box, radius=6, fill=(52, 16, 22, 242), outline=RED, width=1)
+    draw_text_fit(draw, (th_box[0] + 6, th_box[1] + 4), th_txt, th_tw - 12, base_size=14, bold=True, fill=RED, align_center=True)
 
-    # X-axis labels along bottom
+    # Build smooth cosine-interpolated trajectory across milestones + X-axis labels
     n = len(pts_data)
     xy_pts: List[Tuple[float, float]] = []
     for i, (xlbl, val) in enumerate(pts_data):
@@ -1054,55 +1199,66 @@ def draw_live_yield_crash_panel(
         lw = int(draw.textlength(xlbl, font=f_x))
         draw.text((int(xx - lw / 2), py1 + 10), xlbl, font=f_x, fill=GOLD_SOFT if i == n - 1 else MUTED)
 
+    smooth_pts: List[Tuple[float, float]] = []
+    sub_per_seg = 10
+    for si in range(n - 1):
+        xa, ya = xy_pts[si]
+        xb, yb = xy_pts[si + 1]
+        for k in range(sub_per_seg):
+            u = k / sub_per_seg
+            u_cos = (1.0 - math.cos(u * math.pi)) * 0.5
+            smooth_pts.append((xa + (xb - xa) * u, ya + (yb - ya) * u_cos))
+    smooth_pts.append(xy_pts[-1])
+
     # Rule 4: curve grows smoothly from 0% progress (strictly zero segment at progress == 0!)
     p = max(0.0, min(1.0, curve_prog))
-    if p > 0.015 and n >= 2:
-        total_segs = n - 1
-        scaled = p * total_segs
-        full_cnt = int(scaled)
-        rem = scaled - full_cnt
-        drawn: List[Tuple[float, float]] = [xy_pts[0]]
-        for si in range(min(full_cnt, total_segs)):
-            drawn.append(xy_pts[si + 1])
-        if full_cnt < total_segs and rem > 0.01:
-            x_a, y_a = xy_pts[full_cnt]
-            x_b, y_b = xy_pts[full_cnt + 1]
-            drawn.append((x_a + (x_b - x_a) * rem, y_a + (y_b - y_a) * rem))
-
+    if p > 0.015 and len(smooth_pts) >= 2:
+        max_idx = max(1, int(round(p * (len(smooth_pts) - 1))))
+        drawn = smooth_pts[: max_idx + 1]
         if len(drawn) >= 2:
-            # Soft crimson under-glow + crisp downward trajectory line
-            draw.line(drawn, fill=(250, 88, 88, 72), width=11)
-            draw.line(drawn, fill=(255, 118, 96, 250), width=4)
+            # Translucent multi-band gradient area fill under curve (Bloomberg terminal style)
+            poly_area = [(drawn[0][0], py1)] + drawn + [(drawn[-1][0], py1)]
+            draw.polygon(poly_area, fill=(250, 88, 88, 34))
+            mid_y_fill = [(px, min(py1, py + 42)) for (px, py) in drawn]
+            poly_upper = [(drawn[0][0], mid_y_fill[0][1])] + drawn + list(reversed(mid_y_fill))
+            draw.polygon(poly_upper, fill=(255, 118, 92, 38))
+
+            draw.line(drawn, fill=(250, 88, 88, 78), width=11)
+            draw.line(drawn, fill=(255, 128, 102, 252), width=4)
+
+            # Milestone anchor dots along completed portion
+            for mi_d, (mx_d, my_d) in enumerate(xy_pts[:-1]):
+                if mx_d <= drawn[-1][0] + 1:
+                    draw.ellipse((mx_d - 4, my_d - 4, mx_d + 4, my_d + 4), fill=(255, 196, 150, 235))
+
             hx, hy = drawn[-1]
-            pulse = int(7 + 4 * (0.5 + 0.5 * math.sin(t * 7.5)))
-            draw.ellipse((hx - pulse, hy - pulse, hx + pulse, hy + pulse), fill=(250, 88, 88, 120))
+            pulse = int(8 + 4 * (0.5 + 0.5 * math.sin(t * 7.5)))
+            draw.ellipse((hx - pulse, hy - pulse, hx + pulse, hy + pulse), fill=(250, 88, 88, 130))
             draw.ellipse((hx - 5, hy - 5, hx + 5, hy + 5), fill=WHITE)
 
-    # Start anchor value badge (top-left, clear of curve) + breakdown callout & institutional surge pill
+    # Start anchor value badge (placed above-right of first point, clear of downward curve)
     st_txt = f"{pts_data[0][1]:.2f}%"
-    st_box = (px0, int(xy_pts[0][1]) + 10, px0 + 74, int(xy_pts[0][1]) + 35)
-    draw.rounded_rectangle(st_box, radius=6, fill=(18, 26, 42, 225), outline=(168, 184, 206, 120), width=1)
-    draw_text_fit(draw, (st_box[0] + 6, st_box[1] + 4), st_txt, 62, base_size=15, bold=True, fill=MUTED, align_center=True)
+    st_box = (px0 + 8, max(y0 + 42, int(xy_pts[0][1]) - 28), px0 + 78, max(y0 + 66, int(xy_pts[0][1]) - 4))
+    draw.rounded_rectangle(st_box, radius=6, fill=(18, 26, 42, 230), outline=(168, 184, 206, 130), width=1)
+    draw_text_fit(draw, (st_box[0] + 5, st_box[1] + 3), st_txt, 60, base_size=14, bold=True, fill=WHITE, align_center=True)
 
     boxes_chk = [("c_title", title_box), ("c_thresh", th_box), ("c_start", st_box)]
     if p >= 0.88:
-        # Final breakdown badge positioned cleanly to the left of the breakdown dot (below threshold line)
         end_x, end_y = xy_pts[-1]
         bd_txt = clean_txt(chart["break_badge"])
-        bd_w = min(pw_p - 20, int(draw.textlength(bd_txt, font=load_font(17, True))) + 22)
-        bx0_b = max(px0 + 4, int(end_x) - bd_w - 12)
-        by0_b = min(py1 - 32, max(ty + 6, int(end_y) - 16))
-        bd_box = (bx0_b, by0_b, bx0_b + bd_w, by0_b + 30)
-        draw.rounded_rectangle(bd_box, radius=7, fill=(76, 14, 22, 245), outline=GOLD, width=2)
-        draw_text_fit(draw, (bd_box[0] + 8, bd_box[1] + 5), bd_txt, bd_w - 16, base_size=16, bold=True, fill=GOLD_BRIGHT, align_center=True)
+        bd_w = min(pw_p - 20, int(draw.textlength(bd_txt, font=load_font(16, True))) + 20)
+        bx0_b = max(px0 + 4, int(end_x) - bd_w - 34)
+        by0_b = min(py1 - 28, ty + 8)
+        bd_box = (bx0_b, by0_b, bx0_b + bd_w, by0_b + 28)
+        draw.rounded_rectangle(bd_box, radius=7, fill=(76, 14, 22, 248), outline=GOLD, width=2)
+        draw_text_fit(draw, (bd_box[0] + 7, bd_box[1] + 5), bd_txt, bd_w - 14, base_size=15, bold=True, fill=GOLD_BRIGHT, align_center=True)
         boxes_chk.append(("c_break", bd_box))
 
-        # Institutional counter-trend buying badge in upper-right clear zone
         inst_txt = clean_txt(chart["inst_badge"])
-        iw = min(pw_p - 80, int(draw.textlength(inst_txt, font=load_font(17, True))) + 24)
-        ib_box = (px1 - iw, y0 + 46, px1, y0 + 76)
-        draw.rounded_rectangle(ib_box, radius=8, fill=(12, 48, 36, 242), outline=GREEN, width=2)
-        draw_text_fit(draw, (ib_box[0] + 8, ib_box[1] + 5), inst_txt, iw - 16, base_size=16, bold=True, fill=GREEN, align_center=True)
+        iw = min(pw_p - 90, int(draw.textlength(inst_txt, font=load_font(16, True))) + 22)
+        ib_box = (px1 - iw, y0 + 44, px1, y0 + 72)
+        draw.rounded_rectangle(ib_box, radius=8, fill=(12, 48, 36, 244), outline=GREEN, width=2)
+        draw_text_fit(draw, (ib_box[0] + 8, ib_box[1] + 5), inst_txt, iw - 16, base_size=15, bold=True, fill=GREEN, align_center=True)
         boxes_chk.append(("c_inst", ib_box))
 
     assert_no_overlap(boxes_chk)
@@ -1121,11 +1277,7 @@ def draw_p01_giant_macro_hook(
     cy0: int,
     cy1: int,
 ) -> None:
-    """High-retention P01 First-Frame Architecture:
-    - Upper Hero Card: ONLY a 2-line 66-68pt Giant Contradiction Hammer + 2 crisp contrast pills (0.8s mute comprehension).
-    - Lower B01 Arena: Live 30fps Yield-Breakdown Terminal + Vivid Scene + Beat-Synced Directional Secret Strip (zero early spoiler).
-    - Lower B02 Arena: Progressive 1-by-1 Personal-Wallet Cliffhanger Cards (eliminating the 19s drop-off) + Collection Banner.
-    """
+    """High-retention P01 First-Frame Architecture with balanced vertical rhythm & broadcast area chart."""
     d = ImageDraw.Draw(frame, "RGBA")
     bid = beat["id"]
     cw = cx1 - cx0
@@ -1134,44 +1286,41 @@ def draw_p01_giant_macro_hook(
     kw_pos = nar.find(rev_kw)
     rev_frac = (kw_pos / max(1, len(nar))) if kw_pos >= 0 else 0.62
     t_reveal = beat["start_s"] + rev_frac * beat["duration_s"] - 0.12
+    susp_sub = pg.get("suspense_sub", "看懂下面这根反向跷跷板 · 年底去银行少踩五年锁死大坑")
 
     if not is_16x9:
-        # 1. Giant 2-Line 68pt First-Frame Hammer Card (zero paragraph clutter!)
-        h_card = 358
-        d.rounded_rectangle((cx0, cy0, cx1, cy0 + h_card), radius=22, fill=(17, 23, 39, 246), outline=GOLD, width=3)
+        # 1. Giant 2-Line 68pt First-Frame Hammer Card
+        h_card = 354
+        d.rounded_rectangle((cx0, cy0, cx1, cy0 + h_card), radius=22, fill=(17, 23, 39, 248), outline=GOLD, width=3)
         d.rounded_rectangle((cx0, cy0 + 22, cx0 + 10, cy0 + h_card - 22), radius=4, fill=RED)
 
-        # Top breaking-date live alert pill
         k_txt = clean_txt(pg["kicker_pill"])
         kw_w = min(cw - 56, int(d.textlength(k_txt, font=load_font(20, True))) + 36)
         kx0 = cx0 + (cw - kw_w) // 2
-        d.rounded_rectangle((kx0, cy0 + 16, kx0 + kw_w, cy0 + 52), radius=18, fill=(58, 16, 22, 242), outline=RED, width=2)
+        d.rounded_rectangle((kx0, cy0 + 16, kx0 + kw_w, cy0 + 52), radius=18, fill=(58, 16, 22, 244), outline=RED, width=2)
         draw_text_fit(d, (kx0 + 14, cy0 + 22), k_txt, kw_w - 28, base_size=20, bold=True, fill=GOLD_BRIGHT, align_center=True)
 
-        # Giant Line 1 & Giant Line 2 (66-68pt ultra-bold high contrast)
-        draw_text_fit(d, (cx0 + 26, cy0 + 68), pg["line1"], cw - 52, base_size=68, bold=True, fill=GOLD, align_center=True)
-        draw_text_fit(d, (cx0 + 26, cy0 + 158), pg["line2"], cw - 52, base_size=64, bold=True, fill=WHITE, align_center=True)
+        draw_text_fit(d, (cx0 + 26, cy0 + 66), pg["line1"], cw - 52, base_size=68, bold=True, fill=GOLD, align_center=True)
+        draw_text_fit(d, (cx0 + 26, cy0 + 156), pg["line2"], cw - 52, base_size=64, bold=True, fill=WHITE, align_center=True)
 
-        d.line([(cx0 + 28, cy0 + 248), (cx1 - 28, cy0 + 248)], fill=(255, 180, 42, 95), width=1)
+        d.line([(cx0 + 28, cy0 + 244), (cx1 - 28, cy0 + 244)], fill=(255, 180, 42, 95), width=1)
 
         pl_txt, pl_col = pg["pill_l"]
         pr_txt, pr_col = pg["pill_r"]
-        py0_p, py1_p = cy0 + 266, cy0 + 338
-        d.rounded_rectangle((cx0 + 24, py0_p, cx0 + cw // 2 - 10, py1_p), radius=12, fill=(*pl_col, 46), outline=pl_col, width=2)
+        py0_p, py1_p = cy0 + 262, cy0 + 334
+        d.rounded_rectangle((cx0 + 24, py0_p, cx0 + cw // 2 - 10, py1_p), radius=12, fill=(*pl_col, 48), outline=pl_col, width=2)
         draw_text_fit(d, (cx0 + 34, py0_p + 18), pl_txt, cw // 2 - 54, base_size=29, bold=True, fill=pl_col, align_center=True)
-        d.rounded_rectangle((cx0 + cw // 2 + 10, py0_p, cx1 - 24, py1_p), radius=12, fill=(*pr_col, 46), outline=pr_col, width=2)
+        d.rounded_rectangle((cx0 + cw // 2 + 10, py0_p, cx1 - 24, py1_p), radius=12, fill=(*pr_col, 48), outline=pr_col, width=2)
         draw_text_fit(d, (cx0 + cw // 2 + 20, py0_p + 18), pr_txt, cw // 2 - 54, base_size=29, bold=True, fill=pr_col, align_center=True)
 
-        # 2. Lower Dynamic Arena
+        # 2. Lower Dynamic Arena (balanced 434px split + 168px metrics + compact 134px 2-line bottom capsule)
         low_y0 = cy0 + h_card + 20
         if bid == "B01":
             d.rounded_rectangle((cx0, low_y0, cx1, cy1), radius=22, fill=CARD_BG, outline=(255, 180, 42, 195), width=2)
             draw_live_badge(d, cx0 + 20, low_y0 + 14, pg["terminal_badge"], t, RED)
 
             sp_y0 = low_y0 + 54
-            sp_h = 376
-            sp_y1 = sp_y0 + sp_h
-            # Left vivid scene + Right 30fps live yield plunge curve
+            sp_y1 = cy1 - 338
             draw_photo_monitor(
                 ep_dir, frame, (cx0 + 18, sp_y0, cx0 + 358, sp_y1),
                 pg["b01_photo"], pg["b01_photo_badge"], pg["b01_photo_cap"], b_prog, t, accent=ORANGE,
@@ -1179,32 +1328,31 @@ def draw_p01_giant_macro_hook(
             p_curve = min(1.0, max(0.0, (t - beat["start_s"]) / 4.2))
             draw_live_yield_crash_panel(d, (cx0 + 374, sp_y0, cx1 - 18, sp_y1), pg["chart"], p_curve, t)
 
-            # Dual giant numbers (1.490% vs -1.0万亿)
-            m_y0 = sp_y1 + 18
-            m_y1 = m_y0 + 178
+            m_y0 = sp_y1 + 16
+            m_y1 = m_y0 + 166
             for mi, (m_lbl, m_big, m_sub, m_col) in enumerate(pg["metrics"]):
                 mx0 = cx0 + 18 if mi == 0 else cx0 + cw // 2 + 8
                 mx1 = cx0 + cw // 2 - 8 if mi == 0 else cx1 - 18
-                d.rounded_rectangle((mx0, m_y0, mx1, m_y1), radius=15, fill=(14, 21, 36, 242), outline=(*m_col, 205), width=2)
-                draw_text_fit(d, (mx0 + 16, m_y0 + 14), m_lbl, (mx1 - mx0) - 32, base_size=21, bold=True, fill=MUTED)
-                draw_text_fit(d, (mx0 + 16, m_y0 + 52), m_big, (mx1 - mx0) - 32, base_size=50, bold=True, fill=m_col)
-                draw_text_fit(d, (mx0 + 16, m_y1 - 42), m_sub, (mx1 - mx0) - 32, base_size=20, bold=True, fill=GOLD_SOFT)
+                d.rounded_rectangle((mx0, m_y0, mx1, m_y1), radius=15, fill=(14, 21, 36, 244), outline=(*m_col, 205), width=2)
+                d.rounded_rectangle((mx0 + 14, m_y0 + 2, mx1 - 14, m_y0 + 6), radius=2, fill=(*m_col, 180))
+                draw_text_fit(d, (mx0 + 18, m_y0 + 16), m_lbl, (mx1 - mx0) - 36, base_size=21, bold=True, fill=MUTED)
+                draw_text_fit(d, (mx0 + 18, m_y0 + 50), m_big, (mx1 - mx0) - 36, base_size=49, bold=True, fill=m_col)
+                draw_text_fit(d, (mx0 + 18, m_y1 - 38), m_sub, (mx1 - mx0) - 36, base_size=20, bold=True, fill=GOLD_SOFT)
 
-            # Bottom beat-synced directional reveal strip (Rule 3: zero early spoiler!)
-            sec_y0 = m_y1 + 18
-            sec_y1 = cy1 - 18
+            sec_y0 = m_y1 + 16
+            sec_y1 = cy1 - 16
+            mid_sy = (sec_y0 + sec_y1) // 2
             if t < t_reveal:
-                d.rounded_rectangle((cx0 + 18, sec_y0, cx1 - 18, sec_y1), radius=15, fill=(22, 28, 46, 238), outline=(56, 194, 252, 175), width=2)
-                draw_text_fit(d, (cx0 + 32, (sec_y0 + sec_y1) // 2 - 18), pg["suspense_prompt"], cw - 64, base_size=27, bold=True, fill=CYAN, align_center=True)
+                d.rounded_rectangle((cx0 + 18, sec_y0, cx1 - 18, sec_y1), radius=15, fill=(20, 28, 46, 242), outline=(56, 194, 252, 185), width=2)
+                draw_text_fit(d, (cx0 + 32, mid_sy - 36), pg["suspense_prompt"], cw - 64, base_size=26, bold=True, fill=CYAN, align_center=True)
+                draw_text_fit(d, (cx0 + 32, mid_sy + 8), susp_sub, cw - 64, base_size=21, bold=True, fill=MUTED, align_center=True)
             else:
                 pop_r = ease_out((t - t_reveal) / 0.28)
-                ry_off = int((1.0 - pop_r) * 16)
+                ry_off = int((1.0 - pop_r) * 14)
                 d.rounded_rectangle((cx0 + 18, sec_y0 + ry_off, cx1 - 18, sec_y1 + ry_off), radius=15, fill=(46, 26, 10, 246), outline=GOLD, width=3)
-                mid_sy = (sec_y0 + sec_y1) // 2 + ry_off
-                draw_text_fit(d, (cx0 + 32, mid_sy - 44), pg["reveal_title"], cw - 64, base_size=26, bold=True, fill=GOLD_BRIGHT, align_center=True)
-                draw_text_fit(d, (cx0 + 32, mid_sy + 6), pg["reveal_formula"], cw - 64, base_size=24, bold=True, fill=WHITE, align_center=True)
+                draw_text_fit(d, (cx0 + 32, mid_sy - 38 + ry_off), pg["reveal_title"], cw - 64, base_size=26, bold=True, fill=GOLD_BRIGHT, align_center=True)
+                draw_text_fit(d, (cx0 + 32, mid_sy + 8 + ry_off), pg["reveal_formula"], cw - 64, base_size=23, bold=True, fill=WHITE, align_center=True)
         else:
-            # B02: Wallet Cliffhanger + Progressive 1-by-1 Reveal (Anti-19s-Dropoff!)
             b2 = pg["b02"]
             d.rounded_rectangle((cx0, low_y0, cx1, cy1), radius=20, fill=CARD_BG, outline=GOLD, width=2)
             draw_text_fit(d, (cx0 + 24, low_y0 + 16), b2["title"], cw - 48, base_size=28, bold=True, fill=GOLD)
@@ -1212,27 +1360,31 @@ def draw_p01_giant_macro_hook(
             rx0 = cx0 + 452
             avail_c = (cy1 - 88) - (low_y0 + 64)
             ch_c = (avail_c - 28) // 3
-            card_trigs = [0.0, 0.26, 0.56]
+            card_trigs = [0.0, 0.20, 0.42]
             for idx_c, (ct, csub, col_c) in enumerate(b2["cards"]):
+                by_base = low_y0 + 64 + idx_c * (ch_c + 14)
                 if b_prog < card_trigs[idx_c]:
+                    d.rounded_rectangle((rx0, by_base, cx1 - 20, by_base + ch_c), radius=13, fill=(16, 22, 36, 120), outline=(*col_c, 55), width=1)
                     continue
                 pop_c = ease_out((b_prog - card_trigs[idx_c]) / 0.14)
-                y_sl = int((1.0 - pop_c) * 16)
-                by = low_y0 + 64 + idx_c * (ch_c + 14) + y_sl
-                d.rounded_rectangle((rx0, by, cx1 - 20, by + ch_c), radius=13, fill=(24, 32, 52, 244), outline=col_c, width=2)
-                draw_text_fit(d, (rx0 + 16, by + 16), ct, cx1 - 36 - rx0, base_size=25, bold=True, fill=col_c)
-                draw_text_fit(d, (rx0 + 16, by + ch_c // 2 + 8), csub, cx1 - 36 - rx0, base_size=20, bold=True, fill=WHITE)
+                y_sl = int((1.0 - pop_c) * 14)
+                by = by_base + y_sl
+                d.rounded_rectangle((rx0, by, cx1 - 20, by + ch_c), radius=13, fill=(22, 31, 50, 246), outline=col_c, width=2)
+                d.rounded_rectangle((rx0 + 2, by + 16, rx0 + 8, by + ch_c - 16), radius=3, fill=col_c)
+                draw_text_fit(d, (rx0 + 20, by + 22), ct, cx1 - 40 - rx0, base_size=26, bold=True, fill=col_c)
+                sub_l2 = wrap_text(d, csub, load_font(21, True), cx1 - 40 - rx0)[:2]
+                for si_l, sl_txt in enumerate(sub_l2):
+                    d.text((rx0 + 20, by + 68 + si_l * 30), sl_txt, font=load_font(21, True), fill=WHITE)
             d.rounded_rectangle((cx0 + 20, cy1 - 72, cx1 - 20, cy1 - 16), radius=11, fill=(46, 28, 8, 244), outline=GOLD, width=2)
             draw_text_fit(d, (cx0 + 32, cy1 - 56), b2["banner"], cw - 64, base_size=22, bold=True, fill=GOLD_SOFT, align_center=True)
     else:
-        # 16:9 Wide Layout (cx0=96 .. cx1=1824, cy0=90 .. cy1=896)
         mid = (cx0 + cx1) // 2
         lw = (mid - 14) - cx0
-        d.rounded_rectangle((cx0, cy0, mid - 14, cy1), radius=22, fill=(17, 23, 39, 246), outline=GOLD, width=3)
+        d.rounded_rectangle((cx0, cy0, mid - 14, cy1), radius=22, fill=(17, 23, 39, 248), outline=GOLD, width=3)
         k_txt = clean_txt(pg["kicker_pill"])
         kw_w = min(lw - 48, int(d.textlength(k_txt, font=load_font(19, True))) + 34)
         kx0 = cx0 + (lw - kw_w) // 2
-        d.rounded_rectangle((kx0, cy0 + 16, kx0 + kw_w, cy0 + 50), radius=17, fill=(58, 16, 22, 242), outline=RED, width=2)
+        d.rounded_rectangle((kx0, cy0 + 16, kx0 + kw_w, cy0 + 50), radius=17, fill=(58, 16, 22, 244), outline=RED, width=2)
         draw_text_fit(d, (kx0 + 12, cy0 + 22), k_txt, kw_w - 24, base_size=19, bold=True, fill=GOLD_BRIGHT, align_center=True)
 
         draw_text_fit(d, (cx0 + 24, cy0 + 66), pg["line1"], lw - 48, base_size=62, bold=True, fill=GOLD, align_center=True)
@@ -1240,9 +1392,9 @@ def draw_p01_giant_macro_hook(
 
         pl_txt, pl_col = pg["pill_l"]
         pr_txt, pr_col = pg["pill_r"]
-        d.rounded_rectangle((cx0 + 24, cy0 + 234, cx0 + lw // 2 - 8, cy0 + 298), radius=11, fill=(*pl_col, 46), outline=pl_col, width=2)
+        d.rounded_rectangle((cx0 + 24, cy0 + 234, cx0 + lw // 2 - 8, cy0 + 298), radius=11, fill=(*pl_col, 48), outline=pl_col, width=2)
         draw_text_fit(d, (cx0 + 34, cy0 + 250), pl_txt, lw // 2 - 52, base_size=26, bold=True, fill=pl_col, align_center=True)
-        d.rounded_rectangle((cx0 + lw // 2 + 8, cy0 + 234, mid - 38, cy0 + 298), radius=11, fill=(*pr_col, 46), outline=pr_col, width=2)
+        d.rounded_rectangle((cx0 + lw // 2 + 8, cy0 + 234, mid - 38, cy0 + 298), radius=11, fill=(*pr_col, 48), outline=pr_col, width=2)
         draw_text_fit(d, (cx0 + lw // 2 + 18, cy0 + 250), pr_txt, lw // 2 - 52, base_size=26, bold=True, fill=pr_col, align_center=True)
 
         ph_16 = pg["b01_photo"] if bid == "B01" else pg["b02"]["photo"]
@@ -1256,38 +1408,42 @@ def draw_p01_giant_macro_hook(
             d.rounded_rectangle((rx0, cy0, cx1, cy1), radius=22, fill=CARD_BG, outline=(255, 180, 42, 195), width=2)
             draw_live_badge(d, rx0 + 22, cy0 + 16, pg["terminal_badge"], t, RED)
             p_curve = min(1.0, max(0.0, (t - beat["start_s"]) / 4.2))
-            draw_live_yield_crash_panel(d, (rx0 + 20, cy0 + 56, cx1 - 20, cy0 + 436), pg["chart"], p_curve, t)
+            draw_live_yield_crash_panel(d, (rx0 + 20, cy0 + 56, cx1 - 20, cy0 + 458), pg["chart"], p_curve, t)
 
-            m_y0, m_y1 = cy0 + 454, cy0 + 628
+            m_y0, m_y1 = cy0 + 474, cy0 + 640
             for mi, (m_lbl, m_big, m_sub, m_col) in enumerate(pg["metrics"]):
                 mx0 = rx0 + 20 if mi == 0 else rx0 + rw // 2 + 8
                 mx1 = rx0 + rw // 2 - 8 if mi == 0 else cx1 - 20
-                d.rounded_rectangle((mx0, m_y0, mx1, m_y1), radius=14, fill=(14, 21, 36, 242), outline=(*m_col, 205), width=2)
+                d.rounded_rectangle((mx0, m_y0, mx1, m_y1), radius=14, fill=(14, 21, 36, 244), outline=(*m_col, 205), width=2)
+                d.rounded_rectangle((mx0 + 14, m_y0 + 2, mx1 - 14, m_y0 + 6), radius=2, fill=(*m_col, 180))
                 draw_text_fit(d, (mx0 + 18, m_y0 + 14), m_lbl, (mx1 - mx0) - 36, base_size=20, bold=True, fill=MUTED)
-                draw_text_fit(d, (mx0 + 18, m_y0 + 50), m_big, (mx1 - mx0) - 36, base_size=48, bold=True, fill=m_col)
-                draw_text_fit(d, (mx0 + 18, m_y1 - 40), m_sub, (mx1 - mx0) - 36, base_size=19, bold=True, fill=GOLD_SOFT)
+                draw_text_fit(d, (mx0 + 18, m_y0 + 48), m_big, (mx1 - mx0) - 36, base_size=47, bold=True, fill=m_col)
+                draw_text_fit(d, (mx0 + 18, m_y1 - 36), m_sub, (mx1 - mx0) - 36, base_size=19, bold=True, fill=GOLD_SOFT)
 
-            sec_y0, sec_y1 = cy0 + 646, cy1 - 20
+            sec_y0, sec_y1 = cy0 + 656, cy1 - 20
+            mid_sy = (sec_y0 + sec_y1) // 2
             if t < t_reveal:
-                d.rounded_rectangle((rx0 + 20, sec_y0, cx1 - 20, sec_y1), radius=14, fill=(22, 28, 46, 238), outline=(56, 194, 252, 175), width=2)
-                draw_text_fit(d, (rx0 + 34, (sec_y0 + sec_y1) // 2 - 16), pg["suspense_prompt"], rw - 68, base_size=25, bold=True, fill=CYAN, align_center=True)
+                d.rounded_rectangle((rx0 + 20, sec_y0, cx1 - 20, sec_y1), radius=14, fill=(20, 28, 46, 242), outline=(56, 194, 252, 185), width=2)
+                draw_text_fit(d, (rx0 + 34, mid_sy - 32), pg["suspense_prompt"], rw - 68, base_size=25, bold=True, fill=CYAN, align_center=True)
+                draw_text_fit(d, (rx0 + 34, mid_sy + 8), susp_sub, rw - 68, base_size=20, bold=True, fill=MUTED, align_center=True)
             else:
                 d.rounded_rectangle((rx0 + 20, sec_y0, cx1 - 20, sec_y1), radius=14, fill=(46, 26, 10, 246), outline=GOLD, width=3)
-                mid_sy = (sec_y0 + sec_y1) // 2
-                draw_text_fit(d, (rx0 + 34, mid_sy - 38), pg["reveal_title"], rw - 68, base_size=25, bold=True, fill=GOLD_BRIGHT, align_center=True)
-                draw_text_fit(d, (rx0 + 34, mid_sy + 6), pg["reveal_formula"], rw - 68, base_size=23, bold=True, fill=WHITE, align_center=True)
+                draw_text_fit(d, (rx0 + 34, mid_sy - 34), pg["reveal_title"], rw - 68, base_size=25, bold=True, fill=GOLD_BRIGHT, align_center=True)
+                draw_text_fit(d, (rx0 + 34, mid_sy + 8), pg["reveal_formula"], rw - 68, base_size=22, bold=True, fill=WHITE, align_center=True)
         else:
             b2 = pg["b02"]
             d.rounded_rectangle((rx0, cy0, cx1, cy1), radius=22, fill=CARD_BG, outline=GOLD, width=2)
             draw_text_fit(d, (rx0 + 26, cy0 + 22), b2["title"], rw - 52, base_size=27, bold=True, fill=GOLD)
-            card_trigs = [0.0, 0.26, 0.56]
+            card_trigs = [0.0, 0.20, 0.42]
             for idx_c, (ct, csub, col_c) in enumerate(b2["cards"]):
-                if b_prog < card_trigs[idx_c]:
-                    continue
                 by = cy0 + 84 + idx_c * 198
-                d.rounded_rectangle((rx0 + 24, by, cx1 - 24, by + 174), radius=15, fill=(24, 32, 52, 244), outline=col_c, width=2)
-                draw_text_fit(d, (rx0 + 44, by + 32), ct, rw - 88, base_size=29, bold=True, fill=col_c)
-                draw_text_fit(d, (rx0 + 44, by + 98), csub, rw - 88, base_size=23, bold=True, fill=WHITE)
+                if b_prog < card_trigs[idx_c]:
+                    d.rounded_rectangle((rx0 + 24, by, cx1 - 24, by + 174), radius=15, fill=(16, 22, 36, 120), outline=(*col_c, 55), width=1)
+                    continue
+                d.rounded_rectangle((rx0 + 24, by, cx1 - 24, by + 174), radius=15, fill=(22, 31, 50, 246), outline=col_c, width=2)
+                d.rounded_rectangle((rx0 + 26, by + 18, rx0 + 32, by + 156), radius=3, fill=col_c)
+                draw_text_fit(d, (rx0 + 48, by + 32), ct, rw - 96, base_size=29, bold=True, fill=col_c)
+                draw_text_fit(d, (rx0 + 48, by + 98), csub, rw - 96, base_size=23, bold=True, fill=WHITE)
             d.rounded_rectangle((rx0 + 24, cy1 - 82, cx1 - 24, cy1 - 20), radius=11, fill=(46, 28, 8, 244), outline=GOLD, width=2)
             draw_text_fit(d, (rx0 + 36, cy1 - 64), b2["banner"], rw - 72, base_size=21, bold=True, fill=GOLD_SOFT, align_center=True)
 
@@ -1714,7 +1870,7 @@ EPISODE_SPECS: Dict[str, dict] = {
             "P05": ("t_corp_refinance.jpg", 5, "老板必看：超低利率窗口的 2 个确定性财务机会", "低息信贷置换4%-5%高息旧贷升级产线 + 同业存单配逆回购阶梯收益翻倍"),
             "P06": ("t_dividend_landlord.jpg", 6, "普通家庭4条稳健换仓铁律：一页守住血汗钱", "R2纯债坑底不乱割 · 存单转让区捡漏 · 免税A股红利低波 · 拒签5年分红险"),
             "P07": ("t_cd_transfer_pick.jpg", 7, "珍藏转发卡：1.49%时代家庭存钱与防割速查总表", "建议截图保存或一键转进家族群 · 爸妈年底去银行转存前必看"),
-            "P08": ("t_bond_seesaw.jpg", 8, "终章铁律：利率越低镰刀越快，别为2%利息赔30%本金", "老雷拆暗账 · 明年央行降准降息落地第一时间替你拆真账"),
+            "P08": ("t_bond_seesaw.jpg", 8, "终章结语 · 2027降息周期守财锚点", "老雷拆暗账 · 明年央行降准降息落地第一时间替你拆真账"),
         },
         "p01_giant": {
             "kicker_pill": "2026.12.15 历史首次破位 · 中国无风险利率大换锚",
@@ -1728,14 +1884,15 @@ EPISODE_SPECS: Dict[str, dict] = {
             "b01_photo_cap": "散户见净值回撤恐慌割肉 · 机构暗中扫货",
             "chart": {
                 "title": "中国10年期国债收益率历史跳水 (%)",
-                "y_range": (1.20, 3.45),
+                "y_range": (1.08, 3.45),
                 "threshold": 1.50,
                 "threshold_label": "1.50% 历史大关",
                 "points": [
-                    ("21年", 3.20),
-                    ("23年", 2.72),
-                    ("24年", 2.28),
-                    ("25年", 1.82),
+                    ("21年", 3.22),
+                    ("22年", 2.86),
+                    ("23年", 2.70),
+                    ("24年", 2.22),
+                    ("25年", 1.76),
                     ("12.15", 1.49),
                 ],
                 "break_badge": "1.490% 史上首破!",
@@ -1845,21 +2002,22 @@ def render_frame(
 
     show_persona = (bid == "B02") and (0.0 <= (t - beat["start_s"]) <= 3.2)
     is_giant_p01 = (page == "P01") and ("p01_giant" in spec)
+    hide_hdr = is_giant_p01 or (page == "P07")
     draw_header_and_subtitle(
-        frame, is_16x9, spec["stamp"], p_num, p_title, p_kick, beat["subtitle"], show_persona, hide_title=is_giant_p01
+        frame, is_16x9, spec["stamp"], p_num, p_title, p_kick, beat["subtitle"], show_persona, hide_title=hide_hdr
     )
     d = ImageDraw.Draw(frame, "RGBA")
 
     if not is_16x9:
         cx0, cx1 = 80, 948
-        if is_giant_p01:
+        if hide_hdr:
             cy0 = 160 if show_persona else 112
         else:
             cy0 = 260 if show_persona else 220
         cy1 = 1404
     else:
         cx0, cx1 = 96, 1824
-        cy0 = 90 if is_giant_p01 else 160
+        cy0 = 90 if hide_hdr else 160
         cy1 = 896
     cw = cx1 - cx0
 
@@ -1983,7 +2141,7 @@ def render_frame(
                 short_met = met.replace("核心动作：", "")
                 draw_bento_card(
                     ep_dir, frame, (gx, gy, gx + gw, gy + gh),
-                    pl, hl, short_met, "一页速记", ph_n, mb, hl, b_prog, t, accent=ac, zoom_out=(idx_i % 2 == 1),
+                    pl, hl, short_met, mb, ph_n, mb, "", b_prog, t, accent=ac, zoom_out=(idx_i % 2 == 1),
                 )
 
     elif page == "P07":
@@ -1992,16 +2150,31 @@ def render_frame(
 
     elif page == "P08":
         p8 = spec["p08"]
-        d.rounded_rectangle((cx0, cy0 + 24, cx1, cy1 - 24), radius=24, fill=CARD_BG_ALT, outline=GOLD, width=3)
-        draw_photo_monitor(ep_dir, frame, (cx0 + 32, cy0 + 58, cx1 - 32, cy0 + (450 if not is_16x9 else 320)), p8["photo"], p8["badge"], p8["cap"], b_prog, t, GOLD)
-        qy = cy0 + (505 if not is_16x9 else 355)
-        for li, ln in enumerate(p8["maxim"]):
-            draw_text_fit(d, (cx0 + 36, qy + li * 66), ln, cw - 72, base_size=38 if not is_16x9 else 36, bold=True, fill=GOLD if li == 1 else WHITE, align_center=True)
+        d.rounded_rectangle((cx0, cy0 + 16, cx1, cy1 - 16), radius=24, fill=CARD_BG_ALT, outline=GOLD, width=3)
+        if not is_16x9:
+            draw_photo_monitor(ep_dir, frame, (cx0 + 28, cy0 + 44, cx1 - 28, cy0 + 568), p8["photo"], p8["badge"], p8["cap"], b_prog, t, GOLD)
+            div_y = cy0 + 622
+            d.line([(cx0 + 80, div_y), (cx0 + 275, div_y)], fill=(255, 180, 42, 130), width=2)
+            draw_text_fit(d, (cx0 + 285, div_y - 14), "★ 老雷守财金句 ★", cw - 570, base_size=22, bold=True, fill=GOLD_SOFT, align_center=True)
+            d.line([(cx1 - 275, div_y), (cx1 - 80, div_y)], fill=(255, 180, 42, 130), width=2)
 
-        by0 = cy1 - (228 if not is_16x9 else 160)
-        d.rounded_rectangle((cx0 + 32, by0, cx1 - 32, cy1 - 60), radius=16, fill=(56, 26, 8, 248), outline=ORANGE, width=3)
-        draw_text_fit(d, (cx0 + 48, by0 + 20), p8["cta1"], cw - 96, base_size=32, bold=True, fill=GOLD, align_center=True)
-        draw_text_fit(d, (cx0 + 48, by0 + (82 if not is_16x9 else 64)), p8["cta2"], cw - 96, base_size=23, bold=True, fill=WHITE, align_center=True)
+            qy = cy0 + 676
+            for li, ln in enumerate(p8["maxim"]):
+                draw_text_fit(d, (cx0 + 36, qy + li * 74), ln, cw - 72, base_size=40, bold=True, fill=GOLD if li == 1 else WHITE, align_center=True)
+
+            by0 = cy1 - 236
+            d.rounded_rectangle((cx0 + 32, by0, cx1 - 32, cy1 - 52), radius=18, fill=(52, 24, 10, 248), outline=GOLD, width=3)
+            draw_text_fit(d, (cx0 + 48, by0 + 28), p8["cta1"], cw - 96, base_size=33, bold=True, fill=GOLD_BRIGHT, align_center=True)
+            draw_text_fit(d, (cx0 + 48, by0 + 98), p8["cta2"], cw - 96, base_size=24, bold=True, fill=WHITE, align_center=True)
+        else:
+            draw_photo_monitor(ep_dir, frame, (cx0 + 32, cy0 + 38, cx1 - 32, cy0 + 392), p8["photo"], p8["badge"], p8["cap"], b_prog, t, GOLD)
+            qy = cy0 + 422
+            for li, ln in enumerate(p8["maxim"]):
+                draw_text_fit(d, (cx0 + 48, qy + li * 60), ln, cw - 96, base_size=36, bold=True, fill=GOLD if li == 1 else WHITE, align_center=True)
+            by0 = cy1 - 158
+            d.rounded_rectangle((cx0 + 32, by0, cx1 - 32, cy1 - 38), radius=16, fill=(52, 24, 10, 248), outline=GOLD, width=3)
+            draw_text_fit(d, (cx0 + 48, by0 + 18), p8["cta1"], cw - 96, base_size=30, bold=True, fill=GOLD_BRIGHT, align_center=True)
+            draw_text_fit(d, (cx0 + 48, by0 + 66), p8["cta2"], cw - 96, base_size=22, bold=True, fill=WHITE, align_center=True)
 
     return frame
 
