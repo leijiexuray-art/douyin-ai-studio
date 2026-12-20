@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-20 09:37:12",
+  "updated_at": "2026-12-21 01:08:32",
   "batch_status": "idle",
-  "summary": "已自动派发方案 M 至云端 Gemini Carbon 修改，完成后将弹窗提醒您复核",
+  "summary": "方案 T 已确认，正在后台自动发布至抖音（1080p30母版 + 竖/横双封面 + 零AI声明）",
   "schemes": {
     "A": {
       "status": "completed",
@@ -87,6 +87,12 @@
       "status": "published",
       "stage": "✓ 已发布至抖音（1080p30母版 + 横/竖双爆款封面 + 零AI声明）",
       "updated_at": "09:37:12"
+    },
+    "T": {
+      "status": "published",
+      "stage": "✓ 已发布至抖音 · https://www.douyin.com/video/7721434160761441551",
+      "updated_at": "01:08:32",
+      "published_url": "https://www.douyin.com/video/7721434160761441551"
     }
   }
 }
