@@ -60,11 +60,26 @@ def update_job(sid: str, **fields) -> None:
     JOBS_PATH.write_text(json.dumps(jobs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def extract_ego_error(proc: subprocess.CompletedProcess, fallback: str) -> str:
+    combined = ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip()
+    lines = [
+        ln.strip()
+        for ln in combined.splitlines()
+        if ln.strip()
+        and not ln.strip().startswith("[ego-browser:")
+        and not re.match(r"^\[\d+\s+\"", ln.strip())
+        and not ln.strip().startswith("at ")
+    ]
+    for ln in lines:
+        if "Error" in ln or "失败" in ln or "未登录" in ln:
+            return ln[:150]
+    return (lines[-1][:150] if lines else fallback)
 def run_ego(code: str, timeout_s: int = 180) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["ego-browser", "nodejs", "-e", code],
         text=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
         timeout=timeout_s,
         env=LAUNCH_ENV,
     )
@@ -108,32 +123,35 @@ def main() -> int:
     space_name = f"dy-pub-{sid.lower()}-{int(time.time())}"
 
     try:
-        # Stage 1: Upload HD master video
+        # Stage 1: Upload HD master video (wait explicitly for React <input type="file"> to mount!)
         update_job(sid, status="publishing", stage="1/4 正在上传本机 1080p30 高清母版至抖音创作者中心...")
         js_upload = f"""
 const task = await createTaskSpace({json.dumps(space_name)});
 const dy = task.page("p1");
 await dy.goto("https://creator.douyin.com/creator-micro/content/upload");
-await dy.waitForFunction(() => document.body && document.body.innerText.length > 40, undefined, {{ timeout: 20000 }});
-const curUrl = await dy.url();
-if (curUrl.includes("login") || !(await dy.evaluate(() => !!document.querySelector('input[type="file"]')))) {{
+await dy.waitForFunction(
+  () => location.href.includes("login") || !!document.querySelector('input[type="file"]'),
+  undefined,
+  {{ timeout: 25000 }}
+);
+if ((await dy.url()).includes("login") || !(await dy.evaluate(() => !!document.querySelector('input[type="file"]')))) {{
   throw new Error("抖音创作者中心未登录，请先在 ego-browser 登录 creator.douyin.com");
 }}
-await dy.setInputFiles('css=input[type="file"]', {json.dumps(str(v9x16_p))});
+await dy.waitForSelector("input[type=file]", {{ state: "attached", timeout: 15000 }});
+await dy.setInputFiles("input[type=file]", {json.dumps(str(v9x16_p))});
 await dy.waitForFunction(
   () => {{
     const t = document.body.innerText || "";
-    return location.href.includes("/content/post/video") && (t.includes("重新上传") || t.includes("上传成功") || t.includes("预览视频"));
+    return (t.includes("重新上传") || t.includes("上传成功") || t.includes("高清")) && !!document.querySelector('input[placeholder*="作品标题"]');
   }},
   undefined,
   {{ timeout: 120000 }}
 );
 console.log("UPLOAD_READY");
 """
-        r1 = run_ego(js_upload, timeout_s=150)
+        r1 = run_ego(js_upload, timeout_s=160)
         if r1.returncode != 0 or "UPLOAD_READY" not in r1.stdout:
-            err = (r1.stderr or r1.stdout).strip().splitlines()[-1] if (r1.stderr or r1.stdout).strip() else "上传超时"
-            raise RuntimeError(f"上传阶段失败: {err[:140]}")
+            raise RuntimeError(f"上传阶段失败: {extract_ego_error(r1, '上传超时')}")
 
         # Stage 2: Fill title, chapters, 5 hashtags, collection & upload 3:4 + 4:3 viral covers
         update_job(sid, status="publishing", stage="2/4 母版上传完成，正在填写标题章节、挂载合集与竖/横双封面...")
@@ -151,9 +169,15 @@ for (const tg of {json.dumps(tags, ensure_ascii=False)}) {{
 await dy.click('css=input[placeholder*="填写作品标题"]');
 
 // Mount collection 《老雷拆暗账》 if available
-const hasCol = await dy.evaluate(() => [...document.querySelectorAll("div, span")].some(e => (e.innerText || "").trim() === "请选择合集" && e.offsetParent !== null));
-if (hasCol) {{
-  await dy.click('text="请选择合集"');
+const clickedCol = await dy.evaluate(() => {{
+  const els = [...document.querySelectorAll("div, span")].filter(
+    e => e.offsetParent !== null && (e.innerText || "").trim() === "请选择合集"
+  );
+  els.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
+  if (els[0]) {{ els[0].click(); return true; }}
+  return false;
+}});
+if (clickedCol) {{
   await dy.waitForFunction(
     () => [...document.querySelectorAll("div, span, li")].some(e => e.offsetParent !== null && (e.innerText || "").includes("老雷拆暗账")),
     undefined,
@@ -276,8 +300,7 @@ console.log("PUBLISHED_OK");
 """
         r2 = run_ego(js_fill_and_submit, timeout_s=180)
         if r2.returncode != 0 or "PUBLISHED_OK" not in r2.stdout:
-            err = (r2.stderr or r2.stdout).strip().splitlines()[-1] if (r2.stderr or r2.stdout).strip() else "提交失败"
-            raise RuntimeError(f"封面/提交阶段失败: {err[:140]}")
+            raise RuntimeError(f"封面/提交阶段失败: {extract_ego_error(r2, '提交失败')}")
 
         # Stage 3: Locate live video URL on profile & post natural starter comment
         update_job(sid, status="publishing", stage="3/4 抖音已发布成功！正在获取线上链接并写入自然首评...")
