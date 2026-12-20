@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14 23:17:47",
+  "updated_at": "2026-12-20 09:37:12",
   "batch_status": "idle",
   "summary": "已自动派发方案 M 至云端 Gemini Carbon 修改，完成后将弹窗提醒您复核",
   "schemes": {
@@ -82,6 +82,11 @@
       "status": "completed",
       "stage": "✓ V2 实况动态影像视窗版已改完上线审片台（9:16 50.8MiB + 16:9 53.4MiB 高清母版），请复核",
       "updated_at": "23:17:47"
+    },
+    "S": {
+      "status": "published",
+      "stage": "✓ 已发布至抖音（1080p30母版 + 横/竖双爆款封面 + 零AI声明）",
+      "updated_at": "09:37:12"
     }
   }
 }
