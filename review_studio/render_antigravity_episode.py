@@ -244,6 +244,328 @@ def ease_out(t: float) -> float:
     return 1.0 - (1.0 - t) ** 3
 
 
+def eval_quad_bezier(
+    p0: Tuple[float, float], ctrl: Tuple[float, float], p2: Tuple[float, float], u: float
+) -> Tuple[float, float]:
+    om = 1.0 - u
+    return (
+        om * om * p0[0] + 2.0 * om * u * ctrl[0] + u * u * p2[0],
+        om * om * p0[1] + 2.0 * om * u * ctrl[1] + u * u * p2[1],
+    )
+
+
+def draw_glowing_bezier_arc(
+    draw: ImageDraw.ImageDraw,
+    p0: Tuple[float, float],
+    ctrl: Tuple[float, float],
+    p2: Tuple[float, float],
+    progress: float,
+    color: Tuple[int, int, int],
+    t: float,
+    phase: float = 0.0,
+) -> None:
+    """Signature animated curved Bezier closed-loop arc with outer glow, sharp arrowhead, and 30fps traveling light orbs."""
+    if progress <= 0.02:
+        return
+    p = min(1.0, progress)
+    steps = max(3, int(44 * p))
+    pts = [eval_quad_bezier(p0, ctrl, p2, i / 44.0) for i in range(steps + 1)]
+    if len(pts) >= 2:
+        draw.line(pts, fill=(*color, 72), width=13)
+        draw.line(pts, fill=(*color, 245), width=5)
+        tx, ty = pts[-1]
+        px, py = pts[-2]
+        ang = math.atan2(ty - py, tx - px)
+        ah = 17
+        draw.polygon(
+            [
+                (tx, ty),
+                (tx - ah * math.cos(ang - 0.50), ty - ah * math.sin(ang - 0.50)),
+                (tx - ah * math.cos(ang + 0.50), ty - ah * math.sin(ang + 0.50)),
+            ],
+            fill=(*color, 255),
+        )
+        # Continuous 30fps traveling energy pulse orbs once arc is active
+        if p >= 0.65:
+            for orb_off in (0.0, 0.50):
+                u_orb = ((t * 0.62) + phase + orb_off) % 1.0
+                if u_orb <= p:
+                    ox, oy = eval_quad_bezier(p0, ctrl, p2, u_orb)
+                    draw.ellipse((ox - 11, oy - 11, ox + 11, oy + 11), fill=(*color, 130))
+                    draw.ellipse((ox - 5, oy - 5, ox + 5, oy + 5), fill=(255, 255, 255, 255))
+
+
+def draw_step_switching_video_monitor(
+    ep_dir: Path,
+    canvas: Image.Image,
+    rect: Tuple[int, int, int, int],
+    steps_media: List[Tuple[str, str, str, Tuple[int, int, int]]],
+    active_step: int,
+    step_local_prog: float,
+    step_elapsed_s: float,
+    t: float,
+) -> None:
+    """Dynamic P03 video viewport that switches visual content, camera motion, HUD badge, and caption on EVERY step (#01..#04)."""
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    idx = max(0, min(3, active_step - 1))
+    photo_cur, badge_cur, cap_cur, col_cur = steps_media[idx]
+
+    # Alternate zoom-in / zoom-out & pan direction per step so every step cut feels like a fresh live camera shot!
+    z_out = (idx % 2 == 1)
+    pan_dir = -0.09 if z_out else 0.09
+    cur_im = crop_ken_burns(
+        get_photo(ep_dir, photo_cur), w, h,
+        min(1.0, step_local_prog * 0.92), zoom=0.14, pan_x=pan_dir, zoom_out=z_out,
+    )
+
+    # Smooth 0.32s crossfade from previous step's scene on step transition
+    if idx > 0 and step_elapsed_s < 0.32:
+        prev_photo = steps_media[idx - 1][0]
+        prev_z = ((idx - 1) % 2 == 1)
+        prev_im = crop_ken_burns(
+            get_photo(ep_dir, prev_photo), w, h,
+            0.92, zoom=0.14, pan_x=(-0.09 if prev_z else 0.09), zoom_out=prev_z,
+        )
+        alpha_blend = max(0.0, min(1.0, step_elapsed_s / 0.32))
+        cur_im = Image.blend(prev_im, cur_im, alpha_blend)
+
+    # Smooth bottom gradient vignette for crisp caption legibility
+    arr = np.asarray(cur_im, dtype=np.float32)
+    grad_h = min(h // 2, 62)
+    alpha = np.linspace(0.0, 0.86, grad_h, dtype=np.float32)[:, None, None]
+    arr[-grad_h:] = arr[-grad_h:] * (1.0 - alpha) + np.array([8, 12, 20], dtype=np.float32) * alpha
+    sub = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(sub, "RGBA")
+
+    # Top-left live step badge
+    b_top = draw_live_badge(d, 12, 12, badge_cur, t, col_cur)
+
+    # Top-right 4-segment live step switcher indicator (01 / 02 / 03 / 04)
+    seg_w, seg_h, seg_gap = 46, 26, 6
+    tot_sw = 4 * seg_w + 3 * seg_gap
+    sx_start = w - 12 - tot_sw
+    if sx_start > b_top[2] + 10:
+        for si in range(4):
+            sx0 = sx_start + si * (seg_w + seg_gap)
+            s_col = steps_media[si][3]
+            is_act = (si == idx)
+            is_done = (si < idx)
+            fill_c = (*s_col, 225) if is_act else ((*s_col, 70) if is_done else (14, 20, 32, 195))
+            txt_c = (12, 14, 20) if is_act else (WHITE if is_done else MUTED)
+            d.rounded_rectangle((sx0, 13, sx0 + seg_w, 13 + seg_h), radius=7, fill=fill_c, outline=(*s_col, 220 if is_act else 110), width=2 if is_act else 1)
+            draw_text_fit(d, (sx0 + 4, 16), f"0{si + 1}", seg_w - 8, base_size=16, bold=True, fill=txt_c, align_center=True)
+
+    # Bottom caption + live animated step progress bar along bottom edge
+    fy = h - 36
+    draw_text_fit(d, (14, fy + 4), cap_cur, w - 28, base_size=19, bold=True, fill=GOLD_SOFT)
+    bar_w = int((w - 8) * max(0.06, min(1.0, step_local_prog)))
+    d.rounded_rectangle((4, h - 6, 4 + bar_w, h - 2), radius=2, fill=(*col_cur, 245))
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=15, outline=(*col_cur, 225), width=3)
+    canvas.paste(sub, (x0, y0))
+
+
+def compute_p03_step_triggers(beats_by_id: Dict[str, dict]) -> Tuple[List[float], bool]:
+    """Compute exact spoken timestamps of Steps #01..#04 from B05/B06 narration text."""
+    b5 = beats_by_id["B05"]
+    b6 = beats_by_id["B06"]
+    t5, d5, n5 = b5["start_s"], b5["duration_s"], b5["narration"]
+    t6, d6, n6 = b6["start_s"], b6["duration_s"], b6["narration"]
+
+    def kw_time(start_s: float, dur_s: float, txt: str, kw: str, default_frac: float) -> float:
+        pos = txt.find(kw)
+        if pos >= 0:
+            return start_s + (pos / max(1, len(txt))) * dur_s
+        return start_s + default_frac * dur_s
+
+    # Case 1: All 4 steps are inside B06 (e.g. scheme_P where B05 is Tier-3 overview)
+    if ("第一步" not in n5) and ("第一步" in n6):
+        return (
+            [
+                b6["start_s"] + 0.10,
+                kw_time(t6, d6, n6, "第二步", 0.38) - 0.15,
+                kw_time(t6, d6, n6, "第三步", 0.58) - 0.15,
+                kw_time(t6, d6, n6, "第四步", 0.78) - 0.15,
+            ],
+            True,
+        )
+
+    # Case 2: Steps #01-#02 in B05, Steps #03-#04 in B06 (scheme_Q, scheme_R, scheme_S)
+    return (
+        [
+            t5 + 0.10,
+            kw_time(t5, d5, n5, "第二步", 0.56) - 0.15,
+            t6 - 0.08,
+            kw_time(t6, d6, n6, "第四步", 0.45) - 0.15,
+        ],
+        False,
+    )
+
+
+def draw_animated_p03_closed_loop(
+    ep_dir: Path,
+    frame: Image.Image,
+    p3: dict,
+    t: float,
+    beat: dict,
+    beats_by_id: Dict[str, dict],
+    is_16x9: bool,
+    cx0: int,
+    cx1: int,
+    cy0: int,
+    cy1: int,
+) -> None:
+    """Signature animated 4-step diamond closed-loop (#01 Top -> #02 Right -> #03 Bottom -> #04 Left -> #01)
+    paired with a live step-switching top/left video monitor."""
+    d = ImageDraw.Draw(frame, "RGBA")
+    triggers, b05_is_preface = compute_p03_step_triggers(beats_by_id)
+
+    # If B05 is Tier-3 preface (scheme_P), render clean vivid Tier-3 Bento during B05 before switching to loop in B06!
+    if b05_is_preface and t < beats_by_id["B06"]["start_s"] - 0.12:
+        b5 = beats_by_id["B05"]
+        p_b5 = (t - b5["start_s"]) / max(0.2, b5["duration_s"])
+        pf = p3["b05_preface"]
+        draw_bento_card(ep_dir, frame, (cx0, cy0, cx1, cy1), *pf[:7], p_b5, t, accent=pf[7])
+        return
+
+    p3_end = beats_by_id["B06"]["end_s"]
+    active_step = 1
+    for i in range(4):
+        if t >= triggers[i]:
+            active_step = i + 1
+    next_trig = triggers[active_step] if active_step < 4 else p3_end
+    cur_trig = triggers[active_step - 1]
+    step_elapsed = max(0.0, t - cur_trig)
+    step_local_prog = step_elapsed / max(0.4, next_trig - cur_trig)
+
+    nodes = p3["nodes"]
+    steps_media = p3["step_media"]
+    hub_l1, hub_l2 = p3["hub_title"]
+
+    if not is_16x9:
+        # 1. Top Dynamic Step-Switching Video Viewport (changes scene on EVERY step #01..#04!)
+        mon_rect = (cx0, cy0, cx1, cy0 + 346)
+        draw_step_switching_video_monitor(ep_dir, frame, mon_rect, steps_media, active_step, step_local_prog, step_elapsed, t)
+
+        # 2. Diamond 4-Node Closed-Loop Arena (y = cy0 + 366 .. cy1)
+        CX = (cx0 + cx1) // 2
+        CY = (cy0 + 366 + cy1) // 2
+        r_core, r_halo = 66, 84
+        boxes = [
+            (CX - 232, cy0 + 368, CX + 232, cy0 + 522),  # #01 Top (464 x 154)
+            (CX + 126, CY - 95, cx1, CY + 95),           # #02 Right (308 x 190)
+            (CX - 232, cy1 - 154, CX + 232, cy1),        # #03 Bottom (464 x 154)
+            (cx0, CY - 95, CX - 126, CY + 95),           # #04 Left (308 x 190)
+        ]
+        arcs = [
+            ((boxes[0][2] + 4, (boxes[0][1] + boxes[0][3]) / 2), (cx1 - 62, boxes[0][1] + 92), ((boxes[1][0] + boxes[1][2]) / 2, boxes[1][1] - 6), nodes[1][3]),
+            (((boxes[1][0] + boxes[1][2]) / 2, boxes[1][3] + 6), (cx1 - 62, boxes[2][3] - 92), (boxes[2][2] + 4, (boxes[2][1] + boxes[2][3]) / 2), nodes[2][3]),
+            ((boxes[2][0] - 4, (boxes[2][1] + boxes[2][3]) / 2), (cx0 + 62, boxes[2][3] - 92), ((boxes[3][0] + boxes[3][2]) / 2, boxes[3][3] + 6), nodes[3][3]),
+            (((boxes[3][0] + boxes[3][2]) / 2, boxes[3][1] - 6), (cx0 + 62, boxes[0][1] + 92), (boxes[0][0] - 4, (boxes[0][1] + boxes[0][3]) / 2), nodes[0][3]),
+        ]
+        assert_no_overlap([
+            ("mon", mon_rect),
+            ("hub", (CX - r_halo, CY - r_halo, CX + r_halo, CY + r_halo)),
+            ("n1", boxes[0]), ("n2", boxes[1]), ("n3", boxes[2]), ("n4", boxes[3]),
+        ])
+    else:
+        # 16:9 Left: Huge Dynamic Step-Switching Video Player + 4-Step Switcher Bar & Quote Card
+        lx1 = cx0 + 704
+        mon_rect = (cx0, cy0, lx1, cy0 + 464)
+        draw_step_switching_video_monitor(ep_dir, frame, mon_rect, steps_media, active_step, step_local_prog, step_elapsed, t)
+
+        # Left lower info card: active step highlight + core punchline quote
+        qy0 = cy0 + 482
+        act_col = nodes[active_step - 1][3]
+        d.rounded_rectangle((cx0, qy0, lx1, cy1), radius=18, fill=CARD_BG_ALT, outline=(*act_col, 210), width=2)
+        draw_text_fit(d, (cx0 + 22, qy0 + 18), f"当前拆解 >> {nodes[active_step - 1][0]} · {nodes[active_step - 1][1]}", lx1 - cx0 - 44, base_size=26, bold=True, fill=act_col)
+        draw_text_fit(d, (cx0 + 22, qy0 + 64), steps_media[active_step - 1][2], lx1 - cx0 - 44, base_size=21, bold=True, fill=WHITE)
+        d.line([(cx0 + 22, qy0 + 112), (lx1 - 22, qy0 + 112)], fill=(255, 180, 42, 100), width=1)
+        q_lines = wrap_text(d, p3["quote"], F_TAG, lx1 - cx0 - 44)[:2]
+        for qi, qln in enumerate(q_lines):
+            d.text((cx0 + 22, qy0 + 132 + qi * 34), qln, font=F_TAG, fill=GOLD_SOFT)
+
+        # 16:9 Right: Diamond 4-Node Closed-Loop Arena
+        rx0 = lx1 + 28
+        CX = (rx0 + cx1) // 2
+        CY = (cy0 + cy1) // 2
+        r_core, r_halo = 60, 76
+        boxes = [
+            (CX - 220, cy0, CX + 220, cy0 + 146),        # #01 Top (440 x 146)
+            (CX + 156, CY - 92, cx1, CY + 92),           # #02 Right (340 x 184)
+            (CX - 220, cy1 - 146, CX + 220, cy1),        # #03 Bottom (440 x 146)
+            (rx0, CY - 92, CX - 156, CY + 92),           # #04 Left (340 x 184)
+        ]
+        arcs = [
+            ((boxes[0][2] + 4, (boxes[0][1] + boxes[0][3]) / 2), (cx1 - 74, boxes[0][1] + 74), ((boxes[1][0] + boxes[1][2]) / 2, boxes[1][1] - 6), nodes[1][3]),
+            (((boxes[1][0] + boxes[1][2]) / 2, boxes[1][3] + 6), (cx1 - 74, boxes[2][3] - 74), (boxes[2][2] + 4, (boxes[2][1] + boxes[2][3]) / 2), nodes[2][3]),
+            ((boxes[2][0] - 4, (boxes[2][1] + boxes[2][3]) / 2), (rx0 + 74, boxes[2][3] - 74), ((boxes[3][0] + boxes[3][2]) / 2, boxes[3][3] + 6), nodes[3][3]),
+            (((boxes[3][0] + boxes[3][2]) / 2, boxes[3][1] - 6), (rx0 + 74, boxes[0][1] + 74), (boxes[0][0] - 4, (boxes[0][1] + boxes[0][3]) / 2), nodes[0][3]),
+        ]
+        assert_no_overlap([
+            ("hub16", (CX - r_halo, CY - r_halo, CX + r_halo, CY + r_halo)),
+            ("n1_16", boxes[0]), ("n2_16", boxes[1]), ("n3_16", boxes[2]), ("n4_16", boxes[3]),
+        ])
+
+    # Draw Central Pulsing Hub Circle
+    pulse_r = int(r_halo + 6 * (0.5 + 0.5 * math.sin(t * 4.2)))
+    d.ellipse((CX - pulse_r, CY - pulse_r, CX + pulse_r, CY + pulse_r), fill=(255, 180, 42, 24), outline=(255, 180, 42, 85), width=2)
+    d.ellipse((CX - r_core, CY - r_core, CX + r_core, CY + r_core), fill=(18, 23, 38, 248), outline=GOLD, width=3)
+    draw_text_fit(d, (CX - r_core + 10, CY - 30), hub_l1, (r_core - 10) * 2, base_size=22, bold=True, fill=GOLD, align_center=True)
+    draw_text_fit(d, (CX - r_core + 10, CY + 2), hub_l2, (r_core - 10) * 2, base_size=22, bold=True, fill=WHITE, align_center=True)
+
+    # Draw Glowing Curved Bezier Arcs progressively per step
+    if active_step >= 2:
+        p_a1 = min(1.0, (t - triggers[1]) / 0.45)
+        draw_glowing_bezier_arc(d, *arcs[0][:3], p_a1, arcs[0][3], t, phase=0.0)
+    if active_step >= 3:
+        p_a2 = min(1.0, (t - triggers[2]) / 0.45)
+        draw_glowing_bezier_arc(d, *arcs[1][:3], p_a2, arcs[1][3], t, phase=0.25)
+    if active_step >= 4:
+        p_a3 = min(1.0, (t - triggers[3]) / 0.45)
+        draw_glowing_bezier_arc(d, *arcs[2][:3], p_a3, arcs[2][3], t, phase=0.50)
+        if t - triggers[3] > 0.35:
+            p_a4 = min(1.0, (t - triggers[3] - 0.35) / 0.50)
+            draw_glowing_bezier_arc(d, *arcs[3][:3], p_a4, arcs[3][3], t, phase=0.75)
+
+    # Draw 4 Diamond Nodes progressively (1 -> 2 -> 3 -> 4) with active breathing glow & compact filled layout
+    for idx_n in range(active_step):
+        n_title, n_big, n_sub, n_col = nodes[idx_n]
+        pop = ease_out((t - triggers[idx_n]) / 0.30)
+        x0_n, y0_n, x1_n, y1_n = boxes[idx_n]
+        y_slide = int((1.0 - pop) * 16)
+        rect_n = (x0_n, y0_n + y_slide, x1_n, y1_n + y_slide)
+        nw = x1_n - x0_n
+        nh = y1_n - y0_n
+        is_cur = (idx_n == active_step - 1)
+
+        if is_cur:
+            glow_a = int(65 + 45 * (0.5 + 0.5 * math.sin(t * 6.0)))
+            d.rounded_rectangle((rect_n[0] - 5, rect_n[1] - 5, rect_n[2] + 5, rect_n[3] + 5), radius=21, fill=(*n_col, glow_a // 2), outline=(*n_col, glow_a + 80), width=3)
+
+        d.rounded_rectangle(rect_n, radius=17, fill=(20, 28, 46, 246) if is_cur else CARD_BG_ALT, outline=n_col, width=3 if is_cur else 2)
+
+        # Solid high-contrast step badge pill
+        pill_txt = clean_txt(n_title)
+        pw = min(nw - 28, int(d.textlength(pill_txt, font=load_font(20, True))) + 24)
+        d.rounded_rectangle((rect_n[0] + 14, rect_n[1] + 12, rect_n[0] + 14 + pw, rect_n[1] + 44), radius=8, fill=(*n_col, 235 if is_cur else 55), outline=n_col, width=1)
+        draw_text_fit(
+            d, (rect_n[0] + 22, rect_n[1] + 16), pill_txt, pw - 16,
+            base_size=20, bold=True, fill=(12, 14, 20) if is_cur else n_col,
+        )
+
+        if idx_n in (0, 2):
+            # Wide Top/Bottom Node (464 x 154)
+            draw_text_fit(d, (rect_n[0] + 16, rect_n[1] + 54), n_big, nw - 32, base_size=33, bold=True, fill=WHITE)
+            draw_text_fit(d, (rect_n[0] + 16, rect_n[3] - 40), n_sub, nw - 32, base_size=19, bold=True, fill=GOLD_SOFT)
+        else:
+            # Compact Left/Right Node (308 x 190) — wrap sub cleanly to 2 lines so card is 100% rich & full
+            draw_text_fit(d, (rect_n[0] + 16, rect_n[1] + 56), n_big, nw - 32, base_size=30, bold=True, fill=WHITE)
+            sub_lns = wrap_text(d, n_sub, load_font(18, True), nw - 32)[:2]
+            for sli, sln in enumerate(sub_lns):
+                d.text((rect_n[0] + 16, rect_n[1] + 106 + sli * 26), sln, font=load_font(18, True), fill=GOLD_SOFT)
+
+
 def draw_live_badge(draw: ImageDraw.ImageDraw, x: int, y: int, label: str, t: float, accent=RED) -> Tuple[int, int, int, int]:
     label = clean_txt(label)
     tw = int(draw.textlength(label, font=F_TINY))
@@ -725,9 +1047,19 @@ EPISODE_SPECS: Dict[str, dict] = {
         ),
         "p03": {
             "quote": "★ 暴击真相：内地买港股红利先扣20%税 · 6%股息到手只剩4.8%！ ★",
-            "photo": "p_fee_siphon.jpg",
-            "badge": "机构抽水暗账",
-            "cap": "平级5种鸡肋：3年死期/长债/港股红利/宽基/普通活期",
+            "hub_title": ("机构抽水", "四步闭环"),
+            "b05_preface": (
+                "平级 · 5种鸡肋暗坑", "3年死期(1.3%) / 港股红利 / 长债基 / 宽基 / 活期",
+                "港股红利扣 20% 税", "6%股息到手剩4.8%",
+                "p_fee_siphon.jpg", "隐形红利税暗扣",
+                "普通三年死期跑输通胀 · 内地买港股通红利分红先硬扣20%税", GOLD,
+            ),
+            "step_media": [
+                ("p_step1_bait.jpg", "STEP 01 · 高息画饼引流", "拿历史最高3.5%+演示收益当诱饵吸储", CYAN),
+                ("p_fee_siphon.jpg", "STEP 02 · 暗扣税费佣金", "申购费/托管费/红利税在后台先砍一刀", GOLD),
+                ("p_step3_lock.jpg", "STEP 03 · 封闭期锁死本金", "3-5年封闭锁死流动性，急用钱退保直亏3成", ORANGE),
+                ("p_step4_harvest.jpg", "STEP 04 · 亏钱照收管理费", "哪怕产品净值跌30%，机构旱涝保收照提年费", RED),
+            ],
             "nodes": [
                 ("#01 高息演示引流", "画饼 3.5%+", "拿历史最高收益当诱饵", CYAN),
                 ("#02 暗扣税费工费", "-20% ~ -25%", "申购费/红利税/工费先砍一刀", GOLD),
@@ -821,9 +1153,13 @@ EPISODE_SPECS: Dict[str, dict] = {
         ),
         "p03": {
             "quote": "★ 惊醒底牌：快招总部根本不靠卖奶茶赚钱，你关门越快它翻台越赚！ ★",
-            "photo": "q_fake_queue.jpg",
-            "badge": "快招样板店暗账",
-            "cap": "门口排长队 = 80元/天雇的充场托 · 专钓外行赔偿金",
+            "hub_title": ("快招加盟", "收割闭环"),
+            "step_media": [
+                ("q_step1_guru.jpg", "STEP 01 · 短视频温情人设", "直播间立白手起家导师人设，专吸小白创业粉", CYAN),
+                ("q_fake_queue.jpg", "STEP 02 · 80元雇托假排队", "样板店雇几十个充场托排队，伪造日入2万假象", GOLD),
+                ("q_step3_markup.jpg", "STEP 03 · 设备原料翻3倍卖", "3万贴牌设备卖12万 + 纸杯糖浆强制高价进货", ORANGE),
+                ("q_step4_shell.jpg", "STEP 04 · 割300家换壳重来", "半年卷走6000万差价，倒闭维权前注销马甲换新牌", RED),
+            ],
             "nodes": [
                 ("#01 温情人设吸粉", "短视频立人设", "伪装白手起家导师引流", CYAN),
                 ("#02 80元雇托排队", "假造日入2万", "样板店排队演给考察者看", GOLD),
@@ -917,9 +1253,13 @@ EPISODE_SPECS: Dict[str, dict] = {
         ),
         "p03": {
             "quote": "★ 残酷真相：空置房绝不是零成本，而是每年吞掉你 2.5% 净值的碎钞机！ ★",
-            "photo": "r_for_sale_flood.jpg",
-            "badge": "挂牌踩踏退潮",
-            "cap": "从「全民加杠杆囤砖头」转向「唯有现金流定价」",
+            "hub_title": ("金融退潮", "踩踏闭环"),
+            "step_media": [
+                ("r_step1_cranes.jpg", "STEP 01 · 卖地增量游戏熄火", "地方卖地收入回落，靠盖新盘拉老房估值终结", CYAN),
+                ("r_for_sale_flood.jpg", "STEP 02 · 二手挂牌激增踩踏", "天量急售二手房源互相砸盘，不断压低成交锚点", GOLD),
+                ("r_step3_yield_gap.jpg", "STEP 03 · 租售比跑输国债", "净租金回报跌破1.6%不如国债，投资客集体撤退", ORANGE),
+                ("r_step4_migration.jpg", "STEP 04 · 聪明钱搬向现金牛", "资金撤离死水泥涌向红利国债，多套劣质房站岗", RED),
+            ],
             "nodes": [
                 ("#01 卖地增量熄火", "土地财政退潮", "靠盖新盘拉老房估值终结", CYAN),
                 ("#02 二手挂牌踩踏", "天量挂牌砸盘", "急售房源互相压低成交锚点", GOLD),
@@ -1013,9 +1353,13 @@ EPISODE_SPECS: Dict[str, dict] = {
         ),
         "p03": {
             "quote": "★ 扎心算计：几块钱电容坏了逼你花两千换整块主板，只为让你觉得修不如买！ ★",
-            "photo": "s_board_swap_trap.jpg",
-            "badge": "售后零整比暗账",
-            "cap": "整机微利冲销量 · 靠天价售后与两年换新抽干储蓄",
+            "hub_title": ("计划报废", "抽水闭环"),
+            "step_media": [
+                ("s_step1_soldered.jpg", "STEP 01 · 易损件胶封焊死主板", "几块钱易损电容与高价主板焊死一体，拒绝单换", CYAN),
+                ("s_board_swap_trap.jpg", "STEP 02 · 售后零整比拉超60%", "官方售后换板换屏报半台新机价，制造修不如买锚点", GOLD),
+                ("s_step3_cosmetic.jpg", "STEP 03 · 外观微创新制造焦虑", "每年换个新配色+以旧换新券，刺激心理淘汰焦虑", ORANGE),
+                ("s_step4_treadmill.jpg", "STEP 04 · 买断制变终身提款机", "逼家庭两年一换新，企业利润暴涨、家庭储蓄抽干", RED),
+            ],
             "nodes": [
                 ("#01 易损件焊死主板", "拒绝单独换件", "小电容与高价主板胶封一体", CYAN),
                 ("#02 售后零整比>60%", "修不如买锚点", "换屏换板报半台新机价劝退你", GOLD),
@@ -1174,54 +1518,7 @@ def render_frame(
                 draw_bento_card(ep_dir, frame, (mid + 14, cy0, cx1, cy1), *c2[:7], b_prog, t, accent=c2[7], zoom_out=True)
 
     elif page == "P03":
-        p3 = spec["p03"]
-        show_34 = t >= beats_by_id["B06"]["start_s"] - 0.05
-        d.rounded_rectangle((cx0, cy0, cx1, cy0 + 80), radius=14, fill=(44, 28, 8, 244), outline=GOLD, width=2)
-        draw_text_fit(d, (cx0 + 24, cy0 + 25), p3["quote"], cw - 48, base_size=23, bold=True, fill=GOLD_SOFT, align_center=True)
-
-        ny0 = cy0 + 98
-        n1, n2, n3, n4 = p3["nodes"]
-        if not is_16x9:
-            # Larger vivid hero scene on P03 (340px tall!)
-            draw_photo_monitor(ep_dir, frame, (cx0, ny0, cx1, ny0 + 340), p3["photo"], p3["badge"], p3["cap"], b_prog, t, CYAN)
-            gy0 = ny0 + 362
-            gw = (cw - 24) // 2
-            gh = (cy1 - gy0 - 24) // 2
-            rects = [
-                (*n1, (cx0, gy0, cx0 + gw, gy0 + gh), True),
-                (*n2, (cx0 + gw + 24, gy0, cx1, gy0 + gh), True),
-                (*n3, (cx0 + gw + 24, gy0 + gh + 24, cx1, cy1), show_34),
-                (*n4, (cx0, gy0 + gh + 24, cx0 + gw, cy1), show_34),
-            ]
-        else:
-            mid = (cx0 + cx1) // 2
-            draw_photo_monitor(ep_dir, frame, (cx0, ny0, mid - 20, cy1), p3["photo"], p3["badge"], p3["cap"], b_prog, t, CYAN)
-            gx0 = mid + 8
-            gw = (cx1 - gx0 - 20) // 2
-            gh = (cy1 - ny0 - 20) // 2
-            rects = [
-                (*n1, (gx0, ny0, gx0 + gw, ny0 + gh), True),
-                (*n2, (gx0 + gw + 20, ny0, cx1, ny0 + gh), True),
-                (*n3, (gx0 + gw + 20, ny0 + gh + 20, cx1, cy1), show_34),
-                (*n4, (gx0, ny0 + gh + 20, gx0 + gw, cy1), show_34),
-            ]
-
-        for n_title, n_big, n_sub, n_col, n_rect, vis in rects:
-            if not vis:
-                continue
-            nx0, ny_a, nx1, ny_b = n_rect
-            nw = nx1 - nx0 - 36
-            d.rounded_rectangle(n_rect, radius=16, fill=CARD_BG_ALT, outline=n_col, width=3)
-            draw_text_fit(d, (nx0 + 18, ny_a + 18), n_title, nw, base_size=23, bold=True, fill=n_col)
-            draw_text_fit(d, (nx0 + 18, ny_a + 66), n_big, nw, base_size=42, bold=True, fill=WHITE)
-            draw_text_fit(d, (nx0 + 18, ny_b - 44), n_sub, nw, base_size=19, bold=False, fill=GOLD_SOFT)
-
-        r01, r02, r03, r04 = rects[0][4], rects[1][4], rects[2][4], rects[3][4]
-        d.line([(r01[2] - 3, (r01[1] + r01[3]) // 2), (r02[0] + 3, (r02[1] + r02[3]) // 2)], fill=GOLD, width=5)
-        if show_34:
-            d.line([((r02[0] + r02[2]) // 2, r02[3] - 3), ((r03[0] + r03[2]) // 2, r03[1] + 3)], fill=ORANGE, width=5)
-            d.line([(r03[0] + 3, (r03[1] + r03[3]) // 2), (r04[2] - 3, (r04[1] + r04[3]) // 2)], fill=RED, width=5)
-            d.line([((r04[0] + r04[2]) // 2, r04[1] + 3), ((r01[0] + r01[2]) // 2, r01[3] - 3)], fill=CYAN, width=5)
+        draw_animated_p03_closed_loop(ep_dir, frame, spec["p03"], t, beat, beats_by_id, is_16x9, cx0, cx1, cy0, cy1)
 
     elif page == "P06":
         # ALL 4 PERSONAL SUGGESTIONS ON ONE SINGLE PAGE (2x2 Magazine Photo-Bento Grid!)
