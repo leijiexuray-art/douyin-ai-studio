@@ -327,12 +327,20 @@ if (hit && hit.href) {{
   const cmt = {json.dumps(pinned_comment, ensure_ascii=False)};
   if (cmt) {{
     await dy.goto(hit.href);
-    await dy.waitForSelector("css=div.comment-input-inner-container", {{ timeout: 15000 }});
+    await dy.waitForFunction(
+      () => (document.body.innerText || "").includes("留下你的精彩评论") || !!document.querySelector("div.comment-input-inner-container"),
+      undefined,
+      {{ timeout: 25000 }}
+    );
     await dy.click("css=div.comment-input-inner-container");
     await dy.waitForSelector('css=div.comment-input-inner-container div[contenteditable="true"]', {{ timeout: 8000 }});
     await dy.keyboard.paste(cmt);
     await dy.keyboard.press("Enter");
-    await dy.waitForFunction(() => !(document.body.innerText || "").includes("暂无评论"), undefined, {{ timeout: 12000 }}).catch(() => {{}});
+    await dy.waitForFunction(
+      (frag) => (document.body.innerText || "").includes(frag),
+      cmt.slice(0, 10),
+      {{ timeout: 15000 }}
+    ).catch(() => {{}});
   }}
 }}
 """
