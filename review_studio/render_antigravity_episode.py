@@ -678,6 +678,7 @@ def draw_header_and_subtitle(
     kicker: str,
     subtitle: str,
     show_persona: bool,
+    hide_title: bool = False,
 ) -> None:
     d = ImageDraw.Draw(frame, "RGBA")
     stamp_label = clean_txt(stamp_label)
@@ -700,9 +701,10 @@ def draw_header_and_subtitle(
         else:
             hy = 114
 
-        draw_text_fit(d, (sx0, hy), title, sx1 - sx0, base_size=38, bold=True, fill=WHITE)
-        draw_text_fit(d, (sx0, hy + 50), kicker, sx1 - sx0, base_size=21, bold=False, fill=MUTED)
-        d.line([(sx0, hy + 84), (sx1, hy + 84)], fill=(255, 180, 42, 95), width=2)
+        if not hide_title:
+            draw_text_fit(d, (sx0, hy), title, sx1 - sx0, base_size=38, bold=True, fill=WHITE)
+            draw_text_fit(d, (sx0, hy + 50), kicker, sx1 - sx0, base_size=21, bold=False, fill=MUTED)
+            d.line([(sx0, hy + 84), (sx1, hy + 84)], fill=(255, 180, 42, 95), width=2)
 
         sub_lines = wrap_text(d, subtitle, F_SUB, sx1 - sx0 - 44)[:2]
         sh = 54 if len(sub_lines) == 1 else 96
@@ -728,9 +730,10 @@ def draw_header_and_subtitle(
         d.rounded_rectangle((sx1 - pw, 36, sx1, 72), radius=9, fill=(18, 25, 40, 215), outline=(90, 110, 140, 140), width=1)
         d.text((sx1 - pw + 14, 42), ptxt, font=F_PTAG, fill=MUTED)
 
-        tw_h = draw_text_fit(d, (sx0, 88), title, 920, base_size=36, bold=True, fill=WHITE)
-        draw_text_fit(d, (sx0 + tw_h + 24, 98), kicker, sx1 - (sx0 + tw_h + 24), base_size=21, bold=False, fill=MUTED)
-        d.line([(sx0, 140), (sx1, 140)], fill=(255, 180, 42, 95), width=2)
+        if not hide_title:
+            tw_h = draw_text_fit(d, (sx0, 88), title, 920, base_size=36, bold=True, fill=WHITE)
+            draw_text_fit(d, (sx0 + tw_h + 24, 98), kicker, sx1 - (sx0 + tw_h + 24), base_size=21, bold=False, fill=MUTED)
+            d.line([(sx0, 140), (sx1, 140)], fill=(255, 180, 42, 95), width=2)
 
         sub_lines = wrap_text(d, subtitle, F_SUB_16, sx1 - sx0 - 60)[:2]
         sh = 52 if len(sub_lines) == 1 else 88
@@ -991,6 +994,302 @@ def draw_exquisite_share_poster(
         draw_text_fit(d, (250, my0 + 44), poster["share_hint"], w - 300, base_size=18, bold=True, fill=GOLD_BRIGHT)
 
     frame.paste(sub, (x0, y0))
+
+
+def draw_live_yield_crash_panel(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    chart: dict,
+    curve_prog: float,
+    t: float,
+) -> None:
+    """30fps animated yield-breakdown chart (Rule 4 compliant: 0% stub-free growth, zero line-over-number collision)."""
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    draw.rounded_rectangle(rect, radius=14, fill=(10, 15, 27, 246), outline=(56, 194, 252, 175), width=2)
+
+    title_box = (x0 + 14, y0 + 10, x1 - 14, y0 + 38)
+    draw_text_fit(draw, (x0 + 16, y0 + 12), chart["title"], w - 32, base_size=19, bold=True, fill=CYAN)
+
+    # Plot coordinates inside panel
+    px0, px1 = x0 + 26, x1 - 26
+    py0, py1 = y0 + 62, y1 - 44
+    pw_p = max(60, px1 - px0)
+    ph_p = max(80, py1 - py0)
+
+    pts_data: List[Tuple[str, float]] = chart["points"]
+    v_min, v_max = chart["y_range"]
+    thresh = chart["threshold"]
+
+    def val_to_y(val: float) -> float:
+        frac = (val - v_min) / max(0.01, v_max - v_min)
+        return py1 - max(0.0, min(1.0, frac)) * ph_p
+
+    # Subtle background grid lines (skip threshold band so grid never touches labels)
+    for gv in (0.25, 0.55, 0.85):
+        gy = int(py1 - gv * ph_p)
+        draw.line([(px0, gy), (px1, gy)], fill=(70, 90, 125, 42), width=1)
+
+    # Threshold dashed red barrier (e.g. 1.50% historic floor)
+    ty = int(val_to_y(thresh))
+    dash_w = 11
+    for dx in range(px0, px1, dash_w * 2):
+        draw.line([(dx, ty), (min(px1, dx + dash_w), ty)], fill=(250, 88, 88, 210), width=2)
+
+    # Threshold pill badge placed cleanly ABOVE right side of dashed line (never colliding with plunging curve)
+    th_txt = clean_txt(chart["threshold_label"])
+    th_tw = int(draw.textlength(th_txt, font=load_font(16, True))) + 18
+    th_box = (px1 - th_tw, ty - 31, px1, ty - 6)
+    draw.rounded_rectangle(th_box, radius=6, fill=(52, 16, 22, 240), outline=RED, width=1)
+    draw_text_fit(draw, (th_box[0] + 6, th_box[1] + 4), th_txt, th_tw - 12, base_size=15, bold=True, fill=RED, align_center=True)
+
+    # X-axis labels along bottom
+    n = len(pts_data)
+    xy_pts: List[Tuple[float, float]] = []
+    for i, (xlbl, val) in enumerate(pts_data):
+        xx = px0 + (i / max(1, n - 1)) * pw_p
+        yy = val_to_y(val)
+        xy_pts.append((xx, yy))
+        f_x = load_font(15, True)
+        lw = int(draw.textlength(xlbl, font=f_x))
+        draw.text((int(xx - lw / 2), py1 + 10), xlbl, font=f_x, fill=GOLD_SOFT if i == n - 1 else MUTED)
+
+    # Rule 4: curve grows smoothly from 0% progress (strictly zero segment at progress == 0!)
+    p = max(0.0, min(1.0, curve_prog))
+    if p > 0.015 and n >= 2:
+        total_segs = n - 1
+        scaled = p * total_segs
+        full_cnt = int(scaled)
+        rem = scaled - full_cnt
+        drawn: List[Tuple[float, float]] = [xy_pts[0]]
+        for si in range(min(full_cnt, total_segs)):
+            drawn.append(xy_pts[si + 1])
+        if full_cnt < total_segs and rem > 0.01:
+            x_a, y_a = xy_pts[full_cnt]
+            x_b, y_b = xy_pts[full_cnt + 1]
+            drawn.append((x_a + (x_b - x_a) * rem, y_a + (y_b - y_a) * rem))
+
+        if len(drawn) >= 2:
+            # Soft crimson under-glow + crisp downward trajectory line
+            draw.line(drawn, fill=(250, 88, 88, 72), width=11)
+            draw.line(drawn, fill=(255, 118, 96, 250), width=4)
+            hx, hy = drawn[-1]
+            pulse = int(7 + 4 * (0.5 + 0.5 * math.sin(t * 7.5)))
+            draw.ellipse((hx - pulse, hy - pulse, hx + pulse, hy + pulse), fill=(250, 88, 88, 120))
+            draw.ellipse((hx - 5, hy - 5, hx + 5, hy + 5), fill=WHITE)
+
+    # Start anchor value badge (top-left, clear of curve) + breakdown callout & institutional surge pill
+    st_txt = f"{pts_data[0][1]:.2f}%"
+    st_box = (px0, int(xy_pts[0][1]) + 10, px0 + 74, int(xy_pts[0][1]) + 35)
+    draw.rounded_rectangle(st_box, radius=6, fill=(18, 26, 42, 225), outline=(168, 184, 206, 120), width=1)
+    draw_text_fit(draw, (st_box[0] + 6, st_box[1] + 4), st_txt, 62, base_size=15, bold=True, fill=MUTED, align_center=True)
+
+    boxes_chk = [("c_title", title_box), ("c_thresh", th_box), ("c_start", st_box)]
+    if p >= 0.88:
+        # Final breakdown badge positioned cleanly to the left of the breakdown dot (below threshold line)
+        end_x, end_y = xy_pts[-1]
+        bd_txt = clean_txt(chart["break_badge"])
+        bd_w = min(pw_p - 20, int(draw.textlength(bd_txt, font=load_font(17, True))) + 22)
+        bx0_b = max(px0 + 4, int(end_x) - bd_w - 12)
+        by0_b = min(py1 - 32, max(ty + 6, int(end_y) - 16))
+        bd_box = (bx0_b, by0_b, bx0_b + bd_w, by0_b + 30)
+        draw.rounded_rectangle(bd_box, radius=7, fill=(76, 14, 22, 245), outline=GOLD, width=2)
+        draw_text_fit(draw, (bd_box[0] + 8, bd_box[1] + 5), bd_txt, bd_w - 16, base_size=16, bold=True, fill=GOLD_BRIGHT, align_center=True)
+        boxes_chk.append(("c_break", bd_box))
+
+        # Institutional counter-trend buying badge in upper-right clear zone
+        inst_txt = clean_txt(chart["inst_badge"])
+        iw = min(pw_p - 80, int(draw.textlength(inst_txt, font=load_font(17, True))) + 24)
+        ib_box = (px1 - iw, y0 + 46, px1, y0 + 76)
+        draw.rounded_rectangle(ib_box, radius=8, fill=(12, 48, 36, 242), outline=GREEN, width=2)
+        draw_text_fit(draw, (ib_box[0] + 8, ib_box[1] + 5), inst_txt, iw - 16, base_size=16, bold=True, fill=GREEN, align_center=True)
+        boxes_chk.append(("c_inst", ib_box))
+
+    assert_no_overlap(boxes_chk)
+
+
+def draw_p01_giant_macro_hook(
+    ep_dir: Path,
+    frame: Image.Image,
+    pg: dict,
+    t: float,
+    beat: dict,
+    b_prog: float,
+    is_16x9: bool,
+    cx0: int,
+    cx1: int,
+    cy0: int,
+    cy1: int,
+) -> None:
+    """High-retention P01 First-Frame Architecture:
+    - Upper Hero Card: ONLY a 2-line 66-68pt Giant Contradiction Hammer + 2 crisp contrast pills (0.8s mute comprehension).
+    - Lower B01 Arena: Live 30fps Yield-Breakdown Terminal + Vivid Scene + Beat-Synced Directional Secret Strip (zero early spoiler).
+    - Lower B02 Arena: Progressive 1-by-1 Personal-Wallet Cliffhanger Cards (eliminating the 19s drop-off) + Collection Banner.
+    """
+    d = ImageDraw.Draw(frame, "RGBA")
+    bid = beat["id"]
+    cw = cx1 - cx0
+    nar = beat.get("narration", "")
+    rev_kw = pg.get("reveal_kw", "先亮一半底牌")
+    kw_pos = nar.find(rev_kw)
+    rev_frac = (kw_pos / max(1, len(nar))) if kw_pos >= 0 else 0.62
+    t_reveal = beat["start_s"] + rev_frac * beat["duration_s"] - 0.12
+
+    if not is_16x9:
+        # 1. Giant 2-Line 68pt First-Frame Hammer Card (zero paragraph clutter!)
+        h_card = 358
+        d.rounded_rectangle((cx0, cy0, cx1, cy0 + h_card), radius=22, fill=(17, 23, 39, 246), outline=GOLD, width=3)
+        d.rounded_rectangle((cx0, cy0 + 22, cx0 + 10, cy0 + h_card - 22), radius=4, fill=RED)
+
+        # Top breaking-date live alert pill
+        k_txt = clean_txt(pg["kicker_pill"])
+        kw_w = min(cw - 56, int(d.textlength(k_txt, font=load_font(20, True))) + 36)
+        kx0 = cx0 + (cw - kw_w) // 2
+        d.rounded_rectangle((kx0, cy0 + 16, kx0 + kw_w, cy0 + 52), radius=18, fill=(58, 16, 22, 242), outline=RED, width=2)
+        draw_text_fit(d, (kx0 + 14, cy0 + 22), k_txt, kw_w - 28, base_size=20, bold=True, fill=GOLD_BRIGHT, align_center=True)
+
+        # Giant Line 1 & Giant Line 2 (66-68pt ultra-bold high contrast)
+        draw_text_fit(d, (cx0 + 26, cy0 + 68), pg["line1"], cw - 52, base_size=68, bold=True, fill=GOLD, align_center=True)
+        draw_text_fit(d, (cx0 + 26, cy0 + 158), pg["line2"], cw - 52, base_size=64, bold=True, fill=WHITE, align_center=True)
+
+        d.line([(cx0 + 28, cy0 + 248), (cx1 - 28, cy0 + 248)], fill=(255, 180, 42, 95), width=1)
+
+        pl_txt, pl_col = pg["pill_l"]
+        pr_txt, pr_col = pg["pill_r"]
+        py0_p, py1_p = cy0 + 266, cy0 + 338
+        d.rounded_rectangle((cx0 + 24, py0_p, cx0 + cw // 2 - 10, py1_p), radius=12, fill=(*pl_col, 46), outline=pl_col, width=2)
+        draw_text_fit(d, (cx0 + 34, py0_p + 18), pl_txt, cw // 2 - 54, base_size=29, bold=True, fill=pl_col, align_center=True)
+        d.rounded_rectangle((cx0 + cw // 2 + 10, py0_p, cx1 - 24, py1_p), radius=12, fill=(*pr_col, 46), outline=pr_col, width=2)
+        draw_text_fit(d, (cx0 + cw // 2 + 20, py0_p + 18), pr_txt, cw // 2 - 54, base_size=29, bold=True, fill=pr_col, align_center=True)
+
+        # 2. Lower Dynamic Arena
+        low_y0 = cy0 + h_card + 20
+        if bid == "B01":
+            d.rounded_rectangle((cx0, low_y0, cx1, cy1), radius=22, fill=CARD_BG, outline=(255, 180, 42, 195), width=2)
+            draw_live_badge(d, cx0 + 20, low_y0 + 14, pg["terminal_badge"], t, RED)
+
+            sp_y0 = low_y0 + 54
+            sp_h = 376
+            sp_y1 = sp_y0 + sp_h
+            # Left vivid scene + Right 30fps live yield plunge curve
+            draw_photo_monitor(
+                ep_dir, frame, (cx0 + 18, sp_y0, cx0 + 358, sp_y1),
+                pg["b01_photo"], pg["b01_photo_badge"], pg["b01_photo_cap"], b_prog, t, accent=ORANGE,
+            )
+            p_curve = min(1.0, max(0.0, (t - beat["start_s"]) / 4.2))
+            draw_live_yield_crash_panel(d, (cx0 + 374, sp_y0, cx1 - 18, sp_y1), pg["chart"], p_curve, t)
+
+            # Dual giant numbers (1.490% vs -1.0万亿)
+            m_y0 = sp_y1 + 18
+            m_y1 = m_y0 + 178
+            for mi, (m_lbl, m_big, m_sub, m_col) in enumerate(pg["metrics"]):
+                mx0 = cx0 + 18 if mi == 0 else cx0 + cw // 2 + 8
+                mx1 = cx0 + cw // 2 - 8 if mi == 0 else cx1 - 18
+                d.rounded_rectangle((mx0, m_y0, mx1, m_y1), radius=15, fill=(14, 21, 36, 242), outline=(*m_col, 205), width=2)
+                draw_text_fit(d, (mx0 + 16, m_y0 + 14), m_lbl, (mx1 - mx0) - 32, base_size=21, bold=True, fill=MUTED)
+                draw_text_fit(d, (mx0 + 16, m_y0 + 52), m_big, (mx1 - mx0) - 32, base_size=50, bold=True, fill=m_col)
+                draw_text_fit(d, (mx0 + 16, m_y1 - 42), m_sub, (mx1 - mx0) - 32, base_size=20, bold=True, fill=GOLD_SOFT)
+
+            # Bottom beat-synced directional reveal strip (Rule 3: zero early spoiler!)
+            sec_y0 = m_y1 + 18
+            sec_y1 = cy1 - 18
+            if t < t_reveal:
+                d.rounded_rectangle((cx0 + 18, sec_y0, cx1 - 18, sec_y1), radius=15, fill=(22, 28, 46, 238), outline=(56, 194, 252, 175), width=2)
+                draw_text_fit(d, (cx0 + 32, (sec_y0 + sec_y1) // 2 - 18), pg["suspense_prompt"], cw - 64, base_size=27, bold=True, fill=CYAN, align_center=True)
+            else:
+                pop_r = ease_out((t - t_reveal) / 0.28)
+                ry_off = int((1.0 - pop_r) * 16)
+                d.rounded_rectangle((cx0 + 18, sec_y0 + ry_off, cx1 - 18, sec_y1 + ry_off), radius=15, fill=(46, 26, 10, 246), outline=GOLD, width=3)
+                mid_sy = (sec_y0 + sec_y1) // 2 + ry_off
+                draw_text_fit(d, (cx0 + 32, mid_sy - 44), pg["reveal_title"], cw - 64, base_size=26, bold=True, fill=GOLD_BRIGHT, align_center=True)
+                draw_text_fit(d, (cx0 + 32, mid_sy + 6), pg["reveal_formula"], cw - 64, base_size=24, bold=True, fill=WHITE, align_center=True)
+        else:
+            # B02: Wallet Cliffhanger + Progressive 1-by-1 Reveal (Anti-19s-Dropoff!)
+            b2 = pg["b02"]
+            d.rounded_rectangle((cx0, low_y0, cx1, cy1), radius=20, fill=CARD_BG, outline=GOLD, width=2)
+            draw_text_fit(d, (cx0 + 24, low_y0 + 16), b2["title"], cw - 48, base_size=28, bold=True, fill=GOLD)
+            draw_photo_monitor(ep_dir, frame, (cx0 + 20, low_y0 + 64, cx0 + 436, cy1 - 88), b2["photo"], b2["badge"], b2["cap"], b_prog, t, RED)
+            rx0 = cx0 + 452
+            avail_c = (cy1 - 88) - (low_y0 + 64)
+            ch_c = (avail_c - 28) // 3
+            card_trigs = [0.0, 0.26, 0.56]
+            for idx_c, (ct, csub, col_c) in enumerate(b2["cards"]):
+                if b_prog < card_trigs[idx_c]:
+                    continue
+                pop_c = ease_out((b_prog - card_trigs[idx_c]) / 0.14)
+                y_sl = int((1.0 - pop_c) * 16)
+                by = low_y0 + 64 + idx_c * (ch_c + 14) + y_sl
+                d.rounded_rectangle((rx0, by, cx1 - 20, by + ch_c), radius=13, fill=(24, 32, 52, 244), outline=col_c, width=2)
+                draw_text_fit(d, (rx0 + 16, by + 16), ct, cx1 - 36 - rx0, base_size=25, bold=True, fill=col_c)
+                draw_text_fit(d, (rx0 + 16, by + ch_c // 2 + 8), csub, cx1 - 36 - rx0, base_size=20, bold=True, fill=WHITE)
+            d.rounded_rectangle((cx0 + 20, cy1 - 72, cx1 - 20, cy1 - 16), radius=11, fill=(46, 28, 8, 244), outline=GOLD, width=2)
+            draw_text_fit(d, (cx0 + 32, cy1 - 56), b2["banner"], cw - 64, base_size=22, bold=True, fill=GOLD_SOFT, align_center=True)
+    else:
+        # 16:9 Wide Layout (cx0=96 .. cx1=1824, cy0=90 .. cy1=896)
+        mid = (cx0 + cx1) // 2
+        lw = (mid - 14) - cx0
+        d.rounded_rectangle((cx0, cy0, mid - 14, cy1), radius=22, fill=(17, 23, 39, 246), outline=GOLD, width=3)
+        k_txt = clean_txt(pg["kicker_pill"])
+        kw_w = min(lw - 48, int(d.textlength(k_txt, font=load_font(19, True))) + 34)
+        kx0 = cx0 + (lw - kw_w) // 2
+        d.rounded_rectangle((kx0, cy0 + 16, kx0 + kw_w, cy0 + 50), radius=17, fill=(58, 16, 22, 242), outline=RED, width=2)
+        draw_text_fit(d, (kx0 + 12, cy0 + 22), k_txt, kw_w - 24, base_size=19, bold=True, fill=GOLD_BRIGHT, align_center=True)
+
+        draw_text_fit(d, (cx0 + 24, cy0 + 66), pg["line1"], lw - 48, base_size=62, bold=True, fill=GOLD, align_center=True)
+        draw_text_fit(d, (cx0 + 24, cy0 + 148), pg["line2"], lw - 48, base_size=58, bold=True, fill=WHITE, align_center=True)
+
+        pl_txt, pl_col = pg["pill_l"]
+        pr_txt, pr_col = pg["pill_r"]
+        d.rounded_rectangle((cx0 + 24, cy0 + 234, cx0 + lw // 2 - 8, cy0 + 298), radius=11, fill=(*pl_col, 46), outline=pl_col, width=2)
+        draw_text_fit(d, (cx0 + 34, cy0 + 250), pl_txt, lw // 2 - 52, base_size=26, bold=True, fill=pl_col, align_center=True)
+        d.rounded_rectangle((cx0 + lw // 2 + 8, cy0 + 234, mid - 38, cy0 + 298), radius=11, fill=(*pr_col, 46), outline=pr_col, width=2)
+        draw_text_fit(d, (cx0 + lw // 2 + 18, cy0 + 250), pr_txt, lw // 2 - 52, base_size=26, bold=True, fill=pr_col, align_center=True)
+
+        ph_16 = pg["b01_photo"] if bid == "B01" else pg["b02"]["photo"]
+        bd_16 = pg["b01_photo_badge"] if bid == "B01" else pg["b02"]["badge"]
+        cp_16 = pg["b01_photo_cap"] if bid == "B01" else pg["b02"]["cap"]
+        draw_photo_monitor(ep_dir, frame, (cx0 + 24, cy0 + 316, mid - 38, cy1 - 22), ph_16, bd_16, cp_16, b_prog, t, ORANGE if bid == "B01" else RED)
+
+        rx0 = mid + 14
+        rw = cx1 - rx0
+        if bid == "B01":
+            d.rounded_rectangle((rx0, cy0, cx1, cy1), radius=22, fill=CARD_BG, outline=(255, 180, 42, 195), width=2)
+            draw_live_badge(d, rx0 + 22, cy0 + 16, pg["terminal_badge"], t, RED)
+            p_curve = min(1.0, max(0.0, (t - beat["start_s"]) / 4.2))
+            draw_live_yield_crash_panel(d, (rx0 + 20, cy0 + 56, cx1 - 20, cy0 + 436), pg["chart"], p_curve, t)
+
+            m_y0, m_y1 = cy0 + 454, cy0 + 628
+            for mi, (m_lbl, m_big, m_sub, m_col) in enumerate(pg["metrics"]):
+                mx0 = rx0 + 20 if mi == 0 else rx0 + rw // 2 + 8
+                mx1 = rx0 + rw // 2 - 8 if mi == 0 else cx1 - 20
+                d.rounded_rectangle((mx0, m_y0, mx1, m_y1), radius=14, fill=(14, 21, 36, 242), outline=(*m_col, 205), width=2)
+                draw_text_fit(d, (mx0 + 18, m_y0 + 14), m_lbl, (mx1 - mx0) - 36, base_size=20, bold=True, fill=MUTED)
+                draw_text_fit(d, (mx0 + 18, m_y0 + 50), m_big, (mx1 - mx0) - 36, base_size=48, bold=True, fill=m_col)
+                draw_text_fit(d, (mx0 + 18, m_y1 - 40), m_sub, (mx1 - mx0) - 36, base_size=19, bold=True, fill=GOLD_SOFT)
+
+            sec_y0, sec_y1 = cy0 + 646, cy1 - 20
+            if t < t_reveal:
+                d.rounded_rectangle((rx0 + 20, sec_y0, cx1 - 20, sec_y1), radius=14, fill=(22, 28, 46, 238), outline=(56, 194, 252, 175), width=2)
+                draw_text_fit(d, (rx0 + 34, (sec_y0 + sec_y1) // 2 - 16), pg["suspense_prompt"], rw - 68, base_size=25, bold=True, fill=CYAN, align_center=True)
+            else:
+                d.rounded_rectangle((rx0 + 20, sec_y0, cx1 - 20, sec_y1), radius=14, fill=(46, 26, 10, 246), outline=GOLD, width=3)
+                mid_sy = (sec_y0 + sec_y1) // 2
+                draw_text_fit(d, (rx0 + 34, mid_sy - 38), pg["reveal_title"], rw - 68, base_size=25, bold=True, fill=GOLD_BRIGHT, align_center=True)
+                draw_text_fit(d, (rx0 + 34, mid_sy + 6), pg["reveal_formula"], rw - 68, base_size=23, bold=True, fill=WHITE, align_center=True)
+        else:
+            b2 = pg["b02"]
+            d.rounded_rectangle((rx0, cy0, cx1, cy1), radius=22, fill=CARD_BG, outline=GOLD, width=2)
+            draw_text_fit(d, (rx0 + 26, cy0 + 22), b2["title"], rw - 52, base_size=27, bold=True, fill=GOLD)
+            card_trigs = [0.0, 0.26, 0.56]
+            for idx_c, (ct, csub, col_c) in enumerate(b2["cards"]):
+                if b_prog < card_trigs[idx_c]:
+                    continue
+                by = cy0 + 84 + idx_c * 198
+                d.rounded_rectangle((rx0 + 24, by, cx1 - 24, by + 174), radius=15, fill=(24, 32, 52, 244), outline=col_c, width=2)
+                draw_text_fit(d, (rx0 + 44, by + 32), ct, rw - 88, base_size=29, bold=True, fill=col_c)
+                draw_text_fit(d, (rx0 + 44, by + 98), csub, rw - 88, base_size=23, bold=True, fill=WHITE)
+            d.rounded_rectangle((rx0 + 24, cy1 - 82, cx1 - 24, cy1 - 20), radius=11, fill=(46, 28, 8, 244), outline=GOLD, width=2)
+            draw_text_fit(d, (rx0 + 36, cy1 - 64), b2["banner"], rw - 72, base_size=21, bold=True, fill=GOLD_SOFT, align_center=True)
 
 
 # ==============================================================================
@@ -1405,6 +1704,122 @@ EPISODE_SPECS: Dict[str, dict] = {
             "cta2": "年底买大件家电汽车或挑投资赛道前 · 先来主页对完底账再出手！",
         },
     },
+    "scheme_T": {
+        "stamp": "老雷拆暗账 · EP13 宏观拆暗账",
+        "pages": {
+            "P01": ("t_bond_seesaw.jpg", 1, "10年国债首破1.5%：万亿理财逃离机构却疯抢？", "2026.12.15 历史破位 1.490% · 看懂债券反向跷跷板与年底银行锁息坑"),
+            "P02": ("t_step4_inst_scoop.jpg", 2, "两本残酷真账：债券跷跷板暴利与万亿坑底赎回", "利率跌 = 老债价格暴涨！散户恐慌割在R2回撤坑底，反送机构带血筹码"),
+            "P03": ("t_step1_low_rate.jpg", 3, "年底财富换锚四步闭环：散户怎么被锁死五年", "破1.5%拉满焦虑 → R2回撤逼割肉 → 开门红3.5%锁5年 → 机构底部捡筹码"),
+            "P04": ("t_fx_spread_trap.jpg", 4, "2027跨年两大资金暗雷：汇兑双杀与开门红假锁息", "中美利差倒挂超3.3%忌追高溢价QDII · 分红险合同保底仅1.5%退保亏三成"),
+            "P05": ("t_corp_refinance.jpg", 5, "老板必看：超低利率窗口的 2 个确定性财务机会", "低息信贷置换4%-5%高息旧贷升级产线 + 同业存单配逆回购阶梯收益翻倍"),
+            "P06": ("t_dividend_landlord.jpg", 6, "普通家庭4条稳健换仓铁律：一页守住血汗钱", "R2纯债坑底不乱割 · 存单转让区捡漏 · 免税A股红利低波 · 拒签5年分红险"),
+            "P07": ("t_cd_transfer_pick.jpg", 7, "珍藏转发卡：1.49%时代家庭存钱与防割速查总表", "建议截图保存或一键转进家族群 · 爸妈年底去银行转存前必看"),
+            "P08": ("t_bond_seesaw.jpg", 8, "终章铁律：利率越低镰刀越快，别为2%利息赔30%本金", "老雷拆暗账 · 明年央行降准降息落地第一时间替你拆真账"),
+        },
+        "p01_giant": {
+            "kicker_pill": "2026.12.15 历史首次破位 · 中国无风险利率大换锚",
+            "line1": "10年国债首破1.5%！",
+            "line2": "万亿理财反向大逃离",
+            "pill_l": ("散户单月赎回 -1万亿", ORANGE),
+            "pill_r": ("顶级机构疯抢 1.49%", GREEN),
+            "terminal_badge": "10年期国债历史破位实况 · 利率跳水 vs 机构抢筹",
+            "b01_photo": "t_wealth_redeem.jpg",
+            "b01_photo_badge": "万亿理财赎回潮",
+            "b01_photo_cap": "散户见净值回撤恐慌割肉 · 机构暗中扫货",
+            "chart": {
+                "title": "中国10年期国债收益率历史跳水 (%)",
+                "y_range": (1.20, 3.45),
+                "threshold": 1.50,
+                "threshold_label": "1.50% 历史大关",
+                "points": [
+                    ("21年", 3.20),
+                    ("23年", 2.72),
+                    ("24年", 2.28),
+                    ("25年", 1.82),
+                    ("12.15", 1.49),
+                ],
+                "break_badge": "1.490% 史上首破!",
+                "inst_badge": "机构买盘激增 >>",
+            },
+            "metrics": [
+                ("10年国债盘中新低", "1.490%", "史上首次跌穿 1.5% 关口", RED),
+                ("银行理财单月缩水", "-1.0 万亿", "R2波动散户坑底排队赎回", ORANGE),
+            ],
+            "reveal_kw": "先亮一半底牌",
+            "suspense_prompt": "? 反常识悬念：利息不到 1.5%，顶级机构到底在疯抢什么？",
+            "reveal_title": "★ 第一层底牌：债券价格与利率成「反向跷跷板」",
+            "reveal_formula": "抢跑2027降准降息 >> 利率继续跌 = 手里老国债价格暴涨！",
+            "b02": {
+                "title": "更凶险的第二层暗坑：刚割在理财坑底，转头被锁死5年！",
+                "photo": "t_step3_five_year_lock.jpg",
+                "badge": "年底开门红锁息坑",
+                "cap": "演示3.5%引流 · 合同保底仅1.5%退保亏三成",
+                "cards": [
+                    ("第一刀 坑底误割R2", "债市短期震荡把带血筹码送机构", ORANGE),
+                    ("第二刀 转存锁死5年", "开门红演示3.5%，前3年退保亏30%", RED),
+                    ("破局表 4分钟全拆清", "四步收割闭环 + 单页4招稳健换仓", GREEN),
+                ],
+                "banner": "★ 年底去银行前必存 · 新朋友进主页《老雷拆暗账》合集连看 ★",
+            },
+        },
+        "p02": (
+            ("真账 01 · 债券跷跷板", "利率跌 = 老债价格涨 · 机构抢跑明年宽松", "抢跑降准降息", "赚资本利得差价", "t_bond_seesaw.jpg", "债券价格反向跷跷板", "中央定调2027适度宽松 · 若利率跌向1.2%老国债价格直接大涨", GREEN),
+            ("真账 02 · 万亿赎回潮", "打破刚兑后R2短期回撤 · 散户坑底送筹码", "单月 -1.0万亿", "最低点恐慌割肉", "t_wealth_redeem.jpg", "银行理财净值波动", "散户把短期债市震荡当亏本金 · 排队赎回恰好成全机构抄底", ORANGE),
+        ),
+        "p03": {
+            "quote": "★ 扎心真相：你在R2坑底割肉赎回的钱，转身在柜台被锁进五年分红险！ ★",
+            "hub_title": ("财富换锚", "收割闭环"),
+            "step_media": [
+                ("t_step1_low_rate.jpg", "STEP 01 · 破1.5%拉满利息焦虑", "国债与大行定存双双跌进1字头，存款人集体恐慌", CYAN),
+                ("t_step2_panic_sell.jpg", "STEP 02 · R2回撤逼散户坑底割肉", "债市震荡引发稳健理财净值回撤，散户最低点排队赎回", GOLD),
+                ("t_step3_five_year_lock.jpg", "STEP 03 · 开门红演示3.5%锁5年", "银行柜台顺势推分红险截胡现金，本金锁死五年", ORANGE),
+                ("t_step4_inst_scoop.jpg", "STEP 04 · 机构底部抄走好筹码", "机构低位捡走优质债与高股息资产，坐享明年降息红利", RED),
+            ],
+            "nodes": [
+                ("#01 破1.5%制造焦虑", "定存国债进1字头", "无风险收益缩水拉满恐慌", CYAN),
+                ("#02 R2回撤坑底割肉", "单月赎回近1万亿", "净值微跌吓得散户最低点抛售", GOLD),
+                ("#03 开门红截胡锁5年", "演示3.5%假锁息", "合同保底仅1.5%，锁死流动性", ORANGE),
+                ("#04 机构抄底吃红利", "低位扫货债+红利", "坐享2027适度宽松资产溢价", RED),
+            ],
+        },
+        "p04": (
+            ("暗雷 01 · 跨海追息坑", "美联储4.25%倒挂超3.3% · 忌追高溢价QDII", "利差倒挂 >3.3%", "超5%溢价接盘双杀", "t_fx_spread_trap.jpg", "汇兑与场内高溢价", "盲目换汇或抢高溢价跨境基金 · 汇率一波动利息不够填本金坑", ORANGE),
+            ("暗雷 02 · 开门红锁息", "演示3.5%不写进合同 · 写死保底仅 1.5%", "前3年退保 -30%", "五年封闭锁死资金", "t_insure_fineprint.jpg", "银保分红险合同暗款", "浮动分红全靠演示 · 家里一旦急用钱提前退保直接砍三成本金", RED),
+        ),
+        "p05": (
+            ("企业 01", "趁历史最低利率窗口：低息信贷置换4%-5%高息旧贷", "立省财务利息", "锁低息长钱升产线", "t_corp_refinance.jpg", "企业债务低息置换", "果断用超低成本经营贷置换旧高息负债 · 轻装升级核心设备", GOLD),
+            ("企业 02", "司库阶梯管理：短久期同业存单 + 月末季末国债逆回购", "闲钱收益翻 1 倍", "告别0.2%趴账活期", "t_corp_repo_ladder.jpg", "企业闲置现金阶梯", "零本金信用风险 · 把趴在账上睡大觉的流动资金安全盘活", CYAN),
+        ),
+        "p06": [
+            ("铁律 01", "底层健康的R2纯债理财，别在波动坑底瞎割肉", "核心动作：看清持仓久期，拒在最低点送筹码", "t_wealth_redeem.jpg", "坑底别乱割", CYAN),
+            ("铁律 02", "保本钱去手机银行「大额存单转让区」捡漏老高息", "核心动作：接盘急用钱转让存单+配储蓄国债", "t_cd_transfer_pick.jpg", "转让区捡漏", GREEN),
+            ("铁律 03", "3年以上长钱配持股满1年免税的A股红利低波", "核心动作：吃国债3倍股息率，稳当金融房东", "t_dividend_landlord.jpg", "免税吃股息", GOLD),
+            ("铁律 04", "银行遇「保底+分红锁5年」转身走，ETF溢价<1.5%", "核心动作：守住流动性，绝不接盘高溢价QDII", "t_insure_fineprint.jpg", "柜台防忽悠", RED),
+        ],
+        "p07_poster": {
+            "ribbon": "★ 建议截图保存 · 直接转发进【相亲相爱一家人群】爸妈年底转存必看 ★",
+            "poster_title": "10年国债破1.5%时代：2027家庭存钱防割总表",
+            "poster_sub": "年底定存到期去银行前花 15 秒核对 · 守住本金流动性、不当开门红冤大头",
+            "rows": [
+                ("【稳拿】已持理财", "R1/R2纯债基", "底层为国债/政策性金融债的R2纯债理财，短期净值波动别在坑底割肉", "债市震荡非本金违约；最低点恐慌赎回等于把折价筹码白送给机构", "✓ 稳住别乱割", CYAN),
+                ("【捡漏】保本锁息", "存单转让+国债", "打开手机银行搜「大额存单 → 转让专区」捡漏别人急用钱出让的老高息单", "享受50万存款保险兜底，比直接去柜台存1.3%普通三年死期多拿一截利息", "✓ 无风险锁息", GREEN),
+                ("【长钱】免税股息", "A股红利低波", "3年以上不用的闲钱，分批配置持股满1年免征红利税的A股红利低波指数", "水电银行公用事业现金牛股息率约4.5%-5.5%，是1.49%国债的三倍（避开20%港股税）", "✓ 3倍股息锚", GOLD),
+                ("【排雷】跨海追息", "美元定存/QDII", "警惕4.25%美元高息诱惑与场内溢价率超1.5%的跨境ETF/QDII基金", "花106元抢100元净值叠加汇率波动风险，极易赚了利息亏掉汇兑和溢价本金", "! 溢价>1.5%勿碰", ORANGE),
+                ("【禁区】柜台截胡", "开门红5年分红险", "凡把存款包装成「锁息3.5% = 保底+浮动分红、锁死5年不能取」一律拒签", "写进合同的保底利率仅约1.5%，前3-5年急用钱退保本金直接折损近30%！", "✕ 当场转身走", RED),
+            ],
+            "mantra_1": "年底去银行一秒保命口诀：问清是「存款保险兜底真存款」还是「五年期银保分红险」！",
+            "mantra_2": "利率跌破 1.5% 时代：宁可少赚 1% 浮动演示息，绝不锁死 5 年赔掉 30% 本金！",
+            "share_hint": "点右下角【转发】发进家族群 · 拦住爸妈年底签错一张单立省几万块",
+        },
+        "p08": {
+            "photo": "t_dividend_landlord.jpg",
+            "badge": "老雷拆暗账 · 2027降息周期铁律",
+            "cap": "聪明钱博降息资产重估 · 老实人先守住流动性与真现金流",
+            "maxim": ["利率越低镰刀越快，聪明钱在赚降息差价", "老实人千万别为多贪 2% 利息赔掉 30% 本金"],
+            "cta1": "★ 点关注把老雷留在你的列表里 ★",
+            "cta2": "明年央行降准降息一落地 · 老雷第一时间替你盯盘拆真账！",
+        },
+    },
 }
 
 
@@ -1429,19 +1844,29 @@ def render_frame(
     frame = bg_cache[ck].copy()
 
     show_persona = (bid == "B02") and (0.0 <= (t - beat["start_s"]) <= 3.2)
-    draw_header_and_subtitle(frame, is_16x9, spec["stamp"], p_num, p_title, p_kick, beat["subtitle"], show_persona)
+    is_giant_p01 = (page == "P01") and ("p01_giant" in spec)
+    draw_header_and_subtitle(
+        frame, is_16x9, spec["stamp"], p_num, p_title, p_kick, beat["subtitle"], show_persona, hide_title=is_giant_p01
+    )
     d = ImageDraw.Draw(frame, "RGBA")
 
     if not is_16x9:
         cx0, cx1 = 80, 948
-        cy0 = 260 if show_persona else 220
+        if is_giant_p01:
+            cy0 = 160 if show_persona else 112
+        else:
+            cy0 = 260 if show_persona else 220
         cy1 = 1404
     else:
         cx0, cx1 = 96, 1824
-        cy0, cy1 = 160, 896
+        cy0 = 90 if is_giant_p01 else 160
+        cy1 = 896
     cw = cx1 - cx0
 
     if page == "P01":
+        if is_giant_p01:
+            draw_p01_giant_macro_hook(ep_dir, frame, spec["p01_giant"], t, beat, b_prog, is_16x9, cx0, cx1, cy0, cy1)
+            return frame
         hm = spec["p01_hammer"]
         bd = spec["p01_board"]
         b2 = spec["p01_b02"]
