@@ -1,23 +1,73 @@
 #!/usr/bin/env python3
-"""Auto-publish an approved scheme to Douyin (9:16), Xiaohongshu (9:16), and Bilibili (16:9). Skips Kuaishou."""
+"""Pure-Douyin One-Click Auto-Publisher (ego-browser v2.3.1).
+
+Publishes an approved episode ONLY to Douyin (Xiaohongshu, Bilibili, and Kuaishou permanently disabled):
+1. Uploads local 1080x1920 30fps full-HD master (output.mp4);
+2. Fills <=30-char title, video chapters, and up to 5 interactive #hashtag pills;
+3. Selects collection 《老雷拆暗账 · 第一季》;
+4. Uploads both vertical 3:4 (cover_9x16.png) and horizontal 4:3 (cover_16x9.png) viral covers;
+5. Asserts ZERO AI-generation declaration (Rule 1) and clicks 发布;
+6. Opens the newly published Douyin video URL, posts the natural starter comment, closes temporary tab,
+   marks status="published" in schemes_data.json, rebuilds cloud_dist, git pushes, and fires macOS notification.
+"""
+from __future__ import annotations
+
 import json
+import os
+import re
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JOBS_PATH = ROOT / "review_studio" / "revision_jobs.json"
 SCHEMES_PATH = ROOT / "review_studio" / "schemes_data.json"
+BUILD_DIST_PY = ROOT / "review_studio" / "build_cloudflare_dist.py"
+
+LAUNCH_ENV = dict(os.environ)
+LAUNCH_ENV["PATH"] = (
+    f"{Path.home() / '.local/bin'}:/opt/homebrew/bin:/usr/local/bin:"
+    + LAUNCH_ENV.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+)
+
+
+def notify_macos(subtitle: str, message: str) -> None:
+    script = (
+        f'display notification {json.dumps(message, ensure_ascii=False)} '
+        f'with title "老雷拆暗账 · 抖音发布" '
+        f'subtitle {json.dumps(subtitle, ensure_ascii=False)} sound name "Glass"'
+    )
+    subprocess.run(["osascript", "-e", script], check=False, capture_output=True, env=LAUNCH_ENV)
 
 
 def update_job(sid: str, **fields) -> None:
-    jobs = json.loads(JOBS_PATH.read_text(encoding="utf-8")) if JOBS_PATH.exists() else {"batch_status": "idle", "schemes": {}}
-    jobs["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    jobs = (
+        json.loads(JOBS_PATH.read_text(encoding="utf-8"))
+        if JOBS_PATH.exists()
+        else {"batch_status": "idle", "schemes": {}}
+    )
+    now_full = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    jobs["updated_at"] = now_full
+    if fields.get("status") in ("published", "error"):
+        jobs["batch_status"] = "idle"
+    else:
+        jobs["batch_status"] = "running"
     sjob = jobs.setdefault("schemes", {}).setdefault(sid, {})
     sjob.update(fields)
     sjob["updated_at"] = datetime.now().strftime("%H:%M:%S")
-    JOBS_PATH.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
+    JOBS_PATH.write_text(json.dumps(jobs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def run_ego(code: str, timeout_s: int = 180) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["ego-browser", "nodejs", "-e", code],
+        text=True,
+        capture_output=True,
+        timeout=timeout_s,
+        env=LAUNCH_ENV,
+    )
 
 
 def main() -> int:
@@ -25,195 +75,283 @@ def main() -> int:
         print("Usage: auto_publish.py <scheme_id>", file=sys.stderr)
         return 1
     sid = sys.argv[1]
-    schemes = json.loads(SCHEMES_PATH.read_text(encoding="utf-8")).get("schemes", [])
+    data = json.loads(SCHEMES_PATH.read_text(encoding="utf-8"))
+    schemes = data.get("schemes", [])
     scheme = next((s for s in schemes if s["id"] == sid), None)
     if not scheme:
         update_job(sid, status="error", stage=f"未找到方案 {sid}")
         return 1
 
     repo_path = ROOT / scheme["repo_path"]
-    v9x16 = str(repo_path / "output.mp4")
-    v16x9 = str(repo_path / "output_16x9.mp4")
-    if not Path(v16x9).exists():
-        v16x9 = v9x16
-    c9x16 = str(repo_path / "cover_9x16.png") if (repo_path / "cover_9x16.png").exists() else ""
-    c16x9 = str(repo_path / "cover_16x9.png") if (repo_path / "cover_16x9.png").exists() else ""
-
-    meta = scheme.get("douyin_meta", {})
-    full_title = meta.get("title") or scheme["topic_title"]
-    dy_title = full_title[:30]
-    xhs_title = full_title[:20]
-    tags = meta.get("hashtags", "")
-    chapters = "\n".join(scheme.get("chapters") or [])
-    desc_parts = [scheme.get("topic_title", full_title)]
-    if chapters:
-        desc_parts.append(chapters)
-    if tags:
-        desc_parts.append(tags)
-    desc = "\n".join(desc_parts).strip()
-    bili_tags = [t.lstrip("#").strip() for t in tags.split() if t.strip()][:5] or ["宏观暗账", "老雷拆暗账", "财经"]
-
-    update_job(sid, status="publishing", stage="1/3 正在上传至抖音(9:16)、小红书(9:16)、B站(16:9)...")
-
-    js_script = f"""
-let task;
-for (const id of ["auto-publish", 19, 8, 7]) {{
-  try {{ task = await takeOverTaskSpace(id); break; }} catch (_) {{}}
-}}
-if (!task) {{
-  task = await taskSpace("auto-publish");
-  if (task.ownership === "user") {{
-    task = await takeOverTaskSpace(task.spaceId);
-  }}
-}}
-const pages = await task.pages();
-const urls = await Promise.all(pages.map(async p => ({{ label: p.label, url: await p.url() }})));
-
-async function getOrOpen(match, targetUrl) {{
-  const found = urls.find(u => u.url.includes(match));
-  const p = found ? pages.find(x => x.label === found.label) : await task.newPage();
-  await p.goto(targetUrl, {{ waitUntil: "domcontentloaded", timeout: 25000 }});
-  return p;
-}}
-
-const v9x16 = {json.dumps(v9x16)};
-const v16x9 = {json.dumps(v16x9)};
-const c9x16 = {json.dumps(c9x16)};
-const c16x9 = {json.dumps(c16x9)};
-const dyTitle = {json.dumps(dy_title, ensure_ascii=False)};
-const fullTitle = {json.dumps(full_title, ensure_ascii=False)};
-const xhsTitle = {json.dumps(xhs_title, ensure_ascii=False)};
-const desc = {json.dumps(desc, ensure_ascii=False)};
-const biliTags = {json.dumps(bili_tags, ensure_ascii=False)};
-
-const dy = await getOrOpen("creator.douyin.com", "https://creator.douyin.com/creator-micro/content/upload");
-const xhs = await getOrOpen("creator.xiaohongshu.com", "https://creator.xiaohongshu.com/publish/publish");
-const bili = await getOrOpen("member.bilibili.com", "https://member.bilibili.com/platform/upload/video/frame");
-await dy.waitForTimeout(3000);
-
-await dy.setInputFiles('input[type="file"]', v9x16);
-await xhs.setInputFiles('input[type="file"]', v9x16);
-await bili.evaluate(() => {{
-  const el = Array.from(document.querySelectorAll('input[type="file"]')).find(i => (i.accept || '').includes('mp4'));
-  if (el) el.setAttribute('data-auto-pub', '1');
-}});
-await bili.setInputFiles('input[type="file"][data-auto-pub="1"]', v16x9);
-await dy.waitForTimeout(10000);
-
-// 1. Xiaohongshu fill & submit
-await xhs.fill('input[placeholder="填写标题会有更多赞哦"]', xhsTitle);
-await xhs.fill('div[contenteditable="true"]', desc);
-await xhs.waitForTimeout(600);
-await xhs.evaluate(() => {{
-  const sp = Array.from(document.querySelectorAll('span.btn-text')).find(e => e.innerText && e.innerText.trim() === '发布笔记');
-  if (sp) (sp.closest('button') || sp).click();
-}});
-await xhs.waitForTimeout(3000);
-console.log("XHS_URL:", await xhs.url());
-
-// 2. Bilibili fill, tags, cover & submit (no AI declaration)
-await bili.fill('input[placeholder="请输入稿件标题"]', fullTitle);
-await bili.fill('div[contenteditable="true"]', desc);
-for (const tag of biliTags) {{
-  await bili.fill('input[placeholder="按回车键Enter创建标签"]', tag);
-  await bili.press('input[placeholder="按回车键Enter创建标签"]', "Enter");
-  await bili.waitForTimeout(200);
-}}
-await bili.evaluate(() => window.scrollTo(0, 200));
-await bili.waitForTimeout(800);
-await bili.mouse.click(575, 520, {{ label: "Select Bilibili cover" }});
-await bili.waitForTimeout(1000);
-await bili.evaluate(() => {{
-  const el = document.querySelector('.submit-add');
-  if (el) el.scrollIntoView({{ block: 'center' }});
-}});
-await bili.waitForTimeout(500);
-await bili.click('.submit-add', {{ label: "Submit Bilibili video" }});
-await bili.waitForTimeout(3000);
-const bOk = await bili.evaluate(() => (document.body.innerText || "").includes("稿件投递成功"));
-console.log("BILI_OK:", bOk);
-
-// 3. Douyin wait for upload completion, fill, collection, AI declaration & submit
-await dy.fill('input[placeholder="填写作品标题，为作品获得更多流量"]', dyTitle);
-await dy.fill('div[contenteditable="true"]', desc);
-for (let i = 0; i < 20; i++) {{
-  const ready = await dy.evaluate(() => {{
-    const t = document.body.innerText || "";
-    return t.includes("上传成功") || t.includes("重新上传");
-  }});
-  if (ready) break;
-  await dy.waitForTimeout(2000);
-}}
-await dy.evaluate(() => {{
-  const col = Array.from(document.querySelectorAll('span, div')).find(e => e.offsetParent !== null && e.innerText && e.innerText.trim() === '请选择合集');
-  if (col) col.click();
-}});
-await dy.waitForTimeout(600);
-await dy.evaluate(() => {{
-  const item = Array.from(document.querySelectorAll('span, div, li')).find(e => e.offsetParent !== null && e.innerText && e.innerText.includes('老雷拆暗账'));
-  if (item) item.click();
-}});
-await dy.waitForTimeout(500);
-// Upload viral 3:4 custom cover (Rule 20) if present
-if (c9x16) {{
-  await dy.mouse.click(20, 200);
-  await dy.waitForTimeout(400);
-  const rect = await dy.evaluate(() => {{
-    const el = [...document.querySelectorAll("div")].find(d => (d.innerText || "").includes("竖封面3:4") && d.className.includes("coverControl"));
-    if (!el) return null;
-    el.scrollIntoView({{ block: "center" }});
-    const r = el.getBoundingClientRect();
-    return {{ x: r.left + r.width / 2, y: r.top + r.height / 2 }};
-  }});
-  if (rect) {{
-    await dy.mouse.move(rect.x, rect.y);
-    await dy.waitForTimeout(400);
-    await dy.mouse.click(rect.x, rect.y, {{ label: "Open Douyin 3:4 cover modal" }});
-    await dy.waitForTimeout(1800);
-    await dy.evaluate(() => {{
-      const tabs = [...document.querySelectorAll("div, span, button")].filter(el => /上传封面/.test((el.innerText || "").trim()) && el.innerText.trim().length < 12 && el.getBoundingClientRect().width > 0);
-      tabs.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
-      if (tabs[0]) tabs[0].click();
-    }});
-    await dy.waitForTimeout(800);
-    const hasImg = await dy.evaluate(() => {{
-      const dropEl = [...document.querySelectorAll("div, span")].find(d => (d.innerText || "").includes("点击上传文件") && d.innerText.length < 40 && d.getBoundingClientRect().width > 0);
-      let cur = dropEl;
-      for (let i = 0; i < 6 && cur; i++) {{
-        const inp = cur.querySelector('input[type="file"]');
-        if (inp) {{ inp.setAttribute("data-dy-cover", "1"); return true; }}
-        cur = cur.parentElement;
-      }}
-      return false;
-    }});
-    if (hasImg) {{
-      await dy.setInputFiles('input[data-dy-cover="1"]', c9x16);
-      await dy.waitForTimeout(3000);
-      await dy.evaluate(() => {{
-        const btns = [...document.querySelectorAll("button")].filter(b => (b.innerText || "").trim() === "完成" && b.getBoundingClientRect().width > 0 && !b.disabled);
-        if (btns.length > 0) btns[btns.length - 1].click();
-      }});
-      await dy.waitForTimeout(1500);
-    }}
-  }}
-}}
-await dy.evaluate(() => {{
-  const pub = Array.from(document.querySelectorAll('button')).find(b => b.offsetParent !== null && (b.innerText || '').trim() === '发布');
-  if (pub) pub.click();
-}});
-await dy.waitForTimeout(4000);
-console.log("DOUYIN_URL:", await dy.url());
-await task.handOff();
-"""
-    r = subprocess.run(["ego-browser", "nodejs"], input=js_script, text=True, capture_output=True)
-    print(r.stdout)
-    if r.returncode != 0:
-        print(r.stderr, file=sys.stderr)
-        update_job(sid, status="error", stage=f"三平台发布异常: {r.stderr.strip()[:140]}")
+    v9x16_p = repo_path / "output.mp4"
+    if not v9x16_p.is_file():
+        v9x16_p = repo_path / "preview.mp4"
+    if not v9x16_p.is_file():
+        update_job(sid, status="error", stage=f"未找到本机视频文件: {repo_path}/output.mp4")
         return 1
 
-    update_job(sid, status="published", stage="✓ 已发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）")
-    return 0
+    c9_p = repo_path / "cover_9x16.png"
+    c16_p = repo_path / "cover_16x9.png"
+    c9x16 = str(c9_p) if c9_p.is_file() else ""
+    c16x9 = str(c16_p) if c16_p.is_file() else c9x16
+
+    meta = scheme.get("douyin_meta", {})
+    full_title = (meta.get("title") or scheme.get("topic_title") or scheme.get("short_name") or "").strip()
+    dy_title = full_title[:30]
+    lead_desc = (meta.get("description") or scheme.get("topic_title") or full_title).strip()
+    chapters = [c.strip() for c in (scheme.get("chapters") or []) if c.strip()]
+    body_lines = "\n".join([lead_desc, *chapters]).strip() + "\n"
+
+    raw_tags = meta.get("hashtags", "")
+    tags = [t.lstrip("#").strip() for t in re.split(r"[\s#]+", raw_tags) if t.lstrip("#").strip()][:5]
+    pinned_comment = (meta.get("pinned_comment") or "").strip()
+    space_name = f"dy-pub-{sid.lower()}-{int(time.time())}"
+
+    try:
+        # Stage 1: Upload HD master video
+        update_job(sid, status="publishing", stage="1/4 正在上传本机 1080p30 高清母版至抖音创作者中心...")
+        js_upload = f"""
+const task = await createTaskSpace({json.dumps(space_name)});
+const dy = task.page("p1");
+await dy.goto("https://creator.douyin.com/creator-micro/content/upload");
+await dy.waitForFunction(() => document.body && document.body.innerText.length > 40, undefined, {{ timeout: 20000 }});
+const curUrl = await dy.url();
+if (curUrl.includes("login") || !(await dy.evaluate(() => !!document.querySelector('input[type="file"]')))) {{
+  throw new Error("抖音创作者中心未登录，请先在 ego-browser 登录 creator.douyin.com");
+}}
+await dy.setInputFiles('css=input[type="file"]', {json.dumps(str(v9x16_p))});
+await dy.waitForFunction(
+  () => {{
+    const t = document.body.innerText || "";
+    return location.href.includes("/content/post/video") && (t.includes("重新上传") || t.includes("上传成功") || t.includes("预览视频"));
+  }},
+  undefined,
+  {{ timeout: 120000 }}
+);
+console.log("UPLOAD_READY");
+"""
+        r1 = run_ego(js_upload, timeout_s=150)
+        if r1.returncode != 0 or "UPLOAD_READY" not in r1.stdout:
+            err = (r1.stderr or r1.stdout).strip().splitlines()[-1] if (r1.stderr or r1.stdout).strip() else "上传超时"
+            raise RuntimeError(f"上传阶段失败: {err[:140]}")
+
+        # Stage 2: Fill title, chapters, 5 hashtags, collection & upload 3:4 + 4:3 viral covers
+        update_job(sid, status="publishing", stage="2/4 母版上传完成，正在填写标题章节、挂载合集与竖/横双封面...")
+        js_fill_and_submit = f"""
+const task = await useTaskSpace({json.dumps(space_name)});
+const dy = task.page("p1");
+
+await dy.fill('css=input[placeholder*="填写作品标题"]', {json.dumps(dy_title, ensure_ascii=False)});
+await dy.click('css=div[contenteditable="true"]');
+await dy.keyboard.insertText({json.dumps(body_lines, ensure_ascii=False)});
+for (const tg of {json.dumps(tags, ensure_ascii=False)}) {{
+  await dy.keyboard.insertText("#" + tg);
+  await dy.keyboard.press("Space");
+}}
+await dy.click('css=input[placeholder*="填写作品标题"]');
+
+// Mount collection 《老雷拆暗账》 if available
+const hasCol = await dy.evaluate(() => [...document.querySelectorAll("div, span")].some(e => (e.innerText || "").trim() === "请选择合集" && e.offsetParent !== null));
+if (hasCol) {{
+  await dy.click('text="请选择合集"');
+  await dy.waitForFunction(
+    () => [...document.querySelectorAll("div, span, li")].some(e => e.offsetParent !== null && (e.innerText || "").includes("老雷拆暗账")),
+    undefined,
+    {{ timeout: 6000 }}
+  ).catch(() => {{}});
+  await dy.evaluate(() => {{
+    const opts = [...document.querySelectorAll("div, span, li")].filter(
+      e => e.offsetParent !== null && (e.innerText || "").includes("老雷拆暗账") && (e.innerText || "").trim().length < 30
+    );
+    opts.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
+    if (opts[0]) opts[0].click();
+  }});
+}}
+
+async function uploadInCoverModal(filePath) {{
+  if (!filePath) return;
+  const tagged = await dy.evaluate(() => {{
+    let drop = [...document.querySelectorAll("div, span")].find(
+      d => (d.innerText || "").includes("点击上传文件") && d.innerText.length < 40 && d.getBoundingClientRect().width > 0
+    );
+    if (!drop) {{
+      const tabs = [...document.querySelectorAll("div, span")].filter(
+        el => (el.innerText || "").trim() === "上传封面" && el.getBoundingClientRect().width > 0
+      );
+      tabs.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
+      if (tabs[0]) tabs[0].click();
+    }}
+    drop = [...document.querySelectorAll("div, span")].find(
+      d => (d.innerText || "").includes("点击上传文件") && d.innerText.length < 40 && d.getBoundingClientRect().width > 0
+    );
+    document.querySelectorAll("[data-cur-cover]").forEach(e => e.removeAttribute("data-cur-cover"));
+    let cur = drop;
+    for (let i = 0; i < 7 && cur; i++) {{
+      const inp = cur.querySelector("input[type=file]");
+      if (inp) {{ inp.setAttribute("data-cur-cover", "1"); return true; }}
+      cur = cur.parentElement;
+    }}
+    return false;
+  }});
+  if (tagged) {{
+    await dy.setInputFiles('css=input[data-cur-cover="1"]', filePath);
+    await dy.waitForFunction(
+      () => {{
+        const b = [...document.querySelectorAll("button")].find(x => (x.innerText || "").trim() === "完成");
+        return b && !b.disabled;
+      }},
+      undefined,
+      {{ timeout: 18000 }}
+    );
+  }}
+}}
+
+const c9 = {json.dumps(c9x16)};
+const c16 = {json.dumps(c16x9)};
+if (c9) {{
+  const rect = await dy.evaluate(() => {{
+    const label = [...document.querySelectorAll("div, span")].find(
+      d => (d.innerText || "").trim() === "竖封面3:4" && d.getBoundingClientRect().width > 0
+    );
+    const box = label ? label.parentElement : null;
+    if (!box) return null;
+    box.scrollIntoView({{ block: "center" }});
+    const r = box.getBoundingClientRect();
+    return {{ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2 - 12) }};
+  }});
+  if (rect) {{
+    await dy.mouse.move(rect.x, rect.y, {{ label: "hover Douyin 3:4 cover" }});
+    await dy.mouse.click(rect.x, rect.y, {{ label: "open Douyin cover modal" }});
+    await dy.waitForFunction(() => (document.body.innerText || "").includes("上传封面"), undefined, {{ timeout: 10000 }});
+    await uploadInCoverModal(c9);
+    if (c16) {{
+      const switched = await dy.evaluate(() => {{
+        const b = [...document.querySelectorAll("button")].find(x => (x.innerText || "").includes("设置横封面") && x.getBoundingClientRect().width > 0);
+        if (b) {{ b.click(); return true; }}
+        return false;
+      }});
+      if (switched) {{
+        await dy.waitForFunction(() => (document.body.innerText || "").includes("横封面预览"), undefined, {{ timeout: 8000 }}).catch(() => {{}});
+        await dy.evaluate(() => {{
+          const tabs = [...document.querySelectorAll("div, span")].filter(el => (el.innerText || "").trim() === "上传封面" && el.getBoundingClientRect().width > 0);
+          tabs.sort((a, b) => a.innerHTML.length - b.innerHTML.length);
+          if (tabs[0]) tabs[0].click();
+        }});
+        await dy.waitForFunction(() => [...document.querySelectorAll("div, span")].some(d => (d.innerText || "").includes("点击上传文件") && d.getBoundingClientRect().width > 0), undefined, {{ timeout: 8000 }}).catch(() => {{}});
+        await uploadInCoverModal(c16);
+      }}
+    }}
+    await dy.evaluate(() => {{
+      const btns = [...document.querySelectorAll("button")].filter(b => (b.innerText || "").trim() === "完成" && b.getBoundingClientRect().width > 0 && !b.disabled);
+      if (btns.length) btns[btns.length - 1].click();
+    }});
+    await dy.waitForFunction(() => !document.querySelector("[role=dialog]"), undefined, {{ timeout: 12000 }}).catch(() => {{}});
+  }}
+}}
+
+// Rule 1 safety assertion: NEVER select AI generation declaration
+const aiDeclared = await dy.evaluate(() => {{
+  const body = document.body.innerText || "";
+  return body.includes("内容由AI生成") && !body.includes("请选择自主声明");
+}});
+if (aiDeclared) throw new Error("检测到意外勾选AI声明，已自动拦截发布");
+
+// Ensure video upload finished 100% before clicking 发布
+await dy.waitForFunction(
+  () => {{
+    const t = document.body.innerText || "";
+    return t.includes("重新上传") || t.includes("上传成功");
+  }},
+  undefined,
+  {{ timeout: 90000 }}
+);
+
+await dy.click('loc=role:button[name="发布"]');
+await dy.waitForFunction(
+  () => location.href.includes("/content/manage") || (document.body.innerText || "").includes("发布成功"),
+  undefined,
+  {{ timeout: 45000 }}
+);
+console.log("PUBLISHED_OK");
+"""
+        r2 = run_ego(js_fill_and_submit, timeout_s=180)
+        if r2.returncode != 0 or "PUBLISHED_OK" not in r2.stdout:
+            err = (r2.stderr or r2.stdout).strip().splitlines()[-1] if (r2.stderr or r2.stdout).strip() else "提交失败"
+            raise RuntimeError(f"封面/提交阶段失败: {err[:140]}")
+
+        # Stage 3: Locate live video URL on profile & post natural starter comment
+        update_job(sid, status="publishing", stage="3/4 抖音已发布成功！正在获取线上链接并写入自然首评...")
+        title_key = dy_title[:8]
+        video_url = ""
+        js_comment = f"""
+const task = await useTaskSpace({json.dumps(space_name)});
+const dy = task.page("p1");
+await dy.goto("https://www.douyin.com/user/self?showTab=post");
+await dy.waitForFunction(
+  (kw) => [...document.querySelectorAll('a[href*="/video/"]')].some(a => (a.innerText || "").includes(kw)),
+  {json.dumps(title_key, ensure_ascii=False)},
+  {{ timeout: 25000 }}
+).catch(() => {{}});
+const hit = await dy.evaluate((kw) => {{
+  const links = [...document.querySelectorAll('a[href*="/video/"]')].map(a => ({{
+    href: a.href.split("?")[0],
+    text: (a.innerText || "").trim(),
+  }}));
+  return links.find(x => x.text.includes(kw)) || links[0] || null;
+}}, {json.dumps(title_key, ensure_ascii=False)});
+if (hit && hit.href) {{
+  console.log("LIVE_VIDEO_URL=" + hit.href);
+  const cmt = {json.dumps(pinned_comment, ensure_ascii=False)};
+  if (cmt) {{
+    await dy.goto(hit.href);
+    await dy.waitForSelector("css=div.comment-input-inner-container", {{ timeout: 15000 }});
+    await dy.click("css=div.comment-input-inner-container");
+    await dy.waitForSelector('css=div.comment-input-inner-container div[contenteditable="true"]', {{ timeout: 8000 }});
+    await dy.keyboard.paste(cmt);
+    await dy.keyboard.press("Enter");
+    await dy.waitForFunction(() => !(document.body.innerText || "").includes("暂无评论"), undefined, {{ timeout: 12000 }}).catch(() => {{}});
+  }}
+}}
+"""
+        r3 = run_ego(js_comment, timeout_s=60)
+        for ln in (r3.stdout or "").splitlines():
+            if ln.startswith("LIVE_VIDEO_URL="):
+                video_url = ln.split("=", 1)[1].strip()
+
+        # Always close temporary ego-browser TaskSpace cleanly
+        run_ego(f'const task = await useTaskSpace({json.dumps(space_name)}); await task.finish({{ keep: [] }});', timeout_s=20)
+
+        # Stage 4: Update schemes_data.json -> published, rebuild cloud_dist & git push
+        update_job(sid, status="publishing", stage="4/4 正在回写线上状态并同步审片台...")
+        fresh = json.loads(SCHEMES_PATH.read_text(encoding="utf-8"))
+        for item in fresh.get("schemes", []):
+            if item.get("id") == sid:
+                item.setdefault("douyin_meta", {})["status"] = "published"
+                item["douyin_meta"]["published_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                if video_url:
+                    item["douyin_meta"]["published_url"] = video_url
+        SCHEMES_PATH.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        done_msg = f"✓ 已发布至抖音{(' · ' + video_url) if video_url else ''}"
+        update_job(sid, status="published", stage=done_msg, published_url=video_url)
+
+        subprocess.run([sys.executable, str(BUILD_DIST_PY)], cwd=str(ROOT), check=False, env=LAUNCH_ENV)
+        subprocess.run(["git", "-C", str(ROOT), "add", "review_studio/schemes_data.json", "review_studio/revision_jobs.json"], check=False, env=LAUNCH_ENV)
+        subprocess.run(["git", "-C", str(ROOT), "commit", "-m", f"chore(publish): mark scheme_{sid} as published on Douyin"], check=False, env=LAUNCH_ENV)
+        subprocess.run(["git", "-C", str(ROOT), "push", "origin", "main"], check=False, env=LAUNCH_ENV)
+        notify_macos(f"{scheme.get('short_name', sid)} 发布完成", done_msg)
+        return 0
+
+    except Exception as exc:
+        try:
+            run_ego(f'const task = await useTaskSpace({json.dumps(space_name)}); await task.finish({{ keep: [] }});', timeout_s=15)
+        except Exception:
+            pass
+        err_msg = f"抖音发布失败: {str(exc)[:160]}"
+        update_job(sid, status="error", stage=err_msg)
+        notify_macos(f"{scheme.get('short_name', sid)} 发布异常", err_msg)
+        print(err_msg, file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -49,22 +49,65 @@ function getCurrentScheme() {
 }
 
 async function detectLocalBridge() {
+  const topDot = document.getElementById("bridgeTopDot");
   if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
     localBridgeBase = "";
-    bridgeStatusHint.textContent = "已直连本机 Gemini 派单与发布通道";
+    bridgeStatusHint.textContent = "🟢 本机抖音直发通道已就绪";
+    if (topDot) topDot.textContent = "🟢 本机直发已连接";
     return true;
   }
   try {
     const r = await fetch("http://127.0.0.1:8765/api/state", { cache: "no-store" });
     if (r.ok) {
       localBridgeBase = "http://127.0.0.1:8765";
-      bridgeStatusHint.textContent = "已连接后台派单与发布通道";
+      bridgeStatusHint.textContent = "🟢 本机抖音直发通道已连接";
+      if (topDot) topDot.textContent = "🟢 本机直发已连接";
+      const liveState = await r.json().catch(() => null);
+      if (liveState && liveState.jobs) {
+        state.jobs = liveState.jobs;
+      }
       return true;
     }
   } catch (_) {}
   localBridgeBase = null;
-  bridgeStatusHint.textContent = "当前为纯静态浏览（点击将自动复制指令）";
+  bridgeStatusHint.textContent = "⚪ 未检测到本机桥接（点击将复制指令）";
+  if (topDot) topDot.textContent = "⚪ 离线模式";
   return false;
+}
+
+let pollTimer = null;
+function startJobPolling(targetSchemeId) {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    if (localBridgeBase === null) return;
+    try {
+      const r = await fetch(`${localBridgeBase}/api/state`, { cache: "no-store" });
+      if (!r.ok) return;
+      const fresh = await r.json();
+      if (fresh.jobs) state.jobs = fresh.jobs;
+      if (fresh.schemes) {
+        fresh.schemes.forEach((fs) => {
+          const cur = state.schemes.find((x) => x.id === fs.id);
+          if (cur && fs.douyin_meta) {
+            cur.douyin_meta.status = fs.douyin_meta.status;
+            if (fs.douyin_meta.published_url) cur.douyin_meta.published_url = fs.douyin_meta.published_url;
+          }
+        });
+      }
+      renderSidebar();
+      renderInspector();
+      const sjob = state.jobs && state.jobs.schemes && state.jobs.schemes[targetSchemeId];
+      if (sjob && (sjob.status === "published" || sjob.status === "error")) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        if (sjob.status === "published") {
+          showToast("🎉 已成功发布到抖音！");
+        } else {
+          showToast("⚠️ " + (sjob.stage || "发布异常"));
+        }
+      }
+    } catch (_) {}
+  }, 2500);
 }
 
 let previewBlob;
@@ -161,10 +204,34 @@ function renderInspector() {
   badge.className = `status-badge ${st}`;
   badge.textContent = statusLabel(st);
 
-  // Job status & feedback history
+  // Job status & published URL link
   const sjob = state.jobs && state.jobs.schemes && state.jobs.schemes[s.id];
+  const pubUrl = meta.published_url || (sjob && sjob.published_url) || "";
   if (sjob && sjob.stage) {
-    jobStatusLine.textContent = `⚡ ${sjob.stage} (${sjob.updated_at || ""})`;
+    jobStatusLine.textContent = "";
+    const span = document.createElement("span");
+    span.textContent = `⚡ ${sjob.stage} (${sjob.updated_at || ""}) `;
+    jobStatusLine.appendChild(span);
+    if (pubUrl && /^https:\/\/www\.douyin\.com\//.test(pubUrl)) {
+      const a = document.createElement("a");
+      a.href = pubUrl;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "打开抖音作品 ↗";
+      a.style.color = "#ffbe55";
+      a.style.marginLeft = "6px";
+      jobStatusLine.appendChild(a);
+    }
+    jobStatusLine.classList.remove("hidden");
+  } else if (st === "published" && pubUrl) {
+    jobStatusLine.innerHTML = "";
+    const a = document.createElement("a");
+    a.href = pubUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "✓ 已发布至抖音 · 点击查看线上作品 ↗";
+    a.style.color = "#36da8e";
+    jobStatusLine.appendChild(a);
     jobStatusLine.classList.remove("hidden");
   } else {
     jobStatusLine.classList.add("hidden");
@@ -325,29 +392,39 @@ document.getElementById("submitReviseBtn").onclick = async () => {
 
 document.getElementById("publishBtn").onclick = async () => {
   const s = getCurrentScheme();
-  if (!s || isDraft(s) || hasEdits(s)) return;
-  if (!confirm(`确认「${s.short_name}」审片无误，立即发布到抖音（9:16）、小红书（9:16）、B站（16:9）？`)) return;
+  if (!s) return;
+  const st = (s.douyin_meta && s.douyin_meta.status) || "draft";
+  if (st === "published") {
+    showToast("该期已发布到抖音");
+    return;
+  }
+  const sjob = state.jobs && state.jobs.schemes && state.jobs.schemes[s.id];
+  if (sjob && sjob.status === "publishing") {
+    showToast("正在后台发布中，请看下方进度条");
+    return;
+  }
+  if (!confirm(`确认「${s.short_name}」审片无误，立即在后台一键发布到抖音（自动上传本机 1080p30 母版 + 竖/横双封面 + 章节 + 零AI声明）？`)) return;
   if (localBridgeBase === null) await detectLocalBridge();
   if (localBridgeBase !== null) {
     try {
       const r = await fetch(`${localBridgeBase}/api/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scheme_id: s.id }),
+        body: JSON.stringify({ scheme_id: s.id, edits: editData(s) }),
       });
       const res = await r.json();
       if (r.ok && res.ok) {
         state.jobs = res.jobs || state.jobs;
-        if (s.douyin_meta) s.douyin_meta.status = "approved";
         renderAll();
-        showToast("✓ 已确认并启动全平台发布（抖音/小红书/B站，跳过快手）");
+        startJobPolling(s.id);
+        showToast("🚀 已启动本机后台静默发抖音，请稍候约 45 秒");
         return;
       }
     } catch (_) {}
   }
-  const clip = `确认方案 ${s.id}（${s.short_name}）没问题，立即发布到抖音、小红书、B站`;
+  const clip = `确认方案 ${s.id}（${s.short_name}）没问题，立即发布到抖音`;
   await navigator.clipboard.writeText(clip).catch(() => {});
-  showToast("已复制发布指令（发到聊天即刻发布）");
+  showToast("本机桥接未开启，已复制发布指令（发到聊天即刻发布）");
 };
 
 const $ = id => document.getElementById(id);
@@ -398,8 +475,7 @@ function saveEdit(s) {
     const base = JSON.stringify(originals.get(s.id));
     if (hasEdits(s)) localStorage.setItem(draftKey(s), JSON.stringify({base, data:editData(s)}));
     else localStorage.removeItem(draftKey(s));
-    $("saveState").textContent = "已保存到此浏览器";
-    $("publishBtn").disabled = hasEdits(s);
+    $("saveState").textContent = "已保存到此浏览器（点发布将自动带上修改）";
     return true;
   } catch {
     $("saveState").textContent = "保存失败，请导出备份";
@@ -439,10 +515,22 @@ function updateCaption() {
 
 function renderEditor(s) {
   $("editingTitle").textContent = s.short_name;
-  $("saveState").textContent = hasEdits(s) ? "已载入本机修改" : "修改自动保存到此浏览器";
-  $("publishBtn").disabled = hasEdits(s);
-  document.querySelector(".review-card").hidden = isDraft(s);
-  $("publishBtn").title = "多平台发布使用原始文案。如已改稿，请先导出确认。";
+  $("saveState").textContent = hasEdits(s) ? "已载入本机文案修改（发布时自动应用）" : "修改自动保存到此浏览器";
+  const st = (s.douyin_meta && s.douyin_meta.status) || "draft";
+  const sjob = state.jobs && state.jobs.schemes && state.jobs.schemes[s.id];
+  const isPublishing = !!(sjob && sjob.status === "publishing");
+  document.querySelector(".review-card").hidden = false;
+  if (st === "published") {
+    $("publishBtn").disabled = true;
+    $("publishBtn").textContent = "✓ 已发布到抖音";
+  } else if (isPublishing) {
+    $("publishBtn").disabled = true;
+    $("publishBtn").textContent = "⏳ 正在后台发布到抖音...";
+  } else {
+    $("publishBtn").disabled = false;
+    $("publishBtn").textContent = "✓ 确认没问题 · 一键发布到抖音";
+  }
+  $("publishBtn").title = "自动调用本机后台通道上传 1080p30 高清母版、竖横双封面、章节与首评至抖音（不勾选AI声明）";
   const script = !!s.beats?.length;
   document.querySelector('[data-panel="scriptPanel"]').hidden = !script;
   selectPanel(script ? "scriptPanel" : "postPanel");
@@ -514,5 +602,8 @@ $("copyAllMetaBtn").onclick = async () => {
   state = await (r.ok ? r : await fetch("/api/state")).json();
   state.schemes.forEach(readEdit);
   currentId = state.schemes.find(s => s.id === location.hash.slice(1))?.id || state.schemes[0].id;
+  await detectLocalBridge();
   renderAll();
+  const curJob = state.jobs && state.jobs.schemes && state.jobs.schemes[currentId];
+  if (curJob && curJob.status === "publishing") startJobPolling(currentId);
 })().catch(() => showToast("草稿加载失败，请刷新重试"));

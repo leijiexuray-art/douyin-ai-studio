@@ -581,17 +581,40 @@ class ReviewHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": "scheme_id required"})
                 return
             jobs = read_json(JOBS_PATH, {"batch_status": "idle", "summary": "", "schemes": {}})
+            existing_job = jobs.get("schemes", {}).get(sid, {})
+            if existing_job.get("status") == "publishing":
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "message": f"方案 {sid} 正在发布中，请稍候",
+                    "jobs": jobs,
+                })
+                return
+
+            # Persist any copy edits (title / description / hashtags / chapters / pinned_comment) made on Review Studio page
+            edits = body.get("edits")
+            if isinstance(edits, dict):
+                data = read_json(SCHEMES_PATH, {"schemes": []})
+                for s in data.get("schemes", []):
+                    if s.get("id") == sid:
+                        m = s.setdefault("douyin_meta", {})
+                        for k in ("title", "description", "hashtags", "pinned_comment"):
+                            if isinstance(edits.get(k), str) and edits[k].strip():
+                                m[k] = edits[k].strip()
+                        if isinstance(edits.get("chapters"), str):
+                            s["chapters"] = [ln.strip() for ln in edits["chapters"].splitlines() if ln.strip()]
+                        break
+                write_json(SCHEMES_PATH, data)
+
             jobs["batch_status"] = "running"
             jobs["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            jobs["summary"] = f"方案 {sid} 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）"
+            jobs["summary"] = f"方案 {sid} 已确认，正在后台自动发布至抖音（1080p30母版 + 竖/横双封面 + 零AI声明）"
             sjob = jobs.setdefault("schemes", {}).setdefault(sid, {})
             sjob.update({
                 "status": "publishing",
-                "stage": "正在自动发布至抖音(9:16)、小红书(9:16)、B站(16:9)（已跳过快手）",
+                "stage": "1/4 已启动本机抖音直发通道，正在准备上传 1080p30 高清母版...",
                 "updated_at": datetime.now().strftime("%H:%M:%S"),
             })
             write_json(JOBS_PATH, jobs)
-            auto_commit_review_files(f"chore(publish): confirm and publish scheme {sid}")
             subprocess.Popen(
                 [sys.executable, str(BASE_DIR / "auto_publish.py"), sid],
                 cwd=str(REPO_ROOT),
@@ -600,7 +623,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             )
             self._send_json(HTTPStatus.OK, {
                 "ok": True,
-                "message": f"方案 {sid} 已确认，正在自动发布至抖音 / 小红书 / B站（已跳过快手）",
+                "message": f"方案 {sid} 已确认，正在后台自动发布至抖音",
                 "jobs": jobs,
                 "git": get_git_status(),
             })
