@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""100% Local Native Antigravity Dual-Aspect Renderer (Carbon High Edition).
+"""100% Local Native Antigravity Dual-Aspect Renderer (Carbon High v2 — Vivid Scenes + Exquisite Share Poster).
 
-Renders 9:16 (1080x1920 @ 30fps) and 16:9 (1920x1080 @ 30fps) locally on macOS for
-EP09 (scheme_P), EP10 (scheme_Q), EP11 (scheme_R), and EP12 (scheme_S).
-
-Key guarantees:
-- Apple native STHeiti Medium / Light typography + strict glyph normalization (zero tofu boxes)
-- 34 real Wikimedia documentary photos with smooth 30fps Ken Burns pan/zoom
-- ZERO oscillating radar scanlines over photos (radar permanently removed)
-- Automated bounding-box anti-collision assertions + SAFE_L=80 / SAFE_R=948 dynamic text-fit clamping
-- Strict Rule 3 beat-synced zero-spoiler progressive reveal
-- Lossless -c:a copy of -15 LUFS cloned voiceover + <20 MiB Cloudflare preview + 5x5 QA sheets
+Upgrades implemented per user review (2026-12-20):
+1. Hyper-vivid bespoke Nano Banana cinematic storytelling scenes (36 custom 16:9 illustrations)
+   with boosted micro-contrast, rich color grading, edge-to-edge gradient overlays, and 12% dynamic
+   alternating Ken Burns parallax motion (zero dull stock photos, zero oscillating scanlines).
+2. Personal suggestions distilled to 4 punchy items all on ONE single page (P06) in a spacious
+   2x2 Magazine Photo-Bento Grid with large vivid visuals and beat-synced 1-by-1 reveal.
+3. Dedicated full-page Collector's Edition Black-Gold Share Poster on P07 (B13) engineered to
+   trigger instant screenshot & family/friend group forwarding.
 """
 from __future__ import annotations
 
@@ -32,20 +30,20 @@ FPS = 30
 
 # Editorial Dark Financial Broadcast Palette
 BG_DARK = (9, 13, 22)
-CARD_BG = (17, 24, 39, 234)
-CARD_BG_ALT = (22, 30, 48, 238)
-GOLD = (255, 174, 36)
-GOLD_SOFT = (255, 214, 130)
+CARD_BG = (16, 23, 38, 238)
+CARD_BG_ALT = (21, 29, 47, 242)
+GOLD = (255, 180, 42)
+GOLD_BRIGHT = (255, 215, 110)
+GOLD_SOFT = (255, 224, 150)
 WHITE = (248, 250, 252)
-MUTED = (165, 180, 202)
-GREEN = (34, 211, 138)
-RED = (248, 92, 92)
-CYAN = (56, 189, 248)
-ORANGE = (255, 107, 0)
+MUTED = (168, 184, 206)
+GREEN = (36, 218, 142)
+RED = (250, 88, 88)
+CYAN = (56, 194, 252)
+ORANGE = (255, 122, 24)
 
 
 def clean_txt(s: str) -> str:
-    """Normalize any rare Unicode punctuation to STHeiti-safe glyphs."""
     return (
         s.replace("\u2212", "-")
         .replace("\u2013", "-")
@@ -54,6 +52,11 @@ def clean_txt(s: str) -> str:
         .replace("\u2265", ">=")
         .replace("\u2264", "<=")
         .replace("\u00f7", "/")
+        .replace("\u2713", "★")
+        .replace("\u2714", "★")
+        .replace("\u2715", "▼")
+        .replace("\u2716", "▼")
+        .replace("\u2620", "▼")
     )
 
 
@@ -113,15 +116,14 @@ def draw_text_fit(
     fill=WHITE,
     align_center: bool = False,
 ) -> int:
-    """Draw single-line text guaranteed to fit inside max_w without clipping."""
     text = clean_txt(text)
     sz = base_size
-    while sz > 15:
+    while sz > 14:
         f = load_font(sz, bold)
         tw = int(draw.textlength(text, font=f))
         if tw <= max_w:
             break
-        sz -= 2
+        sz -= 1
     f = load_font(sz, bold)
     tw = int(draw.textlength(text, font=f))
     x, y = xy
@@ -132,7 +134,6 @@ def draw_text_fit(
 
 
 def assert_no_overlap(boxes: List[Tuple[str, Tuple[int, int, int, int]]]) -> None:
-    """Rule 29 automated bounding-box collision detector."""
     for i in range(len(boxes)):
         n1, (x1, y1, x2, y2) = boxes[i]
         for j in range(i + 1, len(boxes)):
@@ -154,16 +155,31 @@ def get_photo(ep_dir: Path, name: str) -> Image.Image:
         p = folder / name
         if p.exists():
             im = Image.open(p).convert("RGB")
-            im = ImageEnhance.Brightness(im).enhance(1.05)
-            im = ImageEnhance.Contrast(im).enhance(1.15)
-            im = ImageEnhance.Color(im).enhance(1.10)
+            # Vivid cinema punch: bright highlights, rich micro-contrast, lively color saturation, crisp detail
+            im = ImageEnhance.Brightness(im).enhance(1.07)
+            im = ImageEnhance.Contrast(im).enhance(1.16)
+            im = ImageEnhance.Color(im).enhance(1.20)
+            im = ImageEnhance.Sharpness(im).enhance(1.18)
             PHOTOS[key] = im
             return im
-    raise FileNotFoundError(f"Missing required real documentary photo: {name}")
+    raise FileNotFoundError(f"Missing required visual scene: {name}")
 
 
-def crop_ken_burns(src: Image.Image, w: int, h: int, progress: float, zoom: float = 0.08, pan_x: float = 0.04) -> Image.Image:
+def crop_ken_burns(
+    src: Image.Image,
+    w: int,
+    h: int,
+    progress: float,
+    zoom: float = 0.12,
+    pan_x: float = 0.06,
+    zoom_out: bool = False,
+) -> Image.Image:
+    """Vivid 30fps dynamic cinema camera motion (12% zoom + smooth pan)."""
     p = max(0.0, min(1.0, progress))
+    if zoom_out:
+        p_z = 1.0 - p
+    else:
+        p_z = p
     target_ratio = w / h
     src_ratio = src.width / src.height
     if src_ratio > target_ratio:
@@ -172,36 +188,52 @@ def crop_ken_burns(src: Image.Image, w: int, h: int, progress: float, zoom: floa
     else:
         base_w = src.width
         base_h = int(base_w / target_ratio)
-    scale = 1.0 - zoom * p
+    scale = 1.0 - zoom * p_z
     cw = max(16, int(base_w * scale))
     ch = max(16, int(base_h * scale))
     cx = (src.width - cw) * (0.5 + pan_x * (p - 0.5))
-    cy = (src.height - ch) * (0.45 + 0.04 * (p - 0.5))
+    cy = (src.height - ch) * (0.46 + 0.05 * (p - 0.5))
     x0 = max(0, min(src.width - cw, int(cx)))
     y0 = max(0, min(src.height - ch, int(cy)))
     return src.crop((x0, y0, x0 + cw, y0 + ch)).resize((w, h), Image.Resampling.BILINEAR)
 
 
 def make_bg_plate(ep_dir: Path, photo_name: str, w: int, h: int) -> Image.Image:
-    im = crop_ken_burns(get_photo(ep_dir, photo_name), w, h, 0.2, zoom=0.02, pan_x=0.0)
-    im = im.filter(ImageFilter.GaussianBlur(radius=10))
-    arr = (np.asarray(im, dtype=np.float32) * 0.20 + np.array(BG_DARK, dtype=np.float32) * 0.80).astype(np.uint8)
-    y_grad = np.linspace(0.55, 1.0, h, dtype=np.float32)
-    y_grad = np.minimum(y_grad, np.linspace(1.0, 0.45, h, dtype=np.float32))[:, None, None]
-    arr = np.clip(arr * (0.65 + 0.35 * y_grad), 0, 255).astype(np.uint8)
+    im = crop_ken_burns(get_photo(ep_dir, photo_name), w, h, 0.25, zoom=0.04, pan_x=0.0)
+    im = im.filter(ImageFilter.GaussianBlur(radius=12))
+    arr = (np.asarray(im, dtype=np.float32) * 0.24 + np.array(BG_DARK, dtype=np.float32) * 0.76).astype(np.uint8)
+    y_grad = np.linspace(0.58, 1.0, h, dtype=np.float32)
+    y_grad = np.minimum(y_grad, np.linspace(1.0, 0.48, h, dtype=np.float32))[:, None, None]
+    arr = np.clip(arr * (0.68 + 0.32 * y_grad), 0, 255).astype(np.uint8)
     return Image.fromarray(arr)
 
 
 def wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_w: int) -> List[str]:
     text = clean_txt(text)
+    no_start = set("，。！？；：、）】」》%!)")
     lines, cur = [], ""
     for ch in text:
         test = cur + ch
         if draw.textlength(test, font=font) <= max_w or not cur:
             cur = test
         else:
-            lines.append(cur)
-            cur = ch
+            # Keep ASCII words (e.g. QDII, ETF, LPR) together and avoid orphan closing punctuation
+            if ch in no_start and len(cur) > 2:
+                lines.append(cur[:-1])
+                cur = cur[-1] + ch
+            elif ch.isascii() and ch.isalnum() and cur and cur[-1].isascii() and cur[-1].isalnum():
+                k = len(cur) - 1
+                while k > 0 and cur[k - 1].isascii() and cur[k - 1].isalnum():
+                    k -= 1
+                if k > 2:
+                    lines.append(cur[:k].rstrip())
+                    cur = cur[k:] + ch
+                else:
+                    lines.append(cur)
+                    cur = ch
+            else:
+                lines.append(cur)
+                cur = ch
     if cur:
         lines.append(cur)
     return lines
@@ -216,8 +248,8 @@ def draw_live_badge(draw: ImageDraw.ImageDraw, x: int, y: int, label: str, t: fl
     label = clean_txt(label)
     tw = int(draw.textlength(label, font=F_TINY))
     bw, bh = tw + 34, 28
-    draw.rounded_rectangle((x, y, x + bw, y + bh), radius=7, fill=(10, 15, 26, 222), outline=(*accent, 185), width=1)
-    pulse = int(155 + 100 * (0.5 + 0.5 * math.sin(t * 6.5)))
+    draw.rounded_rectangle((x, y, x + bw, y + bh), radius=8, fill=(10, 15, 26, 205), outline=(*accent, 210), width=1)
+    pulse = int(165 + 90 * (0.5 + 0.5 * math.sin(t * 6.5)))
     draw.ellipse((x + 10, y + 9, x + 20, y + 19), fill=(*accent, pulse))
     draw.text((x + 25, y + 4), label, font=F_TINY, fill=WHITE)
     return (x, y, x + bw, y + bh)
@@ -233,23 +265,33 @@ def draw_photo_monitor(
     prog: float,
     t: float,
     accent=GOLD,
+    zoom_out: bool = False,
 ) -> None:
-    """Crisp real documentary viewport with smooth 30fps Ken Burns and ZERO scanline clutter."""
+    """Edge-to-edge vivid cinematic viewport with smooth bottom vignette fade (no heavy black bars)."""
     x0, y0, x1, y1 = rect
     w, h = x1 - x0, y1 - y0
     if w < 60 or h < 72:
         return
-    ph = crop_ken_burns(get_photo(ep_dir, photo_name), w, h, prog)
-    sub = ph.copy()
+    pan_dir = -0.07 if zoom_out else 0.07
+    ph = crop_ken_burns(get_photo(ep_dir, photo_name), w, h, prog, zoom=0.13, pan_x=pan_dir, zoom_out=zoom_out)
+
+    # Smooth bottom gradient vignette over bottom 26% so caption floats over rich imagery
+    arr = np.asarray(ph, dtype=np.float32)
+    grad_h = min(h // 2, 54)
+    if grad_h > 12 and caption_text:
+        alpha = np.linspace(0.0, 0.82, grad_h, dtype=np.float32)[:, None, None]
+        arr[-grad_h:] = arr[-grad_h:] * (1.0 - alpha) + np.array([8, 12, 20], dtype=np.float32) * alpha
+    sub = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(sub, "RGBA")
 
-    b1 = draw_live_badge(d, 8, 8, badge_text, t, accent)
-    fy = h - 32
-    b2 = (0, fy, w, h)
-    assert_no_overlap([("mon_top", b1), ("mon_foot", b2)])
-    d.rectangle(b2, fill=(9, 13, 22, 226))
-    draw_text_fit(d, (10, fy + 5), caption_text, w - 20, base_size=18, bold=True, fill=GOLD_SOFT)
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=12, outline=(*accent, 170), width=2)
+    b1 = draw_live_badge(d, 10, 10, badge_text, t, accent)
+    if caption_text:
+        fy = h - 32
+        b2 = (0, fy, w, h)
+        assert_no_overlap([("mon_top", b1), ("mon_foot", b2)])
+        draw_text_fit(d, (12, fy + 4), caption_text, w - 24, base_size=18, bold=True, fill=GOLD_SOFT)
+
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=13, outline=(*accent, 200), width=2)
     canvas.paste(sub, (x0, y0))
 
 
@@ -263,11 +305,10 @@ def draw_tier_or_bar_board(
     prog: float,
     t: float,
 ) -> None:
-    """Animated 30fps horizontal bar/ladder chart with strict bounding-box separation."""
     x0, y0, x1, y1 = rect
     w, h = x1 - x0, y1 - y0
-    ph = crop_ken_burns(get_photo(ep_dir, bg_photo), w, h, prog)
-    arr = (np.asarray(ph, dtype=np.float32) * 0.24 + np.array([11, 16, 28], dtype=np.float32) * 0.76).astype(np.uint8)
+    ph = crop_ken_burns(get_photo(ep_dir, bg_photo), w, h, prog, zoom=0.10)
+    arr = (np.asarray(ph, dtype=np.float32) * 0.30 + np.array([11, 16, 28], dtype=np.float32) * 0.70).astype(np.uint8)
     sub = Image.fromarray(arr)
     d = ImageDraw.Draw(sub, "RGBA")
 
@@ -284,19 +325,16 @@ def draw_tier_or_bar_board(
         reveal = ease_out((prog * 1.45) - idx * 0.12)
         if reveal <= 0.02:
             continue
-        d.rounded_rectangle((12, ry0, w - 12, ry1), radius=10, fill=(14, 21, 36, 228), outline=(*col, 130), width=1)
-        # Left tier badge
-        tag_w = 88
-        d.rounded_rectangle((18, ry0 + 6, 18 + tag_w, ry1 - 6), radius=7, fill=(*col, 52), outline=col, width=2)
+        d.rounded_rectangle((12, ry0, w - 12, ry1), radius=10, fill=(14, 21, 36, 224), outline=(*col, 150), width=1)
+        tag_w = 92
+        d.rounded_rectangle((18, ry0 + 6, 18 + tag_w, ry1 - 6), radius=7, fill=(*col, 56), outline=col, width=2)
         draw_text_fit(d, (22, ry0 + (rh - 24) // 2), tag, tag_w - 8, base_size=21, bold=True, fill=col, align_center=True)
 
-        # Animated progress fill bar behind text
         bx0 = 18 + tag_w + 12
         bx1_max = w - 22
         fill_w = int((bx1_max - bx0) * max(0.10, min(1.0, bar_frac)) * reveal)
-        d.rounded_rectangle((bx0, ry0 + 7, bx0 + fill_w, ry1 - 7), radius=7, fill=(*col, 48))
+        d.rounded_rectangle((bx0, ry0 + 7, bx0 + fill_w, ry1 - 7), radius=7, fill=(*col, 58))
 
-        # Right value & description strictly separated horizontally
         rv_font = load_font(20, True)
         rv_txt = clean_txt(right_val)
         rvw = int(d.textlength(rv_txt, font=rv_font))
@@ -305,7 +343,7 @@ def draw_tier_or_bar_board(
         draw_text_fit(d, (bx0 + 10, ry0 + (rh - 23) // 2), desc, max(80, rv_x - bx0 - 20), base_size=21, bold=True, fill=WHITE)
 
     assert_no_overlap([("board_top", b_top), ("board_rows", (12, top_y, w - 12, h - 8))])
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=14, outline=(255, 174, 36, 150), width=2)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=14, outline=(255, 180, 42, 165), width=2)
     canvas.paste(sub, (x0, y0))
 
 
@@ -342,13 +380,12 @@ def draw_header_and_subtitle(
 
         draw_text_fit(d, (sx0, hy), title, sx1 - sx0, base_size=38, bold=True, fill=WHITE)
         draw_text_fit(d, (sx0, hy + 50), kicker, sx1 - sx0, base_size=21, bold=False, fill=MUTED)
-        d.line([(sx0, hy + 84), (sx1, hy + 84)], fill=(255, 174, 36, 95), width=2)
+        d.line([(sx0, hy + 84), (sx1, hy + 84)], fill=(255, 180, 42, 95), width=2)
 
-        # Rule 11: Subtitle bar strictly inside y=[1426, 1530] (74.3% - 79.7%), bottom 20% clear!
         sub_lines = wrap_text(d, subtitle, F_SUB, sx1 - sx0 - 44)[:2]
         sh = 54 if len(sub_lines) == 1 else 96
         sy0 = 1478 - sh // 2
-        d.rounded_rectangle((sx0, sy0, sx1, sy0 + sh), radius=14, fill=(10, 15, 26, 240), outline=(255, 174, 36, 190), width=2)
+        d.rounded_rectangle((sx0, sy0, sx1, sy0 + sh), radius=14, fill=(10, 15, 26, 242), outline=(255, 180, 42, 195), width=2)
         d.rounded_rectangle((sx0, sy0 + 10, sx0 + 7, sy0 + sh - 10), radius=3, fill=GOLD)
         for li, ln in enumerate(sub_lines):
             lw = int(d.textlength(ln, font=F_SUB))
@@ -371,12 +408,12 @@ def draw_header_and_subtitle(
 
         tw_h = draw_text_fit(d, (sx0, 88), title, 920, base_size=36, bold=True, fill=WHITE)
         draw_text_fit(d, (sx0 + tw_h + 24, 98), kicker, sx1 - (sx0 + tw_h + 24), base_size=21, bold=False, fill=MUTED)
-        d.line([(sx0, 140), (sx1, 140)], fill=(255, 174, 36, 95), width=2)
+        d.line([(sx0, 140), (sx1, 140)], fill=(255, 180, 42, 95), width=2)
 
         sub_lines = wrap_text(d, subtitle, F_SUB_16, sx1 - sx0 - 60)[:2]
         sh = 52 if len(sub_lines) == 1 else 88
         sy0 = 960 - sh // 2
-        d.rounded_rectangle((sx0, sy0, sx1, sy0 + sh), radius=13, fill=(10, 15, 26, 240), outline=(255, 174, 36, 190), width=2)
+        d.rounded_rectangle((sx0, sy0, sx1, sy0 + sh), radius=13, fill=(10, 15, 26, 242), outline=(255, 180, 42, 195), width=2)
         for li, ln in enumerate(sub_lines):
             lw = int(d.textlength(ln, font=F_SUB_16))
             d.text(((sx0 + sx1 - lw) // 2, sy0 + 10 + li * 36), ln, font=F_SUB_16, fill=WHITE)
@@ -396,78 +433,261 @@ def draw_bento_card(
     prog: float,
     t: float,
     accent=GOLD,
+    zoom_out: bool = False,
 ) -> None:
-    """Rule 29 concise bento card: pill + short headline + giant metric + real photo viewport."""
     x0, y0, x1, y1 = rect
     d = ImageDraw.Draw(frame, "RGBA")
-    d.rounded_rectangle(rect, radius=18, fill=CARD_BG, outline=(*accent, 180), width=2)
+    d.rounded_rectangle(rect, radius=18, fill=CARD_BG, outline=(*accent, 195), width=2)
     pill = clean_txt(pill)
     pw = int(d.textlength(pill, font=F_TAG)) + 26
-    d.rounded_rectangle((x0 + 18, y0 + 16, x0 + 18 + pw, y0 + 52), radius=9, fill=(*accent, 44), outline=accent, width=2)
-    d.text((x0 + 31, y0 + 21), pill, font=F_TAG, fill=accent)
-    draw_text_fit(d, (x0 + 30 + pw, y0 + 19), headline, (x1 - 18) - (x0 + 30 + pw), base_size=28, bold=True, fill=WHITE)
+    d.rounded_rectangle((x0 + 16, y0 + 14, x0 + 16 + pw, y0 + 50), radius=9, fill=(*accent, 48), outline=accent, width=2)
+    d.text((x0 + 29, y0 + 19), pill, font=F_TAG, fill=accent)
+    draw_text_fit(d, (x0 + 28 + pw, y0 + 17), headline, (x1 - 16) - (x0 + 28 + pw), base_size=28, bold=True, fill=WHITE)
 
-    my0 = y1 - 70
-    d.rounded_rectangle((x0 + 18, my0, x1 - 18, y1 - 14), radius=11, fill=(10, 16, 28, 232), outline=(*accent, 100), width=1)
+    my0 = y1 - 66
+    d.rounded_rectangle((x0 + 16, my0, x1 - 16, y1 - 12), radius=11, fill=(10, 16, 28, 236), outline=(*accent, 110), width=1)
     tr_txt = clean_txt(tag_right)
     tw = int(d.textlength(tr_txt, font=F_TAG))
-    d.text((x1 - 32 - tw, my0 + 15), tr_txt, font=F_TAG, fill=GOLD_SOFT)
-    draw_text_fit(d, (x0 + 30, my0 + 10), big_metric, max(100, (x1 - 44 - tw) - (x0 + 30)), base_size=31, bold=True, fill=accent)
+    d.text((x1 - 30 - tw, my0 + 14), tr_txt, font=F_TAG, fill=GOLD_SOFT)
+    draw_text_fit(d, (x0 + 28, my0 + 9), big_metric, max(100, (x1 - 42 - tw) - (x0 + 28)), base_size=31, bold=True, fill=accent)
 
-    m_top = y0 + 64
-    m_bot = my0 - 10
+    # Maximized vivid photo viewport
+    m_top = y0 + 58
+    m_bot = my0 - 8
     if m_bot - m_top >= 96:
-        draw_photo_monitor(ep_dir, frame, (x0 + 18, m_top, x1 - 18, m_bot), photo_name, mon_badge, mon_cap, prog, t, accent=accent)
+        draw_photo_monitor(
+            ep_dir, frame, (x0 + 16, m_top, x1 - 16, m_bot),
+            photo_name, mon_badge, mon_cap, prog, t, accent=accent, zoom_out=zoom_out,
+        )
 
 
-def draw_opp_row_9x16(
+def draw_p06_magazine_card_9x16(
     ep_dir: Path,
     frame: Image.Image,
     rect: Tuple[int, int, int, int],
     pill: str,
     headline: str,
-    metric_line: str,
+    action_tag: str,
     photo_name: str,
     mon_badge: str,
     accent,
     prog: float,
     t: float,
+    zoom_out: bool = False,
 ) -> None:
-    """Compact high-density horizontal photo-bento card for 4-item P06 on 9:16."""
+    """Spacious 2x2 Magazine Photo-Bento Card for P06 (4 personal suggestions on ONE single page)."""
     x0, y0, x1, y1 = rect
+    cw_c = x1 - x0
     d = ImageDraw.Draw(frame, "RGBA")
-    d.rounded_rectangle(rect, radius=16, fill=CARD_BG, outline=(*accent, 185), width=2)
-    draw_photo_monitor(ep_dir, frame, (x0 + 14, y0 + 14, x0 + 286, y1 - 14), photo_name, mon_badge, pill, prog, t, accent=accent)
-    rx = x0 + 306
-    rw = x1 - 18 - rx
+    d.rounded_rectangle(rect, radius=18, fill=CARD_BG_ALT, outline=(*accent, 210), width=2)
+
+    # Huge 396x316 vivid cinematic illustration occupying top 56% of card
+    img_h = 316
+    draw_photo_monitor(
+        ep_dir, frame, (x0 + 14, y0 + 14, x1 - 14, y0 + 14 + img_h),
+        photo_name, f"{pill} · {mon_badge}", "", prog, t, accent=accent, zoom_out=zoom_out,
+    )
+
+    # Pill + Crisp 2-line bold headline
+    ty = y0 + 14 + img_h + 16
     pw = int(d.textlength(clean_txt(pill), font=F_TAG)) + 24
-    d.rounded_rectangle((rx, y0 + 16, rx + pw, y0 + 50), radius=8, fill=(*accent, 42), outline=accent, width=2)
-    d.text((rx + 12, y0 + 20), clean_txt(pill), font=F_TAG, fill=accent)
+    d.rounded_rectangle((x0 + 16, ty, x0 + 16 + pw, ty + 34), radius=8, fill=(*accent, 52), outline=accent, width=2)
+    d.text((x0 + 28, ty + 4), clean_txt(pill), font=F_TAG, fill=accent)
 
-    lines = wrap_text(d, headline, F_CARD_T, rw)[:2]
+    lines = wrap_text(d, headline, load_font(27, True), cw_c - 32)[:2]
     for li, ln in enumerate(lines):
-        d.text((rx, y0 + 64 + li * 38), ln, font=F_CARD_T, fill=WHITE)
+        d.text((x0 + 16, ty + 48 + li * 38), ln, font=load_font(27, True), fill=WHITE)
 
-    d.rounded_rectangle((rx, y1 - 60, x1 - 16, y1 - 14), radius=9, fill=(10, 16, 28, 232), outline=(*accent, 115), width=1)
-    draw_text_fit(d, (rx + 14, y1 - 50), metric_line, rw - 24, base_size=22, bold=True, fill=GOLD_SOFT)
+    # Bottom glowing action capsule
+    ay0 = y1 - 66
+    d.rounded_rectangle((x0 + 14, ay0, x1 - 14, y1 - 14), radius=11, fill=(*accent, 34), outline=(*accent, 175), width=2)
+    short_act = action_tag.replace("核心动作：", "★ ")
+    draw_text_fit(d, (x0 + 22, ay0 + 12), short_act, cw_c - 44, base_size=22, bold=True, fill=GOLD_SOFT, align_center=True)
+
+
+def draw_exquisite_share_poster(
+    frame: Image.Image,
+    rect: Tuple[int, int, int, int],
+    poster: dict,
+    is_16x9: bool,
+    prog: float,
+    t: float,
+) -> None:
+    """Dedicated Full-Page Collector's Edition Black-Gold Infographic Share Poster (P07).
+
+    Crafted with luxury obsidian-crimson velvet backdrop, warm golden spotlight, ornamental double-gold
+    filigree frame, top share-target gold foil ribbon, red-gold authenticity chop stamp, 5-tier jewel-badge
+    quick-reference matrix, and bottom 1-second life-saving mantra strip.
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+
+    # 1. Velvet obsidian-to-royal-burgundy background gradient with warm top-center golden radial glow
+    yy = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
+    xx = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
+    radial = np.exp(-(xx ** 2 * 1.9 + (yy - 0.14) ** 2 * 4.5))
+    bg = np.zeros((h, w, 3), dtype=np.float32)
+    bg[:, :, 0] = 17 + 22 * (1.0 - np.abs(yy - 0.45)) + 52 * radial
+    bg[:, :, 1] = 18 + 10 * (1.0 - yy) + 34 * radial
+    bg[:, :, 2] = 30 + 12 * yy + 10 * radial
+    sub = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(sub, "RGBA")
+
+    # 2. Double ornamental gold frame + 4 corner L-filigree brackets
+    d.rounded_rectangle((2, 2, w - 3, h - 3), radius=24, outline=GOLD, width=3)
+    d.rounded_rectangle((11, 11, w - 12, h - 12), radius=18, outline=(255, 215, 110, 105), width=1)
+    cl = 32
+    for cx_c, cy_c, dx, dy in [(18, 18, 1, 1), (w - 19, 18, -1, 1), (18, h - 19, 1, -1), (w - 19, h - 19, -1, -1)]:
+        d.line([(cx_c, cy_c), (cx_c + dx * cl, cy_c)], fill=GOLD_BRIGHT, width=4)
+        d.line([(cx_c, cy_c), (cx_c, cy_c + dy * cl)], fill=GOLD_BRIGHT, width=4)
+
+    if not is_16x9:
+        # Top metallic gold share ribbon with subtle golden shimmer
+        rib_y0, rib_y1 = 26, 78
+        d.rounded_rectangle((36, rib_y0, w - 36, rib_y1), radius=26, fill=GOLD, outline=GOLD_BRIGHT, width=2)
+        shim_x = int(56 + ((t * 180) % max(120, w - 180)))
+        d.rounded_rectangle((shim_x, rib_y0 + 3, min(w - 44, shim_x + 70), rib_y1 - 3), radius=20, fill=(255, 244, 195, 95))
+        draw_text_fit(d, (54, rib_y0 + 12), poster["ribbon"], w - 108, base_size=23, bold=True, fill=(22, 12, 4), align_center=True)
+
+        # Poster Main Title + Red-Gold Chop Stamp
+        stamp_w = 152
+        d.rounded_rectangle((w - 34 - stamp_w, 94, w - 34, 152), radius=10, fill=(78, 16, 20, 245), outline=GOLD, width=2)
+        draw_text_fit(d, (w - 30 - stamp_w, 99), "老雷真账核验", stamp_w - 8, base_size=20, bold=True, fill=GOLD_BRIGHT, align_center=True)
+        draw_text_fit(d, (w - 30 - stamp_w, 125), "2027 珍藏原表", stamp_w - 8, base_size=16, bold=True, fill=WHITE, align_center=True)
+
+        draw_text_fit(d, (36, 94), poster["poster_title"], w - 82 - stamp_w, base_size=34, bold=True, fill=WHITE)
+        draw_text_fit(d, (36, 136), poster["poster_sub"], w - 82 - stamp_w, base_size=19, bold=True, fill=GOLD_SOFT)
+        d.line([(34, 168), (w - 34, 168)], fill=(255, 180, 42, 135), width=2)
+
+        # Center 5-row (or 4-row) Jewel Matrix
+        rows = poster["rows"]
+        n_rows = len(rows)
+        bot_h = 148
+        tbl_y0 = 184
+        tbl_y1 = h - bot_h - 36
+        gap = 14
+        rh = (tbl_y1 - tbl_y0 - gap * (n_rows - 1)) // n_rows
+
+        for idx, (badge_main, badge_sub, item_title, item_note, verdict, col) in enumerate(rows):
+            # Reveal all rows cleanly within first 2.6s of B13, then hold 100% crisp for screenshotting!
+            rev = ease_out((prog * 4.2) - idx * 0.18)
+            if rev <= 0.03:
+                continue
+            ry0 = tbl_y0 + idx * (rh + gap) + int((1.0 - rev) * 14)
+            ry1 = ry0 + rh
+
+            d.rounded_rectangle((24, ry0, w - 24, ry1), radius=15, fill=(14, 20, 34, 238), outline=(*col, 210), width=2)
+            d.rounded_rectangle((24, ry0 + 12, 32, ry1 - 12), radius=4, fill=col)
+
+            # Left Jewel Crest
+            crest_w = 118
+            d.rounded_rectangle((40, ry0 + 12, 40 + crest_w, ry1 - 12), radius=11, fill=(*col, 48), outline=col, width=2)
+            cy_mid = (ry0 + ry1) // 2
+            draw_text_fit(d, (45, cy_mid - 26), badge_main, crest_w - 10, base_size=22, bold=True, fill=col, align_center=True)
+            draw_text_fit(d, (45, cy_mid + 6), badge_sub, crest_w - 10, base_size=17, bold=True, fill=GOLD_SOFT, align_center=True)
+
+            # Right Verdict Stamp Pill
+            verd_w = 132
+            vx0 = w - 38 - verd_w
+            vy0, vy1 = cy_mid - 24, cy_mid + 24
+            d.rounded_rectangle((vx0, vy0, vx0 + verd_w, vy1), radius=24, fill=(*col, 44), outline=col, width=2)
+            draw_text_fit(d, (vx0 + 8, vy0 + 12), verdict, verd_w - 16, base_size=19, bold=True, fill=col, align_center=True)
+
+            # Middle Concrete Items (large 22pt bold wrapped up to 2 lines) + Exact Trap Math
+            mx0 = 40 + crest_w + 16
+            mw = vx0 - 14 - mx0
+            f_it = load_font(22, True)
+            t_lines = wrap_text(d, item_title, f_it, mw)[:2]
+            if len(t_lines) == 1:
+                d.text((mx0, cy_mid - 30), t_lines[0], font=f_it, fill=WHITE)
+                draw_text_fit(d, (mx0, cy_mid + 6), item_note, mw, base_size=18, bold=False, fill=GOLD_SOFT)
+            else:
+                d.text((mx0, ry0 + 14), t_lines[0], font=f_it, fill=WHITE)
+                d.text((mx0, ry0 + 44), t_lines[1], font=f_it, fill=WHITE)
+                draw_text_fit(d, (mx0, ry1 - 36), item_note, mw, base_size=17, bold=False, fill=GOLD_SOFT)
+
+        # Bottom Golden Red-Line Mantra Box + Share Footer
+        my0 = h - bot_h - 20
+        my1 = h - 24
+        d.rounded_rectangle((30, my0, w - 30, my1), radius=16, fill=(54, 24, 12, 246), outline=GOLD, width=2)
+        d.rounded_rectangle((46, my0 + 14, 224, my0 + 46), radius=8, fill=GOLD)
+        draw_text_fit(d, (52, my0 + 18), "★ 一秒保命死规矩", 166, base_size=19, bold=True, fill=(20, 10, 4), align_center=True)
+        draw_text_fit(d, (238, my0 + 17), poster["share_hint"], w - 284, base_size=18, bold=True, fill=GOLD_BRIGHT)
+        draw_text_fit(d, (46, my0 + 60), poster["mantra_1"], w - 92, base_size=23, bold=True, fill=WHITE)
+        draw_text_fit(d, (46, my0 + 98), poster["mantra_2"], w - 92, base_size=21, bold=True, fill=GOLD_SOFT)
+    else:
+        # 16:9 Wide Collector's Poster Layout (1728 x 736)
+        rib_w = 780
+        d.rounded_rectangle((34, 22, 34 + rib_w, 68), radius=23, fill=GOLD, outline=GOLD_BRIGHT, width=2)
+        draw_text_fit(d, (50, 32), poster["ribbon"], rib_w - 32, base_size=21, bold=True, fill=(22, 12, 4), align_center=True)
+
+        draw_text_fit(d, (34 + rib_w + 26, 22), poster["poster_title"], w - (34 + rib_w + 210), base_size=30, bold=True, fill=WHITE)
+        draw_text_fit(d, (34 + rib_w + 26, 56), poster["poster_sub"], w - (34 + rib_w + 210), base_size=17, bold=True, fill=GOLD_SOFT)
+
+        stamp_w = 156
+        d.rounded_rectangle((w - 34 - stamp_w, 20, w - 34, 74), radius=10, fill=(78, 16, 20, 245), outline=GOLD, width=2)
+        draw_text_fit(d, (w - 30 - stamp_w, 25), "老雷真账核验", stamp_w - 8, base_size=19, bold=True, fill=GOLD_BRIGHT, align_center=True)
+        draw_text_fit(d, (w - 30 - stamp_w, 49), "2027 珍藏原表", stamp_w - 8, base_size=15, bold=True, fill=WHITE, align_center=True)
+
+        d.line([(34, 86), (w - 34, 86)], fill=(255, 180, 42, 135), width=2)
+
+        rows = poster["rows"]
+        n_rows = len(rows)
+        tbl_y0, tbl_y1 = 100, h - 108
+        gap = 10
+        rh = (tbl_y1 - tbl_y0 - gap * (n_rows - 1)) // n_rows
+        for idx, (badge_main, badge_sub, item_title, item_note, verdict, col) in enumerate(rows):
+            rev = ease_out((prog * 4.2) - idx * 0.18)
+            if rev <= 0.03:
+                continue
+            ry0 = tbl_y0 + idx * (rh + gap)
+            ry1 = ry0 + rh
+            cy_mid = (ry0 + ry1) // 2
+            d.rounded_rectangle((34, ry0, w - 34, ry1), radius=13, fill=(14, 20, 34, 236), outline=(*col, 205), width=2)
+            d.rounded_rectangle((34, ry0 + 8, 42, ry1 - 8), radius=4, fill=col)
+
+            crest_w = 186
+            d.rounded_rectangle((54, ry0 + 8, 54 + crest_w, ry1 - 8), radius=9, fill=(*col, 48), outline=col, width=2)
+            draw_text_fit(d, (60, cy_mid - 23), badge_main, crest_w - 12, base_size=21, bold=True, fill=col, align_center=True)
+            draw_text_fit(d, (60, cy_mid + 4), badge_sub, crest_w - 12, base_size=16, bold=True, fill=GOLD_SOFT, align_center=True)
+
+            verd_w = 180
+            vx0 = w - 52 - verd_w
+            d.rounded_rectangle((vx0, cy_mid - 20, vx0 + verd_w, cy_mid + 20), radius=20, fill=(*col, 42), outline=col, width=2)
+            draw_text_fit(d, (vx0 + 10, cy_mid - 11), verdict, verd_w - 20, base_size=20, bold=True, fill=col, align_center=True)
+
+            mx0 = 54 + crest_w + 24
+            mw = vx0 - 24 - mx0
+            draw_text_fit(d, (mx0, cy_mid - 24), item_title, mw, base_size=23, bold=True, fill=WHITE)
+            draw_text_fit(d, (mx0, cy_mid + 4), item_note, mw, base_size=18, bold=False, fill=GOLD_SOFT)
+
+        my0, my1 = h - 94, h - 20
+        d.rounded_rectangle((34, my0, w - 34, my1), radius=14, fill=(54, 24, 12, 246), outline=GOLD, width=2)
+        d.rounded_rectangle((50, my0 + 16, 232, my1 - 16), radius=8, fill=GOLD)
+        draw_text_fit(d, (56, my0 + 25), "★ 一秒保命死规矩", 170, base_size=19, bold=True, fill=(20, 10, 4), align_center=True)
+        draw_text_fit(d, (250, my0 + 12), f"{poster['mantra_1']}  |  {poster['mantra_2']}", w - 300, base_size=21, bold=True, fill=WHITE)
+        draw_text_fit(d, (250, my0 + 44), poster["share_hint"], w - 300, base_size=18, bold=True, fill=GOLD_BRIGHT)
+
+    frame.paste(sub, (x0, y0))
 
 
 # ==============================================================================
 # Episode Visual Specifications (EP09 scheme_P .. EP12 scheme_S)
+# Mapped to 36 Bespoke Vivid Nano Banana Scenes + 4-Item P06 + Full-Page P07 Poster
 # ==============================================================================
 
 EPISODE_SPECS: Dict[str, dict] = {
     "scheme_P": {
         "stamp": "老雷拆暗账 · EP09 理财天梯榜",
         "pages": {
-            "P01": ("bond_vault.jpg", 1, "20种理财五档天梯：谁真赚、谁吃本金？", "三年定存跌穿1.3% · 一张天梯表从「夯」到「拉」彻底判完"),
-            "P02": ("gold_bars.jpg", 2, "顶档「夯」与「稳」：7种睡得着觉的好资产", "存单转让区捡漏 + 免税A股红利低波 + 零工费黄金 + 4大活命现金垫"),
-            "P03": ("bank_counter.jpg", 3, "中档「平」与机构四步抽水闭环", "港股红利先扣20%税 · 看穿高息演示引流到旱涝保收提管理费闭环"),
-            "P04": ("jewelry_shop.jpg", 4, "雷区「坑」与「拉」：8种专割本金的伪理财", "开门红分红险退保亏3成 · 专柜金饰先亏25%工费 · 高倍合约归零"),
-            "P05": ("lujiazui.jpg", 5, "老板必看：企业账面闲钱与投顾2大机会", "逆回购+同业存单阶梯多拿1倍收益 · 转型透明买方家庭资产体检"),
-            "P06": ("power_dam.jpg", 6, "普通人5步换仓指南（01-04）：稳守现金奶牛", "6个月短债活命垫 · 存单转让10万捡漏 · 免税红利低波 · 积存金省30%"),
-            "P07": ("stock_board.jpg", 7, "换仓第5招 + 20种理财五档天梯救命转发卡", "听见五年封闭转身就走 · 一键转进家族群守住爸妈养老钱"),
-            "P08": ("fed.jpg", 8, "终章铁律：别为多贪2%利息赔掉30%本金", "老雷拆暗账 · 买任何理财前先来主页对完底账"),
+            "P01": ("p_bank_transfer.jpg", 1, "20种理财五档天梯：谁真赚、谁吃本金？", "三年定存跌穿1.3% · 一张天梯表从「夯」到「拉」彻底判完"),
+            "P02": ("p_cash_shield.jpg", 2, "顶档「夯」与「稳」：7种睡得着觉的好资产", "存单转让区捡漏 + 免税A股红利低波 + 零工费黄金 + 4大活命现金垫"),
+            "P03": ("p_fee_siphon.jpg", 3, "中档「平」与机构四步抽水闭环", "港股红利先扣20%税 · 看穿高息演示引流到旱涝保收提管理费闭环"),
+            "P04": ("p_insure_trap.jpg", 4, "雷区「坑」与「拉」：8种专割本金的伪理财", "开门红分红险退保亏3成 · 专柜金饰先亏25%工费 · 高倍合约归零"),
+            "P05": ("p_corp_treasury.jpg", 5, "老板必看：企业账面闲钱与投顾2大机会", "逆回购+同业存单阶梯多拿1倍收益 · 转型透明买方家庭资产体检"),
+            "P06": ("p_dividend_cow.jpg", 6, "普通人4条换仓铁律：一页锁死稳健现金牛", "短债垫+存单捡漏 · 免税红利低波 · 积存金省30% · 银行防忽悠死规矩"),
+            "P07": ("p_gold_counter.jpg", 7, "珍藏转发卡：2027家庭20种理财五档避坑总表", "建议截图保存或一键转进家族群 · 守住爸妈年底养老钱"),
+            "P08": ("gold_bars.jpg", 8, "终章铁律：别为多贪2%利息赔掉30%本金", "老雷拆暗账 · 买任何理财前先来主页对完底账"),
         },
         "p01_hammer": {
             "headline": "三年定存跌穿 1.3% · 20种理财五档审判！",
@@ -477,7 +697,7 @@ EPISODE_SPECS: Dict[str, dict] = {
             "pill_r": ("坑+拉 8 种吃本金", RED),
         },
         "p01_board": {
-            "photo": "stock_board.jpg",
+            "photo": "p_fee_siphon.jpg",
             "title": "2027普通人20种理财五档天梯总览",
             "rows": [
                 ("夯 · 3种", "存单转让+国债 / A股红利低波 / 积存金", 0.96, "净赚稳健", GREEN),
@@ -489,7 +709,7 @@ EPISODE_SPECS: Dict[str, dict] = {
         },
         "p01_b02": {
             "title": "老雷三把铁尺验真账 · 点主页合集连看宏观底账",
-            "photo": "gold_bars.jpg",
+            "photo": "p_gold_counter.jpg",
             "badge": "老雷验账铁尺",
             "cap": "零带货 · 只算扣费扣税后的真实到手钱",
             "cards": [
@@ -500,12 +720,12 @@ EPISODE_SPECS: Dict[str, dict] = {
             "banner": "★ 先点收藏随时对照 · 新朋友进主页《老雷拆暗账》合集连看 ★",
         },
         "p02": (
-            ("夯级 · 顶档3神", "存单转让国债 + 红利低波 + 积存金", "多拿1倍息+免税", "零工费压舱", "bond_vault.jpg", "国家信用与现金牛", "大额存单转让区捡漏老高息 · A股持股满1年免红利税", GREEN),
-            ("稳级 · 4大活命垫", "货基 / 短债 / 逆回购 / 顶格抵税养老金", "T+1 高流动", "应税<9.6万勿存!", "bank_counter.jpg", "流动性安全垫", "应税不足9.6万存个人养老金零抵税，取出反扣3%税", CYAN),
+            ("夯级 · 顶档3神", "存单转让国债 + 红利低波 + 积存金", "多拿1倍息+免税", "零工费压舱", "p_bank_transfer.jpg", "国家信用与现金牛", "大额存单转让区捡漏老高息 · A股持股满1年免红利税", GREEN),
+            ("稳级 · 4大活命垫", "货基 / 短债 / 逆回购 / 顶格抵税养老金", "T+1 高流动", "应税<9.6万勿存!", "p_cash_shield.jpg", "家庭活命安全垫", "应税不足9.6万存个人养老金零抵税，取出反扣3%税", CYAN),
         ),
         "p03": {
             "quote": "★ 暴击真相：内地买港股红利先扣20%税 · 6%股息到手只剩4.8%！ ★",
-            "photo": "stock_board.jpg",
+            "photo": "p_fee_siphon.jpg",
             "badge": "机构抽水暗账",
             "cap": "平级5种鸡肋：3年死期/长债/港股红利/宽基/普通活期",
             "nodes": [
@@ -516,30 +736,36 @@ EPISODE_SPECS: Dict[str, dict] = {
             ],
         },
         "p04": (
-            ("坑级 · 4大吞金坑", "开门红分红险 + 1070元专柜金饰", "退保亏 30%", "金饰先亏25%工费", "jewelry_shop.jpg", "专柜高溢价陷阱", "分红险保底仅1.5% · 专柜金每克含近300元工费溢价", ORANGE),
-            ("拉级 · 4大归零盘", "高倍合约 / 资金盘 / 伪高息 / 网贷课", "100% 归零雷", "超5%溢价QDII勿接", "tse.jpg", "本金绞肉机禁区", "高溢价跨境基花110买100净值 · 合约资金盘沾必死", RED),
+            ("坑级 · 4大吞金坑", "开门红分红险 + 1070元专柜金饰", "退保亏 30%", "金饰先亏25%工费", "p_insure_trap.jpg", "开门红五年封闭锁", "分红险写进合同保底仅1.5% · 专柜金每克含300元工费", ORANGE),
+            ("拉级 · 4大归零盘", "高倍合约 / 资金盘 / 伪高息 / 网贷课", "100% 归零雷", "超5%溢价QDII勿接", "p_zero_risk_cliff.jpg", "本金爆仓禁区", "高溢价跨境基花110买100净值 · 合约资金盘沾必死", RED),
         ),
         "p05": (
-            ("企业 01", "闲置资金：逆回购+同业存单阶梯", "收益翻 1 倍", "替代低息活期", "lujiazui.jpg", "企业司库现金管理", "告别趴账活期 · 国债逆回购配短久期存单合规增厚利润", GOLD),
-            ("企业 02", "转型透明买方投顾+家庭资产体检", "10年信任红利", "告别高佣推销", "boj.jpg", "买方投顾新赛道", "高佣卖方推销失灵 · 低费率资产体检与税筹迎爆发", CYAN),
+            ("企业 01", "闲置资金：逆回购+同业存单阶梯", "收益翻 1 倍", "替代低息活期", "p_corp_treasury.jpg", "企业司库现金管理", "告别趴账活期 · 国债逆回购配短久期存单合规增厚利润", GOLD),
+            ("企业 02", "转型透明买方投顾+家庭资产体检", "10年信任红利", "告别高佣推销", "p_buyer_advisor.jpg", "买方投顾新赛道", "高佣卖方推销失灵 · 低费率资产体检与税筹迎爆发", CYAN),
         ),
         "p06": [
-            ("机会 01", "6个月短债货基活命垫 + 百元医疗险兜底", "核心动作：先保6个月现金不断链", "hospital_care.jpg", "家庭防风险底座", GREEN),
-            ("机会 02", "银行App「大额存单转让区」10万捡漏高息", "核心动作：接盘急用钱老高息存单", "bank_counter.jpg", "无风险锁息捡漏", CYAN),
-            ("机会 03", "吃股息首选持股满1年免税的A股红利低波", "核心动作：避开强周期顶峰假高息", "power_dam.jpg", "免税分红现金牛", GOLD),
-            ("机会 04", "保值买积存金/黄金ETF，婚庆金条打金省30%", "核心动作：绕开专柜300元/克工费", "gold_bars.jpg", "零工费买金正道", ORANGE),
+            ("建议 01", "6个月短债活命垫 + 银行存单转让区捡漏", "核心动作：接盘老高息存单锁无风险收益", "p_bank_transfer.jpg", "安全锁息", GREEN),
+            ("建议 02", "吃股息首选持股满1年免税的A股红利低波", "核心动作：避开周期顶峰伪高息与20%港股税", "p_dividend_cow.jpg", "免税分红", CYAN),
+            ("建议 03", "保值买银行积存金/黄金ETF，打金省30%", "核心动作：绕开专柜每克300元高昂品牌工费", "p_gold_counter.jpg", "零工费买金", GOLD),
+            ("建议 04", "银行听见「保底+分红锁5年」当场转身走", "核心动作：跨境ETF溢价超1.5%绝不追高接盘", "p_insure_trap.jpg", "柜台防忽悠", RED),
         ],
-        "p07": {
-            "opp5": ("机会 05", "银行存钱防忽悠铁律", "保底+分红=走人", "5年封闭绝不签", "bond_vault.jpg", "银保柜台排雷", "只要听见保底加分红、五年不能取，当场转身走人", RED),
-            "fwd_banner": "★ 建议直接转进【相亲相爱一家人群】· 守住爸妈年底养老钱 ★",
-            "fwd_lines": [
-                "【夯/稳能买】国债+存单转让捡漏 · A股红利低波 · 银行积存金 · 短债货基",
-                "【坑级别碰】银行开门红5年分红险(保底仅1.5%) · 专柜千元高工费首饰金",
-                "【拉级必死】民间高息资金盘 · 高倍外汇币圈合约 · 借网贷买理财课",
+        "p07_poster": {
+            "ribbon": "★ 建议截图保存 · 直接转发进【相亲相爱一家人群】守住养老钱 ★",
+            "poster_title": "2027 家庭20种理财「从夯到拉」防割总表",
+            "poster_sub": "按【真实净收益 - 隐形抽水率 - 锁死风险】三把铁尺严格排档",
+            "rows": [
+                ("【夯】顶档", "3种真神", "大额存单转让区捡漏 + 储蓄国债 / A股红利低波 / 积存金", "国家信用兜底多拿1倍息 · 持股满1年免红利税 · 零工费黄金底仓", "✓ 闭眼稳配", GREEN),
+                ("【稳】二档", "4种活命垫", "短债基金 / 货币基金 / 月末国债逆回购 / 高税率养老金", "随用随取T+1高流动（注：年应税不足9.6万勿存养老金，反扣3%税）", "✓ 现金安全垫", CYAN),
+                ("【平】三档", "5种鸡肋", "普通3年死期(1.3%) / 港股通红利 / 长债基 / 宽基 / 活期", "死期跑输通胀；内地买港股红利先扣20%红利税，6%到手变4.8%", "! 谨防暗税", GOLD),
+                ("【坑】四档", "4种割老实人", "银行开门红5年分红险 / 千元专柜金饰 / 超5%溢价QDII / 高费主动基", "分红险保底仅1.5%前5年退保亏3成；专柜金饰每克先亏300元工费", "✕ 进门亏30%", ORANGE),
+                ("【拉】五档", "4种沾必死", "民间高息理财资金盘 / 外汇币圈高倍合约 / 周期顶伪高息 / 网贷财商课", "你贪它高息，它直接吞你全部本金，沾上一样十年积蓄清零", "☠ 本金归零", RED),
             ],
+            "mantra_1": "银行防忽悠铁律：只要听见「保底+浮动分红、锁死3-5年不能取」，当场转身走人！",
+            "mantra_2": "婚庆买金铁律：手机银行买投资金条 → 去正规打金店按克付几十块手工费，立省 30%！",
+            "share_hint": "点右下角【转发】发给爸妈与伴侣 · 年底去银行前看一眼省几万",
         },
         "p08": {
-            "photo": "gold_bars.jpg",
+            "photo": "p_cash_shield.jpg",
             "badge": "老雷拆暗账 · 守财铁律",
             "cap": "低利率时代：守住本金不踩坑 = 跑赢 90% 散户",
             "maxim": ["低利率时代最怕的不是少赚 1% 利息", "而是为多贪 2% 利息被算计走 30% 本金"],
@@ -550,14 +776,14 @@ EPISODE_SPECS: Dict[str, dict] = {
     "scheme_Q": {
         "stamp": "老雷拆暗账 · EP10 创业生死榜",
         "pages": {
-            "P01": ("closed_shutter.jpg", 1, "手握10-30万开店：30个行当从夯到拉判生死", "能干的轻资产好行当仅 6 个 · 12 个快招加盟盘沾上三个月亏光"),
-            "P02": ("hardware_tools.jpg", 2, "顶档「夯」与「稳」：零重房租闷声赚钱行当", "跨境五金汽配 · 上门消杀清洗 · 银发陪诊 · AI代交付 · 宠护 · 二手回收"),
-            "P03": ("milk_tea_shop.jpg", 3, "快招加盟四步收割闭环：温情人设怎么掏空你", "80元雇托假排队 → 设备翻3倍卖你 → 半年割300家注销换壳重来"),
-            "P04": ("kitchen_equip.jpg", 4, "雷区「坑」与「拉」：18个吞光积蓄的炮灰盘", "先砸30万重装修半年必贴转让 · 快招奶茶/无人棋牌把加盟商当唯一韭菜"),
-            "P05": ("port_crane.jpg", 5, "老板必看：实体洗牌期的 2 个确定性商机", "夫妻店柔性半成品供应链赋能 + 二手商用餐饮设备 3折回收5折流转"),
-            "P06": ("delivery_rider.jpg", 6, "普通人5条保命搞钱铁律（01-04）", "严守零房租先收现钱 · 跨境小件 · 二手厨具砍半成本 · 合同五条催命符"),
-            "P07": ("supermarket_jp.jpg", 7, "蹲点验真铁律 + 开店防割救友转发卡", "周二周三蹲普通店数真客单 · 转给想开店的朋友立省30万学费"),
-            "P08": ("lujiazui.jpg", 8, "终章铁律：先掏20万装修的好生意，商品就是你", "老雷拆暗账 · 签任何加盟创业合同前先来主页对底账"),
+            "P01": ("q_shuttered_street.jpg", 1, "手握10-30万开店：30个行当从夯到拉判生死", "能干的轻资产好行当仅 6 个 · 12 个快招加盟盘沾上三个月亏光"),
+            "P02": ("q_crossborder_pack.jpg", 2, "顶档「夯」与「稳」：零重房租闷声赚钱行当", "跨境五金汽配 · 上门消杀清洗 · 银发陪诊 · AI代交付 · 宠护 · 二手回收"),
+            "P03": ("q_fake_queue.jpg", 3, "快招加盟四步收割闭环：温情人设怎么掏空你", "80元雇托假排队 → 设备翻3倍卖你 → 半年割300家注销换壳重来"),
+            "P04": ("q_unmanned_trap.jpg", 4, "雷区「坑」与「拉」：18个吞光积蓄的炮灰盘", "先砸30万重装修半年必贴转让 · 快招奶茶/无人棋牌把加盟商当唯一韭菜"),
+            "P05": ("q_used_kitchen.jpg", 5, "老板必看：实体洗牌期的 2 个确定性商机", "夫妻店柔性半成品供应链赋能 + 二手商用餐饮设备 3折回收5折流转"),
+            "P06": ("q_home_service.jpg", 6, "普通人4条保命搞钱铁律：一页锁死轻资产", "严守零房租现金先行 · 跨境小件 · 二手设备省一半 · 撕毒合同蹲真客流"),
+            "P07": ("q_weekday_count.jpg", 7, "珍藏转发卡：10-30万开店生死榜 & 合同验毒表", "建议截图或转发给想拿积蓄/赔偿金开店的朋友 · 立省30万学费"),
+            "P08": ("q_supply_chain.jpg", 8, "终章铁律：先掏20万装修的好生意，商品就是你", "老雷拆暗账 · 签任何加盟创业合同前先来主页对底账"),
         },
         "p01_hammer": {
             "headline": "手握 10-30万 想开店？先按住钱包别签字！",
@@ -567,7 +793,7 @@ EPISODE_SPECS: Dict[str, dict] = {
             "pill_r": ("拉级 12 个三个月亏光", RED),
         },
         "p01_board": {
-            "photo": "milk_tea_shop.jpg",
+            "photo": "q_fake_queue.jpg",
             "title": "10-30万小生意30行当五档生死榜",
             "rows": [
                 ("夯 · 6个", "跨境五金 / 上门消杀 / 陪诊 / AI代交付 / 宠护 / 二手", 0.95, "零门面高毛利", GREEN),
@@ -579,7 +805,7 @@ EPISODE_SPECS: Dict[str, dict] = {
         },
         "p01_b02": {
             "title": "老雷三把创业生死尺 · 点主页合集连看防割底账",
-            "photo": "closed_shutter.jpg",
+            "photo": "q_shuttered_street.jpg",
             "badge": "街头闭店实况",
             "cap": "不听招商经理画大饼 · 只算启动重资产与回本现金流",
             "cards": [
@@ -590,12 +816,12 @@ EPISODE_SPECS: Dict[str, dict] = {
             "banner": "★ 先点收藏防冲动 · 新朋友进主页《老雷拆暗账》合集连看 ★",
         },
         "p02": (
-            ("夯级(上) · 零门面3王", "跨境五金汽配 + 上门消杀清洗 + 银发陪诊", "0 门面房租", "现金当日结清", "hardware_tools.jpg", "高毛利轻资产", "不交商场天价房租 · 刚需上门服务与跨境小包闷声发财", GREEN),
-            ("夯级(下) + 稳级手艺", "老本行AI代交付 + 上门宠护 + 二手设备回收", "启动 < 2万", "真手艺旱涝保收", "pet_grooming.jpg", "同城刚需复购", "替传统老板代做短视频报价单 · 二手设备高周转流转", CYAN),
+            ("夯级(上) · 零门面3王", "跨境五金汽配 + 上门消杀清洗 + 银发陪诊", "0 门面房租", "现金当日结清", "q_crossborder_pack.jpg", "高毛利轻资产出海", "不交商场天价房租 · 刚需上门服务与跨境小包闷声发财", GREEN),
+            ("夯级(下) + 稳级手艺", "老本行AI代交付 + 上门宠护 + 二手设备回收", "启动 < 2万", "真手艺旱涝保收", "q_ai_pet_light.jpg", "同城高复购轻服务", "替传统老板代做短视频报价单 · 二手设备高周转流转", CYAN),
         ),
         "p03": {
             "quote": "★ 惊醒底牌：快招总部根本不靠卖奶茶赚钱，你关门越快它翻台越赚！ ★",
-            "photo": "milk_tea_shop.jpg",
+            "photo": "q_fake_queue.jpg",
             "badge": "快招样板店暗账",
             "cap": "门口排长队 = 80元/天雇的充场托 · 专钓外行赔偿金",
             "nodes": [
@@ -606,30 +832,36 @@ EPISODE_SPECS: Dict[str, dict] = {
             ],
         },
         "p04": (
-            ("坑级 · 6大重资产泥潭", "网红烘焙 / 宠咖 / 量贩零食 / 民宿二房东", "先砸 30万+", "半年必贴转让条", "closed_shutter.jpg", "重装修沉没成本", "房租人工折旧三座大山 · 没撑过免租期积蓄已烧光", ORANGE),
-            ("拉级 · 12大必死炮灰", "快招奶茶 / 无人棋牌KTV / 家庭外卖 / 无人直播", "100% 炮灰盘", "加盟商即唯一客户", "supermarket_jp.jpg", "快招收割重灾区", "收押金手工活外发/充电宝尾盘代理 · 沾上三个月亏光", RED),
+            ("坑级 · 6大重资产泥潭", "网红烘焙 / 宠咖 / 量贩零食 / 民宿二房东", "先砸 30万+", "半年必贴转让条", "q_shuttered_street.jpg", "重装修沉没成本", "房租人工折旧三座大山 · 没撑过免租期积蓄已烧光", ORANGE),
+            ("拉级 · 12大必死炮灰", "快招奶茶 / 无人棋牌KTV / 家庭外卖 / 无人直播", "100% 炮灰盘", "加盟商即唯一客户", "q_unmanned_trap.jpg", "24h无人自助空置坑", "收押金手工活外发/充电宝尾盘代理 · 沾上三个月亏光", RED),
         ),
         "p05": (
-            ("企业 01", "夫妻店柔性半成品供应链+同城获客赋能", "赚长久复购", "替代快招割韭菜", "robot_arm.jpg", "源头供应链赋能", "直供免研发标准半成品与获客工具 · 帮小店活下来共赢", GOLD),
-            ("企业 02", "二手商用餐饮设备：3折回收 5折翻新流转", "高周转暴利", "实体洗牌稳赢家", "kitchen_equip.jpg", "闭店资产流转王", "冰柜咖啡机商用厨具低买高流转 · 门店越更替生意越旺", CYAN),
+            ("企业 01", "夫妻店柔性半成品供应链+同城获客赋能", "赚长久复购", "替代快招割韭菜", "q_supply_chain.jpg", "源头供应链赋能", "直供免研发标准半成品与获客工具 · 帮小店活下来共赢", GOLD),
+            ("企业 02", "二手商用餐饮设备：3折回收 5折翻新流转", "高周转暴利", "实体洗牌稳赢家", "q_used_kitchen.jpg", "闭店资产流转仓", "冰柜咖啡机商用厨具低买高流转 · 门店越更替生意越旺", CYAN),
         ),
         "p06": [
-            ("机会 01", "严守零房租底线：先收第一笔现钱再添设备", "核心动作：从上门消杀/陪诊/代交付起步", "hospital_care.jpg", "零房租现金先行", GREEN),
-            ("机会 02", "依托中国供应链做五金汽配/宠品跨境小包", "核心动作：赚汇率与制造价差，不卷低价", "port_crane.jpg", "跨境高毛利小件", CYAN),
-            ("机会 03", "开店必去本地二手厨具城淘9成新，成本砍半", "核心动作：绝不买快招总部3倍溢价新设备", "kitchen_equip.jpg", "启动成本立砍50%", GOLD),
-            ("机会 04", "合同沾「授权费/保证金/指定装修/代收款」走人", "核心动作：5条催命符沾3条当场撕合同", "delivery_rider.jpg", "加盟合同排雷尺", RED),
+            ("铁律 01", "严守零房租底线：先收第一笔现钱再添设备", "核心动作：从上门清洗/陪诊/AI代交付起步", "q_home_service.jpg", "零房租起步", GREEN),
+            ("铁律 02", "依托国内供应链做五金汽配/宠品跨境小包", "核心动作：吃汇率与制造差价，不卷低价", "q_crossborder_pack.jpg", "跨境高毛利", CYAN),
+            ("铁律 03", "开店先逛本地二手厨具城淘9成新，成本砍半", "核心动作：绝不买快招总部3倍溢价贴牌机", "q_used_kitchen.jpg", "设备省50%", GOLD),
+            ("铁律 04", "撕碎代收款毒合同 + 周二周三蹲店数真客单", "核心动作：绝不看周末样板店雇托假排队", "q_weekday_count.jpg", "蹲点验真流", RED),
         ],
-        "p07": {
-            "opp5": ("机会 05", "开店前工作日蹲点铁律", "周二周三蹲3天", "数普通店真客单", "shibuya.jpg", "街头实地验流", "绝不看总部周末样板店，专蹲普通加盟店算真实保本线", CYAN),
-            "fwd_banner": "★ 建议直接转给【准备拿积蓄/赔偿金开店搞副业的朋友】立省30万 ★",
-            "fwd_lines": [
-                "【能干6行当】跨境五金汽配 · 上门消杀清洗 · 银发陪诊 · AI代交付 · 宠护 · 二手回收",
-                "【合同5毒丸】收授权费 · 收保证金 · 指定高价装修 · 强制高价物料 · 总部代收款",
-                "【验店死规矩】不看周末样板店！连续3个周二周三蹲普通加盟店数真实买单人数",
+        "p07_poster": {
+            "ribbon": "★ 建议截图保存 · 直接转给【想拿积蓄/赔偿金开店搞副业的朋友】 ★",
+            "poster_title": "10-30万小生意生死榜 & 加盟合同验毒总表",
+            "poster_sub": "掏钱签字前逐条核对 · 帮你一眼识破快招局、立省 30 万血汗学费",
+            "rows": [
+                ("【夯】能干", "6个轻资产", "跨境五金汽配 / 上门消杀清洗 / 银发陪诊 / AI代交付 / 上门宠护 / 二手回收", "共同铁律：不交商场重房租！启动<2万，先见回头现钱再扩规模", "✓ 闷声赚钱", GREEN),
+                ("【稳】辛苦钱", "6个真手艺", "社区裁缝改衣 / 电瓶车维修保养 / 写字楼纯预订工作餐 / 家政开荒", "靠手艺与熟客复购吃饭，现金流稳健但别盲目借贷扩店", "✓ 稳健糊口", CYAN),
+                ("【坑】重泥潭", "6个高折旧", "网红烘焙甜品 / 重装修宠咖 / 量贩零食扎堆 / 民宿包栋二房东 / 少儿才艺", "没赚一分钱先砸30万装修设备，房租人工一压，半年必贴转让条", "✕ 半年关门", ORANGE),
+                ("【拉】沾必死", "12个炮灰盘", "快招网红奶茶 / 24h无人棋牌KTV / 家庭外卖加盟 / 无人直播机房 / 押金手工活", "总部根本不靠卖货赚钱，加盟商就是它唯一的韭菜客户！", "☠ 三个月亏光", RED),
+                ("【毒】催命符", "合同5大死穴", "①收高额授权费 ②收保证金 ③指定高价装修 ④强制高价原料 ⑤总部代收款", "加盟合同里只要沾上面3条以上，100%是快招割韭菜盘！", "✕ 当场撕合同", GOLD),
             ],
+            "mantra_1": "开店前验流死规矩：绝不看总部周末样板店（80元/天全是托）！",
+            "mantra_2": "自己随机挑 3 家普通加盟店，连续蹲周二、周三全天数真实买单人数算保本线！",
+            "share_hint": "点右下角【转发】发给身边想创业的朋友 · 关键时刻救回一家人积蓄",
         },
         "p08": {
-            "photo": "closed_shutter.jpg",
+            "photo": "q_shuttered_street.jpg",
             "badge": "老雷拆暗账 · 创业第一铁律",
             "cap": "先跑通第一单真实收款 · 再花第一分场地设备钱",
             "maxim": ["凡是让你先掏 20 万装修才能开张的好生意", "那个真正被卖掉的商品，其实就是你自己"],
@@ -640,13 +872,13 @@ EPISODE_SPECS: Dict[str, dict] = {
     "scheme_R": {
         "stamp": "老雷拆暗账 · EP11 财富大搬家",
         "pages": {
-            "P01": ("apartment_towers.jpg", 1, "上百城悄悄“鹤岗化”：家庭财富该往哪搬？", "人口停流 + 净租售比跌穿 1.8% · 房子从印钞机退化为倒贴消费品"),
-            "P02": ("old_apartment.jpg", 2, "两本残酷真账：65%人口拐点与空置房失血", "100万空置房算上物业折旧与丧失国债利息 · 空置5年隐性血亏超12万"),
-            "P03": ("empty_street_city.jpg", 3, "房产金融属性退潮四步闭环：谁在站最后一班岗", "卖地熄火 → 二手挂牌踩踏 → 租售比跑输国债 → 聪明钱搬向高股息"),
-            "P04": ("coastal_condo.jpg", 4, "1.8%净租售比生死尺：冰火两重天终局", "老家空置房/海景盘越拖越难卖 vs 一二线核心产业医教好房现金流筑底"),
-            "P05": ("subway_cbd.jpg", 5, "老板必看：后地产存量时代的 2 个确定性机会", "亿万老房厨卫适老化局改托管 + 趁三四线商铺租金回落轻装下沉扩张"),
-            "P06": ("power_dam.jpg", 6, "普通家庭5步财富大搬家（01-04）", "清退<1.8%闲置二套 · 低租售比城租好房 · 变身红利金融房东 · 国债黄金压舱"),
-            "P07": ("bank_counter.jpg", 7, "房贷3个月重定价止血 + 家庭房产体检转发卡", "立刻改3个月重定价降月供 · 转给想回老家或海边买房的亲友"),
+            "P01": ("r_ghost_towers.jpg", 1, "上百城悄悄“鹤岗化”：家庭财富该往哪搬？", "人口停流 + 净租售比跌穿 1.8% · 房子从印钞机退化为倒贴消费品"),
+            "P02": ("r_bleeding_house.jpg", 2, "两本残酷真账：65%人口拐点与空置房失血", "100万空置房算上物业折旧与丧失国债利息 · 空置5年隐性血亏超12万"),
+            "P03": ("r_for_sale_flood.jpg", 3, "房产金融属性退潮四步闭环：谁在站最后一班岗", "卖地熄火 → 二手挂牌踩踏 → 租售比跑输国债 → 聪明钱搬向高股息"),
+            "P04": ("r_empty_seaview.jpg", 4, "1.8%净租售比生死尺：冰火两重天终局", "老家空置房/海景盘越拖越难卖 vs 一二线核心产业医教好房现金流筑底"),
+            "P05": ("r_aging_renovation.jpg", 5, "老板必看：后地产存量时代的 2 个确定性机会", "亿万老房厨卫适老化局改托管 + 趁三四线商铺租金回落轻装下沉扩张"),
+            "P06": ("r_financial_landlord.jpg", 6, "普通家庭4步财富大搬家：死水泥换活现金流", "清退<1.8%闲置二套 · 低租售比城安心租 · 变身红利房东 · 房贷改3个月"),
+            "P07": ("r_core_metro_cbd.jpg", 7, "珍藏转发卡：家庭房产1.8%体检尺 & 新三大锚点", "建议截图或转发给想回老家盖房/去海边买养老房的亲友"),
             "P08": ("lujiazui.jpg", 8, "终章铁律：闭眼买砖头翻篇，能吐现金流才是靠山", "老雷拆暗账 · 大额买房换仓前先来主页对底账"),
         },
         "p01_hammer": {
@@ -657,7 +889,7 @@ EPISODE_SPECS: Dict[str, dict] = {
             "pill_r": ("100万空置5年亏12万", RED),
         },
         "p01_board": {
-            "photo": "empty_street_city.jpg",
+            "photo": "r_for_sale_flood.jpg",
             "title": "家庭资产净现金流回报率生死对比",
             "rows": [
                 ("红利现金牛", "水电公用/A股红利低波（免税长持）", 0.94, "+4.5%~5.5%", GREEN),
@@ -669,8 +901,8 @@ EPISODE_SPECS: Dict[str, dict] = {
         },
         "p01_b02": {
             "title": "老雷三本房产体检真账 · 点主页合集连看财富系列",
-            "photo": "apartment_towers.jpg",
-            "badge": "百城挂牌实况",
+            "photo": "r_bleeding_house.jpg",
+            "badge": "空置持有暗账",
             "cap": "不贩卖焦虑不唱空 · 只算真实人口增量与净租售比",
             "cards": [
                 ("底账 ① 人口净流向", "没年轻人就没有接盘侠", CYAN),
@@ -680,13 +912,13 @@ EPISODE_SPECS: Dict[str, dict] = {
             "banner": "★ 先点收藏今晚给自家房子算账 · 主页《老雷拆暗账》合集连看 ★",
         },
         "p02": (
-            ("底账 01 · 人口拐点", "城镇化越过 65% · 无产业片区挂牌积压", "65% 城镇化顶", "挂牌激增缺接盘", "apartment_towers.jpg", "存量挂牌洪峰", "新生人口放缓+高薪产业向核心都市圈集中，远郊无人接棒", CYAN),
-            ("底账 02 · 空置失血", "100万空置房 5 年隐性血亏超 12 万", "5年亏 -12万+", "吞现金的负资产", "old_apartment.jpg", "空置持有暗账", "每年1万物业取暖折旧 + 丧失1.6万国债利息 = 年亏2.6万", RED),
+            ("底账 01 · 人口拐点", "城镇化越过 65% · 无产业片区挂牌积压", "65% 城镇化顶", "挂牌激增缺接盘", "r_ghost_towers.jpg", "远郊亮灯率实况", "新生人口放缓+高薪产业向核心都市圈集中，远郊无人接棒", CYAN),
+            ("底账 02 · 空置失血", "100万空置房 5 年隐性血亏超 12 万", "5年亏 -12万+", "吞现金的负资产", "r_bleeding_house.jpg", "水泥碎钞机效应", "每年1万物业取暖折旧 + 丧失1.6万国债利息 = 年亏2.6万", RED),
         ),
         "p03": {
             "quote": "★ 残酷真相：空置房绝不是零成本，而是每年吞掉你 2.5% 净值的碎钞机！ ★",
-            "photo": "empty_street_city.jpg",
-            "badge": "金融属性退潮",
+            "photo": "r_for_sale_flood.jpg",
+            "badge": "挂牌踩踏退潮",
             "cap": "从「全民加杠杆囤砖头」转向「唯有现金流定价」",
             "nodes": [
                 ("#01 卖地增量熄火", "土地财政退潮", "靠盖新盘拉老房估值终结", CYAN),
@@ -696,30 +928,36 @@ EPISODE_SPECS: Dict[str, dict] = {
             ],
         },
         "p04": (
-            ("冰区 · 必清退资产", "净租售比 < 1.8% 老家空置房/海景盘/远郊", "< 1.8% 冰封", "越拖越难变现", "coastal_condo.jpg", "度假海景与远郊盘", "无产业无租客托底 · 未来十年流动性持续枯竭", ORANGE),
-            ("火区 · 企稳压舱房", "一二线核心地铁医教产 · 租售比追平国债", ">= 1.8% 筑底", "真实租客托底", "subway_cbd.jpg", "核心都市圈刚需", "真实现金流追平1.6%国债无风险锚 · 率先企稳保值", GREEN),
+            ("冰区 · 必清退资产", "净租售比 < 1.8% 老家空置房/海景盘/远郊", "< 1.8% 冰封", "越拖越难变现", "r_empty_seaview.jpg", "空置海景与远郊盘", "无产业无租客托底 · 未来十年流动性持续枯竭", ORANGE),
+            ("火区 · 企稳压舱房", "一二线核心地铁医教产 · 租售比追平国债", ">= 1.8% 筑底", "真实租客托底", "r_core_metro_cbd.jpg", "核心都市圈刚需", "真实现金流追平1.6%国债无风险锚 · 率先企稳保值", GREEN),
         ),
         "p05": (
-            ("企业 01", "切入亿万套15年老房：厨卫局改+适老+长租托管", "千亿存量刚需", "告别拿地盖新楼", "hospital_care.jpg", "存量翻新与适老化", "不赌新房开发 · 深耕老房微改造与专业机构长租运营", GOLD),
-            ("企业 02", "借三四线商铺租金腰斩红利，平价刚需连锁下沉", "房租砍半红利", "高质价比抢市场", "supermarket_jp.jpg", "低租金下沉窗口", "社区生鲜/平价餐饮趁低租金轻装扩张，回本周期缩短一半", CYAN),
+            ("企业 01", "切入亿万套15年老房：厨卫局改+适老+长租托管", "千亿存量刚需", "告别拿地盖新楼", "r_aging_renovation.jpg", "存量适老化翻新", "不赌新房开发 · 深耕老房微改造与专业机构长租运营", GOLD),
+            ("企业 02", "借三四线商铺租金腰斩红利，平价刚需连锁下沉", "房租砍半红利", "高质价比抢市场", "r_community_retail.jpg", "社区平价生鲜旺店", "社区生鲜/平价餐饮趁低租金轻装扩张，回本周期缩短一半", CYAN),
         ),
         "p06": [
-            ("机会 01", "今晚体检二套房：租售比<1.8%闲置房趁窗口置换", "核心动作：果断把死水泥回笼成活现金", "old_apartment.jpg", "劣质二套止血", RED),
-            ("机会 02", "自住只买核心现房；租比买便宜一半的城安心租好房", "核心动作：留住首付吃息，拒接远郊期房", "subway_cbd.jpg", "刚需买现不买期", CYAN),
-            ("机会 03", "水泥房东变金融房东：换仓水电能源与红利低波", "核心动作：免操心装修租客，年收5%分红", "power_dam.jpg", "高股息金融房东", GREEN),
-            ("机会 04", "储蓄国债/存单转让锁息 + 5%-10%零工费黄金底仓", "核心动作：国家信用托底+硬通货防稀释", "gold_bars.jpg", "家庭双核硬底仓", GOLD),
+            ("搬家 01", "体检多套房：租售比<1.8%闲置二套果断置换", "核心动作：把每年失血的死水泥回笼成现金", "r_bleeding_house.jpg", "劣质房止血", RED),
+            ("搬家 02", "自住只买核心现房；租比买便宜一半安心租房", "核心动作：留住首付生息，拒接远郊概念期房", "r_core_metro_cbd.jpg", "买现不买期", CYAN),
+            ("搬家 03", "水泥房东变金融房东：水电红利低波+国债黄金", "核心动作：免操心装修租客，年吃4.5%+分红", "r_financial_landlord.jpg", "金融收息锚", GREEN),
+            ("搬家 04", "手机银行把房贷重定价改3个月，>3.2%先减负", "核心动作：最快吃透降息红利，立降每月月供", "r_mortgage_cut.jpg", "房贷降月供", GOLD),
         ],
-        "p07": {
-            "opp5": ("机会 05", "房贷重定价改3个月立降月供", "改 3个月周期", "商贷>3.2%优先减负", "bank_counter.jpg", "房贷利息止血", "手机银行一键把重定价周期改为3个月，最快吃透降息红利", GREEN),
-            "fwd_banner": "★ 建议直接转给【想回老家盖房买房 / 去海边买养老房的亲友】 ★",
-            "fwd_lines": [
-                "【1秒体检尺】(年租金 - 物业取暖杂费) / 房子市值 < 1.8% 且人口流出 = 负资产",
-                "【新三大锚点】① 核心自住好房1套足矣  ② 水电红利低波收息  ③ 国债存单+积存金",
-                "【房贷止血招】银行App重定价周期改「3个月」；利率>3.2%无稳健渠道优先提前还",
+        "p07_poster": {
+            "ribbon": "★ 建议截图保存 · 直接转给【想回老家买房/去海边买养老房的亲友】 ★",
+            "poster_title": "家庭房产 1.8% 生死体检卡 & 财富新三锚",
+            "poster_sub": "一分钟算出自家房子是「压舱资产」还是「吞金负资产」",
+            "rows": [
+                ("【留】核心好房", "净租售比>=1.8%", "一二线核心地铁 + 优质医院学校 + 高薪产业聚集区现房", "年净租金追平或超越1.6%国债，真实租客现金流托底率先企稳", "✓ 安心持有", GREEN),
+                ("【撤】空置负资产", "净租售比<1.8%", "人口净流出三四线二套 / 异地旅游海景房 / 50公里外远郊大盘", "100万空置房算上物业取暖折旧+丧失国债利息，5年白亏超12万", "✕ 择机置换", RED),
+                ("【锚1】金融房东", "年分红4.5%-5.5%", "持股满1年免红利税的A股红利低波 / 水电能源公用事业龙头", "不用伺候租客修家电，每年稳定吐出真金白银现金流分红", "✓ 替代收租", CYAN),
+                ("【锚2】双核底仓", "国家信用+硬通货", "银行大额存单转让区捡漏 + 储蓄国债 + 5%-10%零工费积存金", "无风险锁住底盘利息，搭配低成本黄金对冲长期购买力稀释", "✓ 家庭压舱", GOLD),
+                ("【省】房贷止血", "立降每月月供", "打开手机银行 → 房贷重定价周期一键修改为「3个月」", "最快速度吃透LPR降息红利；商贷利率>3.2%且无稳健渠道优先提前还", "✓ 今晚就办", ORANGE),
             ],
+            "mantra_1": "一秒体检公式：(全年实收房租 - 物业费 - 取暖维修折旧) / 房子当前市值",
+            "mantra_2": "低于 1.8% 且片区年轻人口净流出 = 纯消费品，千万别再加杠杆囤第二套！",
+            "share_hint": "点右下角【转发】发进家族群 · 拦住亲戚一次冲动买房胜过赚十年工资",
         },
         "p08": {
-            "photo": "lujiazui.jpg",
+            "photo": "r_financial_landlord.jpg",
             "badge": "老雷拆暗账 · 十年财富锚点",
             "cap": "从「囤死砖头」全面转向「拥抱活现金流」",
             "maxim": ["过去二十年闭眼买砖头躺赢的时代彻底翻篇", "未来十年，唯有持续吐出现金流才是真靠山"],
@@ -730,14 +968,14 @@ EPISODE_SPECS: Dict[str, dict] = {
     "scheme_S": {
         "stamp": "老雷拆暗账 · EP12 商业拆暗账",
         "pages": {
-            "P01": ("vintage_bulb.jpg", 1, "科技发达十倍，为啥手机家电一过保就准时坏？", "起底百亿「计划报废」商业暗账 · 东西太耐用 = 没复购 = 股价崩盘"),
-            "P02": ("wafer.jpg", 2, "百年铁证：1924太阳神密约与现代三大技术暗锁", "2500小时灯泡强砍至1000小时重罚 · 如今升级胶水锁+芯片锁+系统杀熟"),
-            "P03": ("appliance_store.jpg", 3, "现代计划报废四步抽水闭环：修不如买怎么炼成", "易损件焊死主板 → 售后零整比超60% → 微创新焦虑 → 两年一换抽干储蓄"),
-            "P04": ("printer_ink.jpg", 4, "新镰刀终极形态：硬件耗材刺客与功能终身交租", "200元打印机净水器靠加密滤芯赚5倍 · 几十块闪存加价1500+汽车订阅税"),
-            "P05": ("robot_arm.jpg", 5, "老板必看：反套路突围的 2 个确定性商业机会", "透明报价芯片级精修与新能源三电专修 + 反向主打「核心10年包换」横扫市场"),
-            "P06": ("ev_battery.jpg", 6, "普通人每年立省几千的5招反收割指南（01-04）", "家电买机械基础款拒彩屏 · 手机关跨代更新换电池 · 查通用滤芯 · 查汽车零整比"),
-            "P07": ("stock_board.jpg", 7, "反向财报选股法 + 大家电数码防割省钱转发卡", "消费躲开耗材税，选股专挑高频复购王 · 转进家庭群年底换新立省几千"),
-            "P08": ("gold_bars.jpg", 8, "终章铁律：花钱买耐用核心，投资当复购股东", "老雷拆暗账 · 年底买大件或选赛道前先来主页对底账"),
+            "P01": ("s_phoebus_1924.jpg", 1, "科技发达十倍，为啥手机家电一过保就准时坏？", "起底百亿「计划报废」商业暗账 · 东西太耐用 = 没复购 = 股价崩盘"),
+            "P02": ("s_three_locks.jpg", 2, "百年铁证：1924太阳神密约与现代三大技术暗锁", "2500小时灯泡强砍至1000小时重罚 · 如今升级胶水锁+芯片锁+系统杀熟"),
+            "P03": ("s_board_swap_trap.jpg", 3, "现代计划报废四步抽水闭环：修不如买怎么炼成", "易损件焊死主板 → 售后零整比超60% → 微创新焦虑 → 两年一换抽干储蓄"),
+            "P04": ("s_ink_trojan.jpg", 4, "新镰刀终极形态：硬件耗材刺客与功能终身交租", "200元打印机净水器靠加密滤芯赚5倍 · 几十块闪存加价1500+汽车订阅税"),
+            "P05": ("s_chip_micro_repair.jpg", 5, "老板必看：反套路突围的 2 个确定性商业机会", "透明报价芯片级精修与新能源三电专修 + 反向主打「核心10年包换」横扫市场"),
+            "P06": ("s_ten_year_durable.jpg", 6, "普通人4招反收割指南：年省几千+反向挑牛股", "家电买机械款拒彩屏 · 手机换电池战5年 · 斩断加密滤芯 · 反向选高频复购股"),
+            "P07": ("s_battery_refresh.jpg", 7, "珍藏转发卡：年底买大家电·手机·汽车防割总表", "建议截图或转发进家庭群 · 下单前对照一眼随手立省大几千"),
+            "P08": ("s_repeat_moat.jpg", 8, "终章铁律：花钱买耐用核心，投资当复购股东", "老雷拆暗账 · 年底买大件或选赛道前先来主页对底账"),
         },
         "p01_hammer": {
             "headline": "30年前冰箱用20年 · 现在一过保修期就准时坏？",
@@ -747,7 +985,7 @@ EPISODE_SPECS: Dict[str, dict] = {
             "pill_r": ("专用耗材三年赚 5 倍", RED),
         },
         "p01_board": {
-            "photo": "appliance_store.jpg",
+            "photo": "s_board_swap_trap.jpg",
             "title": "百年计划报废与隐形抽水倍率实测",
             "rows": [
                 ("1924前灯泡", "早期长寿碳丝/钨丝技术可达2500小时+", 0.96, "2500 小时", GREEN),
@@ -759,7 +997,7 @@ EPISODE_SPECS: Dict[str, dict] = {
         },
         "p01_b02": {
             "title": "一鱼两吃硬核底账：消费省几千 + 反向挑好股票",
-            "photo": "vintage_bulb.jpg",
+            "photo": "s_phoebus_1924.jpg",
             "badge": "日内瓦密约档案",
             "cap": "看穿资本「计划报废」阳谋 · 不当冤大头反赚复购钱",
             "cards": [
@@ -770,12 +1008,12 @@ EPISODE_SPECS: Dict[str, dict] = {
             "banner": "★ 年底换家电买车必存 · 新朋友进主页《老雷拆暗账》合集连看 ★",
         },
         "p02": (
-            ("历史铁证 · 1924密约", "太阳神卡特尔强砍灯泡寿命至 1000 小时", "2500h → 1000h", "多亮100h直接重罚", "vintage_bulb.jpg", "百年计划报废鼻祖", "巨头发现太耐用没人复购 · 签密约统一下调全球灯泡寿命", GOLD),
-            ("现代升级 · 三大暗锁", "工业胶焊死电池 + 配件芯片加密 + 系统吃运存", "三大技术暗锁", "逼你两年一换新", "wafer.jpg", "芯片加密与降频门", "禁第三方换件+新系统拖慢老机 · 兵不血刃逼你掏钱换代", RED),
+            ("历史铁证 · 1924密约", "太阳神卡特尔强砍灯泡寿命至 1000 小时", "2500h → 1000h", "多亮100h直接重罚", "s_phoebus_1924.jpg", "百年计划报废鼻祖", "巨头发现太耐用没人复购 · 签密约统一下调全球灯泡寿命", GOLD),
+            ("现代升级 · 三大暗锁", "工业胶焊死电池 + 配件芯片加密 + 系统吃运存", "三大技术暗锁", "逼你两年一换新", "s_three_locks.jpg", "胶水封死与芯片锁", "禁第三方换件+新系统拖慢老机 · 兵不血刃逼你掏钱换代", RED),
         ),
         "p03": {
             "quote": "★ 扎心算计：几块钱电容坏了逼你花两千换整块主板，只为让你觉得修不如买！ ★",
-            "photo": "appliance_store.jpg",
+            "photo": "s_board_swap_trap.jpg",
             "badge": "售后零整比暗账",
             "cap": "整机微利冲销量 · 靠天价售后与两年换新抽干储蓄",
             "nodes": [
@@ -786,30 +1024,36 @@ EPISODE_SPECS: Dict[str, dict] = {
             ],
         },
         "p04": (
-            ("新镰刀 01 · 耗材刺客", "200元卖净水器打印机 · 芯片锁死400元滤芯墨盒", "3年赚 5 台钱", "加密拒绝通用芯", "printer_ink.jpg", "主机亏本耗材暴利", "防伪芯片封杀平替滤芯墨盒 · 搬回家才知是吞金兽", ORANGE),
-            ("新镰刀 02 · 硬件交租", "几十块闪存加价1500 · 汽车座椅加热按年交租", "内存暴利 15x", "买断资产变租客", "ev_battery.jpg", "闪存刺客与车机税", "基础版故意卡死内存 · 预埋硬件还要按年续费解锁", RED),
+            ("新镰刀 01 · 耗材刺客", "200元卖净水器打印机 · 芯片锁死400元滤芯墨盒", "3年赚 5 台钱", "加密拒绝通用芯", "s_ink_trojan.jpg", "主机微利耗材暴利", "防伪芯片封杀平替滤芯墨盒 · 搬回家才知是吞金兽", ORANGE),
+            ("新镰刀 02 · 硬件交租", "几十块闪存加价1500 · 汽车座椅加热按年交租", "内存暴利 15x", "买断资产变租客", "s_ev_subscription.jpg", "闪存刺客与车机税", "基础版故意卡死内存 · 预埋硬件还要按年续费解锁", RED),
         ),
         "p05": (
-            ("企业 01", "透明报价：芯片级数码精修 + 新能源过保三电专修", "200元修替2000换", "吃透万亿过保潮", "hardware_tools.jpg", "第三方精修连锁", "打破官方只换不修暴利 · 新能源第一批过保潮迎井喷", CYAN),
-            ("企业 02", "国货反向突围：「核心部件10年包换+通用耗材零加密」", "极致耐用口碑", "横扫花哨伪智能", "robot_arm.jpg", "良心质价比护城河", "消费者厌倦易坏花架子 · 皮实易修反成最强品牌杀手锏", GOLD),
+            ("企业 01", "透明报价：芯片级数码精修 + 新能源过保三电专修", "200元修替2000换", "吃透万亿过保潮", "s_chip_micro_repair.jpg", "显微镜芯片级精修", "打破官方只换不修暴利 · 新能源第一批过保潮迎井喷", CYAN),
+            ("企业 02", "国货反向突围：「核心部件10年包换+通用耗材零加密」", "极致耐用口碑", "横扫花哨伪智能", "s_ten_year_durable.jpg", "纯铜核心十年质保", "消费者厌倦易坏花架子 · 皮实易修反成最强品牌杀手锏", GOLD),
         ),
         "p06": [
-            ("机会 01", "家电只买电机压缩机10年保基础款，拒买门上大彩屏", "核心动作：立省3000元伪智能溢价且少坏80%", "appliance_store.jpg", "家电买机械核心", GREEN),
-            ("机会 02", "手机一步买大内存，满2年关跨代更新+200元换电池", "核心动作：一部主力机丝滑再战5年不卡", "wafer.jpg", "破除手机换代税", CYAN),
-            ("机会 03", "买净水器咖啡机打印机前先搜能否用几十块通用芯", "核心动作：凡是芯片加密锁专用耗材一律拉黑", "printer_ink.jpg", "斩断家庭耗材税", GOLD),
-            ("机会 04", "买新能源车必查中保研零整比与终身质保免责苛刻条款", "核心动作：避开冷门绝版车与天价保险杠尾灯", "ev_battery.jpg", "买车先算过保账", ORANGE),
+            ("防割 01", "家电只买电机压缩机10年保机械款，拒买大彩屏", "核心动作：立省3000伪智能溢价且少坏80%", "s_ten_year_durable.jpg", "买机械核心", GREEN),
+            ("防割 02", "手机一步买大内存，满2年关跨代大更+200换电池", "核心动作：一部主力机丝滑再战5年不卡顿", "s_battery_refresh.jpg", "换电池战5年", CYAN),
+            ("防割 03", "买净水器打印机前先搜通用滤芯，加密锁死全拉黑", "核心动作：斩断3年倒贴5台机器钱的耗材税", "s_ink_trojan.jpg", "拉黑加密芯", ORANGE),
+            ("防割 04", "买车先查中保研零整比；投资反选高频复购现金牛", "核心动作：消费买皮实，选股当收复购费股东", "s_repeat_moat.jpg", "反向挑牛股", GOLD),
         ],
-        "p07": {
-            "opp5": ("机会 05", "反向用财报思维挑好股票", "躲苦命硬制造", "买高频复购现金牛", "lujiazui.jpg", "股东视角掉转枪口", "消费躲开耗材税，投资反选拥有刚需高频复购与高粘性龙头", GOLD),
-            "fwd_banner": "★ 建议直接转进【家庭群】· 年底换家电买手机买车随手立省大几千 ★",
-            "fwd_lines": [
-                "【家电数码铁律】冰箱洗衣机拒买联网大彩屏；手机买大内存满2年关跨代大更",
-                "【小家电排雷尺】下单前先搜「型号+通用滤芯/墨盒」，芯片加密锁耗材直接拉黑",
-                "【投资反向心法】不投10年不坏的一锤子苦生意，做稳收刚需复购过路费的股东",
+        "p07_poster": {
+            "ribbon": "★ 建议截图保存 · 直接转发进【家庭群】年底换家电买手机买车立省几千 ★",
+            "poster_title": "家庭买大件「反计划报废」省钱避坑速查总表",
+            "poster_sub": "下单前花 10 秒核对这 5 条铁律 · 不交伪智能智商税、不当终身耗材租客",
+            "rows": [
+                ("【大家电】", "冰箱洗衣机空调", "只盯「压缩机/电机10年质保」纯机械基础款，拒买门上联网大彩屏", "花哨彩屏主板寿命仅2-3年且换板顶半台新机；基础款立省3000多用10年", "✓ 立省3000元", GREEN),
+                ("【手机数码】", "破除两年一换", "一步到位买中端大内存版（512G+），满2年立刻关掉自动跨代系统更新", "第3年花200元换块官方新电池，避开系统吃运存杀熟，主力机流畅用5年", "✓ 多战 3 年", CYAN),
+                ("【小家电】", "净水器/打印机", "下单前先搜「型号 + 通用标准滤芯/墨盒」，凡带防伪芯片锁死一律拉黑", "200元低价主机专靠400元加密专用芯割韭菜，通用标准芯一年省上千", "✕ 拉黑加密芯", ORANGE),
+                ("【买车排雷】", "新能源/燃油车", "必查「中保研汽车零整比」+ 终身质保免责条款（年里程/指定店保养限制）", "避开冷门绝版车、天价一体化压铸碰撞维修坑与硬件功能按年订阅税", "! 先查零整比", RED),
+                ("【反向选股】", "股东视角掉转", "消费躲开耗材刺客，买股票反而避开「10年不坏的一锤子苦命硬制造」", "专挑掌握刚需高频复购耗材、极高转换成本与定价权的现金流龙头", "✓ 当收租股东", GOLD),
             ],
+            "mantra_1": "消费铁律：越是结构简单、配件通用、核心质保 10 年的基础款，越帮家里省大钱！",
+            "mantra_2": "投资铁律：花钱时只为耐用核心买单，投资时去当那个稳收复购过路费的股东！",
+            "share_hint": "点右下角【转发】发进家庭群 · 爸妈伴侣双十二/年货节下单前必看",
         },
         "p08": {
-            "photo": "vintage_bulb.jpg",
+            "photo": "s_phoebus_1924.jpg",
             "badge": "老雷拆暗账 · 消费与投资双觉醒",
             "cap": "看穿计划报废底账 · 不当韭菜反做收租股东",
             "maxim": ["花钱时只为真正耐用的核心买单", "投资时去当稳收复购过路费的股东"],
@@ -869,9 +1113,9 @@ def render_frame(
 
             pl_txt, pl_col = hm["pill_l"]
             pr_txt, pr_col = hm["pill_r"]
-            d.rounded_rectangle((cx0 + 24, cy0 + 248, cx0 + cw // 2 - 10, cy0 + 322), radius=11, fill=(*pl_col, 36), outline=pl_col, width=2)
+            d.rounded_rectangle((cx0 + 24, cy0 + 248, cx0 + cw // 2 - 10, cy0 + 322), radius=11, fill=(*pl_col, 42), outline=pl_col, width=2)
             draw_text_fit(d, (cx0 + 36, cy0 + 266), pl_txt, cw // 2 - 60, base_size=30, bold=True, fill=pl_col, align_center=True)
-            d.rounded_rectangle((cx0 + cw // 2 + 10, cy0 + 248, cx1 - 24, cy0 + 322), radius=11, fill=(*pr_col, 36), outline=pr_col, width=2)
+            d.rounded_rectangle((cx0 + cw // 2 + 10, cy0 + 248, cx1 - 24, cy0 + 322), radius=11, fill=(*pr_col, 42), outline=pr_col, width=2)
             draw_text_fit(d, (cx0 + cw // 2 + 22, cy0 + 266), pr_txt, cw // 2 - 60, base_size=30, bold=True, fill=pr_col, align_center=True)
 
             low_y0 = cy0 + 366
@@ -880,15 +1124,15 @@ def render_frame(
             else:
                 d.rounded_rectangle((cx0, low_y0, cx1, cy1), radius=20, fill=CARD_BG, outline=GOLD, width=2)
                 draw_text_fit(d, (cx0 + 24, low_y0 + 18), b2["title"], cw - 48, base_size=28, bold=True, fill=GOLD)
-                draw_photo_monitor(ep_dir, frame, (cx0 + 20, low_y0 + 68, cx0 + 412, cy1 - 92), b2["photo"], b2["badge"], b2["cap"], b_prog, t, GOLD)
-                rx0 = cx0 + 430
+                draw_photo_monitor(ep_dir, frame, (cx0 + 20, low_y0 + 68, cx0 + 440, cy1 - 92), b2["photo"], b2["badge"], b2["cap"], b_prog, t, GOLD)
+                rx0 = cx0 + 456
                 avail_c = (cy1 - 92) - (low_y0 + 68)
                 ch_c = (avail_c - 28) // 3
                 for idx_c, (ct, csub, col_c) in enumerate(b2["cards"]):
                     by = low_y0 + 68 + idx_c * (ch_c + 14)
                     d.rounded_rectangle((rx0, by, cx1 - 20, by + ch_c), radius=13, fill=(24, 32, 52, 240), outline=col_c, width=2)
-                    draw_text_fit(d, (rx0 + 16, by + 18), ct, cx1 - 36 - rx0, base_size=26, bold=True, fill=col_c)
-                    draw_text_fit(d, (rx0 + 16, by + ch_c // 2 + 10), csub, cx1 - 36 - rx0, base_size=21, bold=True, fill=WHITE)
+                    draw_text_fit(d, (rx0 + 16, by + 18), ct, cx1 - 36 - rx0, base_size=25, bold=True, fill=col_c)
+                    draw_text_fit(d, (rx0 + 16, by + ch_c // 2 + 10), csub, cx1 - 36 - rx0, base_size=20, bold=True, fill=WHITE)
                 d.rounded_rectangle((cx0 + 20, cy1 - 74, cx1 - 20, cy1 - 16), radius=11, fill=(46, 28, 8, 242), outline=GOLD, width=2)
                 draw_text_fit(d, (cx0 + 32, cy1 - 58), b2["banner"], cw - 64, base_size=22, bold=True, fill=GOLD_SOFT, align_center=True)
         else:
@@ -898,7 +1142,7 @@ def render_frame(
             d.rounded_rectangle((cx0 + 24, cy0 + 92, mid - 38, cy0 + 236), radius=14, fill=(38, 16, 22, 242), outline=RED, width=2)
             draw_text_fit(d, (cx0 + 36, cy0 + 112), hm["formula"], (mid - 38) - (cx0 + 36) - 12, base_size=29, bold=True, fill=WHITE, align_center=True)
             draw_text_fit(d, (cx0 + 36, cy0 + 178), hm["sub"], (mid - 38) - (cx0 + 36) - 12, base_size=20, bold=True, fill=GOLD_SOFT, align_center=True)
-            draw_photo_monitor(ep_dir, frame, (cx0 + 24, cy0 + 258, mid - 38, cy1 - 22), b2["photo"], b2["badge"], b2["cap"], b_prog, t, GOLD)
+            draw_photo_monitor(ep_dir, frame, (cx0 + 24, cy0 + 254, mid - 38, cy1 - 20), b2["photo"], b2["badge"], b2["cap"], b_prog, t, GOLD)
             if bid == "B01":
                 draw_tier_or_bar_board(ep_dir, frame, (mid + 14, cy0, cx1, cy1), bd["photo"], bd["title"], bd["rows"], b_prog, t)
             else:
@@ -918,31 +1162,31 @@ def render_frame(
         show_2 = t >= beats_by_id[second_beat]["start_s"] - 0.05
         if not is_16x9:
             h_half = (cy1 - cy0 - 24) // 2
-            draw_bento_card(ep_dir, frame, (cx0, cy0, cx1, cy0 + h_half), *c1[:7], b_prog, t, accent=c1[7])
+            draw_bento_card(ep_dir, frame, (cx0, cy0, cx1, cy0 + h_half), *c1[:7], b_prog, t, accent=c1[7], zoom_out=False)
             if show_2:
                 p2 = ease_out((t - beats_by_id[second_beat]["start_s"]) / 0.28)
                 y_off = int((1.0 - p2) * 24)
-                draw_bento_card(ep_dir, frame, (cx0, cy0 + h_half + 24 + y_off, cx1, cy1 + y_off), *c2[:7], b_prog, t, accent=c2[7])
+                draw_bento_card(ep_dir, frame, (cx0, cy0 + h_half + 24 + y_off, cx1, cy1 + y_off), *c2[:7], b_prog, t, accent=c2[7], zoom_out=True)
         else:
             mid = (cx0 + cx1) // 2
-            draw_bento_card(ep_dir, frame, (cx0, cy0, mid - 14, cy1), *c1[:7], b_prog, t, accent=c1[7])
+            draw_bento_card(ep_dir, frame, (cx0, cy0, mid - 14, cy1), *c1[:7], b_prog, t, accent=c1[7], zoom_out=False)
             if show_2:
-                draw_bento_card(ep_dir, frame, (mid + 14, cy0, cx1, cy1), *c2[:7], b_prog, t, accent=c2[7])
+                draw_bento_card(ep_dir, frame, (mid + 14, cy0, cx1, cy1), *c2[:7], b_prog, t, accent=c2[7], zoom_out=True)
 
     elif page == "P03":
         p3 = spec["p03"]
         show_34 = t >= beats_by_id["B06"]["start_s"] - 0.05
-        d.rounded_rectangle((cx0, cy0, cx1, cy0 + 82), radius=14, fill=(44, 28, 8, 244), outline=GOLD, width=2)
-        draw_text_fit(d, (cx0 + 24, cy0 + 26), p3["quote"], cw - 48, base_size=23, bold=True, fill=GOLD_SOFT, align_center=True)
+        d.rounded_rectangle((cx0, cy0, cx1, cy0 + 80), radius=14, fill=(44, 28, 8, 244), outline=GOLD, width=2)
+        draw_text_fit(d, (cx0 + 24, cy0 + 25), p3["quote"], cw - 48, base_size=23, bold=True, fill=GOLD_SOFT, align_center=True)
 
-        ny0 = cy0 + 102
+        ny0 = cy0 + 98
         n1, n2, n3, n4 = p3["nodes"]
         if not is_16x9:
-            draw_photo_monitor(ep_dir, frame, (cx0, ny0, cx1, ny0 + 286), p3["photo"], p3["badge"], p3["cap"], b_prog, t, CYAN)
-            gy0 = ny0 + 310
+            # Larger vivid hero scene on P03 (340px tall!)
+            draw_photo_monitor(ep_dir, frame, (cx0, ny0, cx1, ny0 + 340), p3["photo"], p3["badge"], p3["cap"], b_prog, t, CYAN)
+            gy0 = ny0 + 362
             gw = (cw - 24) // 2
             gh = (cy1 - gy0 - 24) // 2
-            # True clockwise topology: #01 (TL) -> #02 (TR) -> #03 (BR) -> #04 (BL) -> #01 (TL)
             rects = [
                 (*n1, (cx0, gy0, cx0 + gw, gy0 + gh), True),
                 (*n2, (cx0 + gw + 24, gy0, cx1, gy0 + gh), True),
@@ -969,8 +1213,8 @@ def render_frame(
             nw = nx1 - nx0 - 36
             d.rounded_rectangle(n_rect, radius=16, fill=CARD_BG_ALT, outline=n_col, width=3)
             draw_text_fit(d, (nx0 + 18, ny_a + 18), n_title, nw, base_size=23, bold=True, fill=n_col)
-            draw_text_fit(d, (nx0 + 18, ny_a + 68), n_big, nw, base_size=44, bold=True, fill=WHITE)
-            draw_text_fit(d, (nx0 + 18, ny_b - 46), n_sub, nw, base_size=19, bold=False, fill=GOLD_SOFT)
+            draw_text_fit(d, (nx0 + 18, ny_a + 66), n_big, nw, base_size=42, bold=True, fill=WHITE)
+            draw_text_fit(d, (nx0 + 18, ny_b - 44), n_sub, nw, base_size=19, bold=False, fill=GOLD_SOFT)
 
         r01, r02, r03, r04 = rects[0][4], rects[1][4], rects[2][4], rects[3][4]
         d.line([(r01[2] - 3, (r01[1] + r01[3]) // 2), (r02[0] + 3, (r02[1] + r02[3]) // 2)], fill=GOLD, width=5)
@@ -980,81 +1224,60 @@ def render_frame(
             d.line([((r04[0] + r04[2]) // 2, r04[1] + 3), ((r01[0] + r01[2]) // 2, r01[3] - 3)], fill=CYAN, width=5)
 
     elif page == "P06":
+        # ALL 4 PERSONAL SUGGESTIONS ON ONE SINGLE PAGE (2x2 Magazine Photo-Bento Grid!)
         b11 = beats_by_id["B11"]
         b12 = beats_by_id["B12"]
-        vis_flags = [
-            True,
-            t >= b11["start_s"] + b11["duration_s"] * 0.48,
-            t >= b12["start_s"] - 0.05,
-            t >= b12["start_s"] + b12["duration_s"] * 0.48,
+        triggers = [
+            b11["start_s"] - 0.10,
+            b11["start_s"] + b11["duration_s"] * 0.48,
+            b12["start_s"] - 0.05,
+            b12["start_s"] + b12["duration_s"] * 0.48,
         ]
         opps = spec["p06"]
         if not is_16x9:
-            gap = 16
-            ch = (cy1 - cy0 - 3 * gap) // 4
+            gap_x, gap_y = 20, 22
+            gw = (cw - gap_x) // 2
+            gh = (cy1 - cy0 - gap_y) // 2
             for idx_i, (pl, hl, met, ph_n, mb, ac) in enumerate(opps):
-                if not vis_flags[idx_i]:
+                if t < triggers[idx_i]:
                     continue
-                iy0 = cy0 + idx_i * (ch + gap)
-                draw_opp_row_9x16(ep_dir, frame, (cx0, iy0, cx1, iy0 + ch), pl, hl, met, ph_n, mb, ac, b_prog, t)
+                pop = ease_out((t - triggers[idx_i]) / 0.26)
+                y_off = int((1.0 - pop) * 20)
+                gx = cx0 + (idx_i % 2) * (gw + gap_x)
+                gy = cy0 + (idx_i // 2) * (gh + gap_y) + y_off
+                draw_p06_magazine_card_9x16(
+                    ep_dir, frame, (gx, gy, gx + gw, gy + gh),
+                    pl, hl, met, ph_n, mb, ac, b_prog, t, zoom_out=(idx_i % 2 == 1),
+                )
         else:
-            gw = (cw - 24) // 2
-            gh = (cy1 - cy0 - 20) // 2
+            gap_x, gap_y = 24, 20
+            gw = (cw - gap_x) // 2
+            gh = (cy1 - cy0 - gap_y) // 2
             for idx_i, (pl, hl, met, ph_n, mb, ac) in enumerate(opps):
-                if not vis_flags[idx_i]:
+                if t < triggers[idx_i]:
                     continue
-                gx = cx0 + (idx_i % 2) * (gw + 24)
-                gy = cy0 + (idx_i // 2) * (gh + 20)
+                gx = cx0 + (idx_i % 2) * (gw + gap_x)
+                gy = cy0 + (idx_i // 2) * (gh + gap_y)
                 short_met = met.replace("核心动作：", "")
-                draw_bento_card(ep_dir, frame, (gx, gy, gx + gw, gy + gh), pl, hl, short_met, "落地必存", ph_n, mb, hl, b_prog, t, accent=ac)
+                draw_bento_card(
+                    ep_dir, frame, (gx, gy, gx + gw, gy + gh),
+                    pl, hl, short_met, "一页速记", ph_n, mb, hl, b_prog, t, accent=ac, zoom_out=(idx_i % 2 == 1),
+                )
 
     elif page == "P07":
-        b13 = beats_by_id["B13"]
-        show_fwd = t >= b13["start_s"] + b13["duration_s"] * 0.40
-        p7 = spec["p07"]
-        o5 = p7["opp5"]
-        if not is_16x9:
-            top_h = 520
-            draw_bento_card(ep_dir, frame, (cx0, cy0, cx1, cy0 + top_h), *o5[:7], b_prog, t, accent=o5[7])
-            if show_fwd:
-                yf = cy0 + top_h + 26
-                d.rounded_rectangle((cx0, yf, cx1, cy1), radius=20, fill=(48, 16, 18, 248), outline=GOLD, width=3)
-                d.rounded_rectangle((cx0 + 22, yf + 20, cx1 - 22, yf + 76), radius=11, fill=GOLD)
-                draw_text_fit(d, (cx0 + 34, yf + 34), p7["fwd_banner"], cw - 68, base_size=23, bold=True, fill=(18, 12, 6), align_center=True)
-                avail_f = (cy1 - 24) - (yf + 96)
-                rh_f = (avail_f - 28) // 3
-                for idx_m, m_line in enumerate(p7["fwd_lines"]):
-                    my = yf + 96 + idx_m * (rh_f + 14)
-                    d.rounded_rectangle((cx0 + 24, my, cx1 - 24, my + rh_f), radius=12, fill=(22, 12, 16, 232), outline=(255, 174, 36, 150), width=1)
-                    lines_m = wrap_text(d, m_line, F_TAG, cw - 84)[:2]
-                    for li, ln in enumerate(lines_m):
-                        d.text((cx0 + 40, my + (18 if len(lines_m) == 2 else (rh_f - 26) // 2) + li * 34), ln, font=F_TAG, fill=WHITE if idx_m != 1 else GOLD_SOFT)
-        else:
-            mid = (cx0 + cx1) // 2
-            draw_bento_card(ep_dir, frame, (cx0, cy0, mid - 14, cy1), *o5[:7], b_prog, t, accent=o5[7])
-            if show_fwd:
-                d.rounded_rectangle((mid + 14, cy0, cx1, cy1), radius=20, fill=(48, 16, 18, 248), outline=GOLD, width=3)
-                d.rounded_rectangle((mid + 34, cy0 + 22, cx1 - 24, cy0 + 78), radius=11, fill=GOLD)
-                draw_text_fit(d, (mid + 46, cy0 + 36), p7["fwd_banner"], (cx1 - 24) - (mid + 34) - 24, base_size=22, bold=True, fill=(18, 12, 6), align_center=True)
-                avail_f = (cy1 - 26) - (cy0 + 102)
-                rh_f = (avail_f - 32) // 3
-                for idx_m, m_line in enumerate(p7["fwd_lines"]):
-                    my = cy0 + 102 + idx_m * (rh_f + 16)
-                    d.rounded_rectangle((mid + 34, my, cx1 - 24, my + rh_f), radius=12, fill=(22, 12, 16, 232), outline=(255, 174, 36, 150), width=1)
-                    lines_m = wrap_text(d, m_line, F_TAG, (cx1 - 24) - (mid + 34) - 40)[:2]
-                    for li, ln in enumerate(lines_m):
-                        d.text((mid + 52, my + (24 if len(lines_m) == 2 else (rh_f - 26) // 2) + li * 36), ln, font=F_TAG, fill=WHITE if idx_m != 1 else GOLD_SOFT)
+        # DEDICATED FULL-PAGE COLLECTOR'S EDITION BLACK-GOLD SHARE POSTER!
+        draw_exquisite_share_poster(frame, (cx0, cy0, cx1, cy1), spec["p07_poster"], is_16x9, b_prog, t)
 
     elif page == "P08":
         p8 = spec["p08"]
-        d.rounded_rectangle((cx0, cy0 + 32, cx1, cy1 - 32), radius=24, fill=CARD_BG_ALT, outline=GOLD, width=3)
-        draw_photo_monitor(ep_dir, frame, (cx0 + 34, cy0 + 68, cx1 - 34, cy0 + (410 if not is_16x9 else 305)), p8["photo"], p8["badge"], p8["cap"], b_prog, t, GOLD)
-        qy = cy0 + (470 if not is_16x9 else 340)
+        d.rounded_rectangle((cx0, cy0 + 24, cx1, cy1 - 24), radius=24, fill=CARD_BG_ALT, outline=GOLD, width=3)
+        draw_photo_monitor(ep_dir, frame, (cx0 + 32, cy0 + 58, cx1 - 32, cy0 + (450 if not is_16x9 else 320)), p8["photo"], p8["badge"], p8["cap"], b_prog, t, GOLD)
+        qy = cy0 + (505 if not is_16x9 else 355)
         for li, ln in enumerate(p8["maxim"]):
             draw_text_fit(d, (cx0 + 36, qy + li * 66), ln, cw - 72, base_size=38 if not is_16x9 else 36, bold=True, fill=GOLD if li == 1 else WHITE, align_center=True)
 
-        by0 = cy1 - (236 if not is_16x9 else 166)
-        d.rounded_rectangle((cx0 + 34, by0, cx1 - 34, cy1 - 68), radius=16, fill=(56, 26, 8, 248), outline=ORANGE, width=3)
+        by0 = cy1 - (228 if not is_16x9 else 160)
+        d.rounded_rectangle((cx0 + 32, by0, cx1 - 32, cy1 - 60), radius=16, fill=(56, 26, 8, 248), outline=ORANGE, width=3)
         draw_text_fit(d, (cx0 + 48, by0 + 20), p8["cta1"], cw - 96, base_size=32, bold=True, fill=GOLD, align_center=True)
         draw_text_fit(d, (cx0 + 48, by0 + (82 if not is_16x9 else 64)), p8["cta2"], cw - 96, base_size=23, bold=True, fill=WHITE, align_center=True)
 
@@ -1127,12 +1350,11 @@ def render_aspect(scheme_name: str, is_16x9: bool) -> None:
         grid.paste(sim, ((idx_q % 5) * tw_s, (idx_q // 5) * th_s))
     grid.save(qa_png, "PNG")
 
-    # Build < 20 MiB Cloudflare Pages preview MP4 (preserving -15 LUFS AAC track via -c:a copy)
     subprocess.run(
         [
             "ffmpeg", "-y", "-i", str(out_mp4),
             "-vf", "scale='if(gt(iw,ih),1280,-2)':'if(gt(iw,ih),-2,1280)'",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-maxrate", "420k", "-bufsize", "1200k",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-maxrate", "450k", "-bufsize", "1300k",
             "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart",
             str(prev_mp4),
         ],
