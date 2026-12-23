@@ -15,7 +15,7 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:8765/', wait_until='domcontentloaded')
     page.wait_for_selector('[data-id="27"]')
     assert page.locator('#list button').count() == 33
-    for reel, seconds in [('mech-battle', 10), ('gravity', 42)]:
+    for reel, seconds in [('mech-battle', 10), ('commerce-swap', 13), ('gravity', 42)]:
         page.click(f'[data-film="{reel}"]')
         for mode, height in [('wide', 1080), ('tall', 1920)]:
             page.click(f'[data-mode="{mode}"]')

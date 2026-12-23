@@ -3,12 +3,13 @@ const $=id=>document.getElementById(id)
 const film=$('film'), scene=$('scene'), hero=film.parentElement
 const reels={
   'mech-battle':['怒潮','BREAKWATER','暴雨海港 · 臂刃与火箭重拳','10'],
+  'commerce-swap':['一镜三穿','ONE TAKE, THREE LOOKS','服装电商 · 同源动作换装与换模重塑','13'],
   gravity:['光的引力','GRAVITY OF LIGHT','电影级 AI 影像 × 程序化动效定制','42']
 }
 function loadFilm(){
   const reel=hero.dataset.reel, mode=hero.querySelector('[data-mode][aria-pressed=true]')
   film.src='/film/'+reel+'-'+mode.dataset.mode+'.mp4'
-  film.poster=reel==='gravity'?'/film/poster-'+mode.dataset.mode+'.jpg':'/film/mech-battle.jpg'
+  film.poster=reel==='gravity'?'/film/poster-'+mode.dataset.mode+'.jpg':'/film/'+reel+'.jpg'
   film.ariaLabel=reels[reel][0]+' '+mode.textContent
   film.replaceChildren()
   if(reel==='gravity'){
