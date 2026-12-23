@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id)
 const film=$('film'), scene=$('scene'), hero=film.parentElement
 const reels={
-  'mech-battle':['怒潮','BREAKWATER','暴雨海港 · 重装机甲对决','10'],
+  'mech-battle':['怒潮','BREAKWATER','暴雨海港 · 臂刃与火箭重拳','10'],
   gravity:['光的引力','GRAVITY OF LIGHT','电影级 AI 影像 × 程序化动效定制','42']
 }
 function loadFilm(){
