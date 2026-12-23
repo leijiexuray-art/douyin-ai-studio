@@ -52,6 +52,8 @@ def clean_txt(s: str) -> str:
         .replace("\u2265", ">=")
         .replace("\u2264", "<=")
         .replace("\u00f7", "/")
+        .replace("\u2193", "▼")
+        .replace("\u2191", "▲")
         .replace("\u2713", "★")
         .replace("\u2714", "★")
         .replace("\u2715", "▼")
@@ -813,6 +815,7 @@ def draw_header_and_subtitle(
     subtitle: str,
     show_persona: bool,
     hide_title: bool = False,
+    total_pages: int = 8,
 ) -> None:
     d = ImageDraw.Draw(frame, "RGBA")
     stamp_label = clean_txt(stamp_label)
@@ -823,7 +826,7 @@ def draw_header_and_subtitle(
         d.ellipse((sx0 + 14, 67, sx0 + 26, 79), fill=ORANGE)
         d.text((sx0 + 34, 60), stamp_label, font=F_STAMP, fill=GOLD)
 
-        ptxt = f"P{page_idx:02d} / 08"
+        ptxt = f"P{page_idx:02d} / {total_pages:02d}"
         pw = int(d.textlength(ptxt, font=F_PTAG)) + 28
         d.rounded_rectangle((sx1 - pw, 56, sx1, 92), radius=9, fill=(18, 25, 40, 215), outline=(90, 110, 140, 140), width=1)
         d.text((sx1 - pw + 14, 62), ptxt, font=F_PTAG, fill=MUTED)
@@ -859,7 +862,7 @@ def draw_header_and_subtitle(
             d.rounded_rectangle((sx0 + sw + 20, 34, sx0 + sw + 620, 74), radius=20, fill=(42, 28, 8, 246), outline=GOLD, width=2)
             draw_text_fit(d, (sx0 + sw + 34, 42), "★ 老雷拆暗账 · 不带货不听公关稿，只扒真账本 ★", 572, base_size=21, bold=True, fill=GOLD_SOFT, align_center=True)
 
-        ptxt = f"P{page_idx:02d} / 08"
+        ptxt = f"P{page_idx:02d} / {total_pages:02d}"
         pw = int(d.textlength(ptxt, font=F_PTAG)) + 28
         d.rounded_rectangle((sx1 - pw, 36, sx1, 72), radius=9, fill=(18, 25, 40, 215), outline=(90, 110, 140, 140), width=1)
         d.text((sx1 - pw + 14, 42), ptxt, font=F_PTAG, fill=MUTED)
@@ -1010,65 +1013,92 @@ def draw_exquisite_share_poster(
 
         # Poster Main Title + Red-Gold Chop Stamp
         stamp_w = 152
+        stamp_sub = poster.get("stamp_sub", "2027 珍藏原表")
         d.rounded_rectangle((w - 34 - stamp_w, 94, w - 34, 152), radius=10, fill=(78, 16, 20, 245), outline=GOLD, width=2)
         draw_text_fit(d, (w - 30 - stamp_w, 99), "老雷真账核验", stamp_w - 8, base_size=20, bold=True, fill=GOLD_BRIGHT, align_center=True)
-        draw_text_fit(d, (w - 30 - stamp_w, 125), "2027 珍藏原表", stamp_w - 8, base_size=16, bold=True, fill=WHITE, align_center=True)
+        draw_text_fit(d, (w - 30 - stamp_w, 125), stamp_sub, stamp_w - 8, base_size=16, bold=True, fill=WHITE, align_center=True)
 
         draw_text_fit(d, (36, 94), poster["poster_title"], w - 82 - stamp_w, base_size=34, bold=True, fill=WHITE)
         draw_text_fit(d, (36, 136), poster["poster_sub"], w - 82 - stamp_w, base_size=19, bold=True, fill=GOLD_SOFT)
         d.line([(34, 168), (w - 34, 168)], fill=(255, 180, 42, 135), width=2)
 
-        # Center 5-row (or 4-row) Jewel Matrix
+        # Center 5-row (or 3/4-row) Jewel Matrix
         rows = poster["rows"]
         n_rows = len(rows)
-        bot_h = 148
+        bot_h = 156 if n_rows <= 3 else 148
         tbl_y0 = 184
         tbl_y1 = h - bot_h - 36
-        gap = 14
+        gap = 22 if n_rows <= 3 else 14
         rh = (tbl_y1 - tbl_y0 - gap * (n_rows - 1)) // n_rows
 
         for idx, (badge_main, badge_sub, item_title, item_note, verdict, col) in enumerate(rows):
-            # Reveal all rows cleanly within first 2.6s of B13, then hold 100% crisp for screenshotting!
-            rev = ease_out((prog * 4.2) - idx * 0.18)
+            # Reveal all rows cleanly within first 1.8s-2.6s, then hold 100% crisp for screenshotting!
+            speed_mul = 6.2 if n_rows <= 3 else 4.2
+            rev = ease_out((prog * speed_mul) - idx * 0.22)
             if rev <= 0.03:
                 continue
             ry0 = tbl_y0 + idx * (rh + gap) + int((1.0 - rev) * 14)
             ry1 = ry0 + rh
 
-            d.rounded_rectangle((24, ry0, w - 24, ry1), radius=15, fill=(14, 20, 34, 238), outline=(*col, 210), width=2)
-            d.rounded_rectangle((24, ry0 + 12, 32, ry1 - 12), radius=4, fill=col)
+            d.rounded_rectangle((24, ry0, w - 24, ry1), radius=16, fill=(14, 20, 34, 242), outline=(*col, 220), width=2)
+            d.rounded_rectangle((24, ry0 + 14, 33, ry1 - 14), radius=4, fill=col)
 
-            # Left Jewel Crest (extract bold 2-3 char seal inside 【...】 for 28pt high-impact legibility!)
-            crest_w = 128
-            seal_txt = badge_main
-            if "【" in badge_main and "】" in badge_main:
-                s0 = badge_main.find("【") + 1
-                s1 = badge_main.find("】")
-                seal_txt = badge_main[s0:s1]
-            d.rounded_rectangle((40, ry0 + 12, 40 + crest_w, ry1 - 12), radius=12, fill=(*col, 50), outline=col, width=2)
-            cy_mid = (ry0 + ry1) // 2
-            draw_text_fit(d, (46, cy_mid - 32), seal_txt, crest_w - 12, base_size=28, bold=True, fill=col, align_center=True)
-            draw_text_fit(d, (46, cy_mid + 8), badge_sub, crest_w - 12, base_size=18, bold=True, fill=GOLD_SOFT, align_center=True)
+            if n_rows <= 3:
+                crest_w = 154
+                d.rounded_rectangle((42, ry0 + 20, 42 + crest_w, ry1 - 20), radius=14, fill=(*col, 52), outline=col, width=2)
+                cy_mid = (ry0 + ry1) // 2
+                draw_text_fit(d, (48, cy_mid - 42), badge_main, crest_w - 12, base_size=28, bold=True, fill=col, align_center=True)
+                d.line([(56, cy_mid + 2), (42 + crest_w - 14, cy_mid + 2)], fill=(*col, 110), width=1)
+                draw_text_fit(d, (48, cy_mid + 14), badge_sub, crest_w - 12, base_size=20, bold=True, fill=GOLD_SOFT, align_center=True)
 
-            # Right Verdict Stamp Pill
-            verd_w = 136
-            vx0 = w - 36 - verd_w
-            vy0, vy1 = cy_mid - 25, cy_mid + 25
-            d.rounded_rectangle((vx0, vy0, vx0 + verd_w, vy1), radius=25, fill=(*col, 44), outline=col, width=2)
-            draw_text_fit(d, (vx0 + 8, vy0 + 13), verdict, verd_w - 16, base_size=19, bold=True, fill=col, align_center=True)
+                verd_w = 148
+                vx0 = w - 36 - verd_w
+                vy0, vy1 = cy_mid - 28, cy_mid + 28
+                d.rounded_rectangle((vx0, vy0, vx0 + verd_w, vy1), radius=28, fill=(*col, 48), outline=col, width=2)
+                draw_text_fit(d, (vx0 + 10, vy0 + 15), verdict, verd_w - 20, base_size=21, bold=True, fill=col, align_center=True)
 
-            # Middle Concrete Items (large 23pt bold wrapped up to 2 lines) + Crisp 18pt Note
-            mx0 = 40 + crest_w + 16
-            mw = vx0 - 14 - mx0
-            f_it = load_font(23, True)
-            t_lines = wrap_text(d, item_title, f_it, mw)[:2]
-            if len(t_lines) == 1:
-                d.text((mx0, cy_mid - 32), t_lines[0], font=f_it, fill=WHITE)
-                draw_text_fit(d, (mx0, cy_mid + 8), item_note, mw, base_size=19, bold=False, fill=GOLD_SOFT)
+                mx0 = 42 + crest_w + 20
+                mw = vx0 - 16 - mx0
+                f_nt = load_font(23, True)
+                n_lines = wrap_text(d, item_note, f_nt, mw)[:2]
+                block_h = 44 + 16 + len(n_lines) * 36
+                ty_top = cy_mid - block_h // 2
+                draw_text_fit(d, (mx0, ty_top), item_title, mw, base_size=30, bold=True, fill=WHITE)
+                d.line([(mx0, ty_top + 46), (mx0 + mw - 10, ty_top + 46)], fill=(255, 180, 42, 85), width=1)
+                for ni, nln in enumerate(n_lines):
+                    d.text((mx0, ty_top + 60 + ni * 36), nln, font=f_nt, fill=GOLD_SOFT)
             else:
-                d.text((mx0, ry0 + 16), t_lines[0], font=f_it, fill=WHITE)
-                d.text((mx0, ry0 + 48), t_lines[1], font=f_it, fill=WHITE)
-                draw_text_fit(d, (mx0, ry1 - 38), item_note, mw, base_size=18, bold=False, fill=GOLD_SOFT)
+                # Left Jewel Crest (extract bold 2-3 char seal inside 【...】 for 28pt high-impact legibility!)
+                crest_w = 128
+                seal_txt = badge_main
+                if "【" in badge_main and "】" in badge_main:
+                    s0 = badge_main.find("【") + 1
+                    s1 = badge_main.find("】")
+                    seal_txt = badge_main[s0:s1]
+                d.rounded_rectangle((40, ry0 + 12, 40 + crest_w, ry1 - 12), radius=12, fill=(*col, 50), outline=col, width=2)
+                cy_mid = (ry0 + ry1) // 2
+                draw_text_fit(d, (46, cy_mid - 32), seal_txt, crest_w - 12, base_size=28, bold=True, fill=col, align_center=True)
+                draw_text_fit(d, (46, cy_mid + 8), badge_sub, crest_w - 12, base_size=18, bold=True, fill=GOLD_SOFT, align_center=True)
+
+                # Right Verdict Stamp Pill
+                verd_w = 136
+                vx0 = w - 36 - verd_w
+                vy0, vy1 = cy_mid - 25, cy_mid + 25
+                d.rounded_rectangle((vx0, vy0, vx0 + verd_w, vy1), radius=25, fill=(*col, 44), outline=col, width=2)
+                draw_text_fit(d, (vx0 + 8, vy0 + 13), verdict, verd_w - 16, base_size=19, bold=True, fill=col, align_center=True)
+
+                # Middle Concrete Items (large 23pt bold wrapped up to 2 lines) + Crisp 18pt Note
+                mx0 = 40 + crest_w + 16
+                mw = vx0 - 14 - mx0
+                f_it = load_font(23, True)
+                t_lines = wrap_text(d, item_title, f_it, mw)[:2]
+                if len(t_lines) == 1:
+                    d.text((mx0, cy_mid - 32), t_lines[0], font=f_it, fill=WHITE)
+                    draw_text_fit(d, (mx0, cy_mid + 8), item_note, mw, base_size=19, bold=False, fill=GOLD_SOFT)
+                else:
+                    d.text((mx0, ry0 + 16), t_lines[0], font=f_it, fill=WHITE)
+                    d.text((mx0, ry0 + 48), t_lines[1], font=f_it, fill=WHITE)
+                    draw_text_fit(d, (mx0, ry1 - 38), item_note, mw, base_size=18, bold=False, fill=GOLD_SOFT)
 
         # Bottom Golden Red-Line Mantra Box + Share Footer
         my0 = h - bot_h - 20
@@ -1089,19 +1119,21 @@ def draw_exquisite_share_poster(
         draw_text_fit(d, (34 + rib_w + 26, 56), poster["poster_sub"], w - (34 + rib_w + 210), base_size=17, bold=True, fill=GOLD_SOFT)
 
         stamp_w = 156
+        stamp_sub_16 = poster.get("stamp_sub", "2027 珍藏原表")
         d.rounded_rectangle((w - 34 - stamp_w, 20, w - 34, 74), radius=10, fill=(78, 16, 20, 245), outline=GOLD, width=2)
         draw_text_fit(d, (w - 30 - stamp_w, 25), "老雷真账核验", stamp_w - 8, base_size=19, bold=True, fill=GOLD_BRIGHT, align_center=True)
-        draw_text_fit(d, (w - 30 - stamp_w, 49), "2027 珍藏原表", stamp_w - 8, base_size=15, bold=True, fill=WHITE, align_center=True)
+        draw_text_fit(d, (w - 30 - stamp_w, 49), stamp_sub_16, stamp_w - 8, base_size=15, bold=True, fill=WHITE, align_center=True)
 
         d.line([(34, 86), (w - 34, 86)], fill=(255, 180, 42, 135), width=2)
 
         rows = poster["rows"]
         n_rows = len(rows)
         tbl_y0, tbl_y1 = 100, h - 108
-        gap = 10
+        gap = 18 if n_rows <= 3 else 10
         rh = (tbl_y1 - tbl_y0 - gap * (n_rows - 1)) // n_rows
         for idx, (badge_main, badge_sub, item_title, item_note, verdict, col) in enumerate(rows):
-            rev = ease_out((prog * 4.2) - idx * 0.18)
+            speed_mul_16 = 6.2 if n_rows <= 3 else 4.2
+            rev = ease_out((prog * speed_mul_16) - idx * 0.22)
             if rev <= 0.03:
                 continue
             ry0 = tbl_y0 + idx * (rh + gap)
@@ -1110,23 +1142,23 @@ def draw_exquisite_share_poster(
             d.rounded_rectangle((34, ry0, w - 34, ry1), radius=13, fill=(14, 20, 34, 236), outline=(*col, 205), width=2)
             d.rounded_rectangle((34, ry0 + 8, 42, ry1 - 8), radius=4, fill=col)
 
-            crest_w = 186
+            crest_w = 204 if n_rows <= 3 else 186
             seal_16 = badge_main
-            if "【" in badge_main and "】" in badge_main:
+            if n_rows > 3 and "【" in badge_main and "】" in badge_main:
                 seal_16 = badge_main[badge_main.find("【") + 1 : badge_main.find("】")]
-            d.rounded_rectangle((54, ry0 + 8, 54 + crest_w, ry1 - 8), radius=9, fill=(*col, 48), outline=col, width=2)
-            draw_text_fit(d, (60, cy_mid - 26), seal_16, crest_w - 12, base_size=25, bold=True, fill=col, align_center=True)
-            draw_text_fit(d, (60, cy_mid + 5), badge_sub, crest_w - 12, base_size=17, bold=True, fill=GOLD_SOFT, align_center=True)
+            d.rounded_rectangle((54, ry0 + 10, 54 + crest_w, ry1 - 10), radius=10, fill=(*col, 48), outline=col, width=2)
+            draw_text_fit(d, (60, cy_mid - 28), seal_16, crest_w - 12, base_size=26 if n_rows <= 3 else 25, bold=True, fill=col, align_center=True)
+            draw_text_fit(d, (60, cy_mid + 6), badge_sub, crest_w - 12, base_size=18 if n_rows <= 3 else 17, bold=True, fill=GOLD_SOFT, align_center=True)
 
-            verd_w = 180
+            verd_w = 192 if n_rows <= 3 else 180
             vx0 = w - 52 - verd_w
-            d.rounded_rectangle((vx0, cy_mid - 20, vx0 + verd_w, cy_mid + 20), radius=20, fill=(*col, 42), outline=col, width=2)
-            draw_text_fit(d, (vx0 + 10, cy_mid - 11), verdict, verd_w - 20, base_size=20, bold=True, fill=col, align_center=True)
+            d.rounded_rectangle((vx0, cy_mid - 22, vx0 + verd_w, cy_mid + 22), radius=22, fill=(*col, 42), outline=col, width=2)
+            draw_text_fit(d, (vx0 + 10, cy_mid - 12), verdict, verd_w - 20, base_size=21 if n_rows <= 3 else 20, bold=True, fill=col, align_center=True)
 
-            mx0 = 54 + crest_w + 24
+            mx0 = 54 + crest_w + 26
             mw = vx0 - 24 - mx0
-            draw_text_fit(d, (mx0, cy_mid - 24), item_title, mw, base_size=23, bold=True, fill=WHITE)
-            draw_text_fit(d, (mx0, cy_mid + 4), item_note, mw, base_size=18, bold=False, fill=GOLD_SOFT)
+            draw_text_fit(d, (mx0, cy_mid - 32 if n_rows <= 3 else cy_mid - 24), item_title, mw, base_size=28 if n_rows <= 3 else 23, bold=True, fill=WHITE)
+            draw_text_fit(d, (mx0, cy_mid + 8 if n_rows <= 3 else cy_mid + 4), item_note, mw, base_size=22 if n_rows <= 3 else 18, bold=True if n_rows <= 3 else False, fill=GOLD_SOFT)
 
         my0, my1 = h - 94, h - 20
         d.rounded_rectangle((34, my0, w - 34, my1), radius=14, fill=(54, 24, 12, 246), outline=GOLD, width=2)
@@ -1977,7 +2009,541 @@ EPISODE_SPECS: Dict[str, dict] = {
             "cta2": "明年央行降准降息一落地 · 老雷第一时间替你盯盘拆真账！",
         },
     },
+    "scheme_U": {
+        "stamp": "老雷拆暗账 · EP14 国债真账",
+        "total_pages": 6,
+        "disable_persona_banner": True,
+        "pages": {
+            "P01": ("u_trading_rush.jpg", 1, "晚买24天多掏1110元，利息没涨机构却疯抢？", "财政部2026年第202/219号同一期10年国债10万本金真账"),
+            "P02": ("u_golden_parking_deed.jpg", 2, "两份财政部公告：把国债当成「死租约老车位」", "零金融黑话 · 25秒先存好国债与纯债理财三条涨跌铁律"),
+            "P03": ("u_new_dim_parking.jpg", 3, "整条街大降息：为什么老车位反而加价抢？", "10万死租约老车位(年租3000) vs 降息新车位(年租1500)纯加减法"),
+            "P04": ("u_phone_green_dip.jpg", 4, "国债零违约，手机里的纯债理财怎么还绿了？", "每天按小区二手车位挂牌价短信报账 · 坑底割肉正好白送机构"),
+            "P07": ("u_golden_parking_deed.jpg", 5, "家庭买债防割速查表：储蓄国债 vs 记账式 vs 理财", "建议收藏 · 直接转给家里管存款的爸妈"),
+            "P08": ("u_family_bank_peace.jpg", 6, "终章铁律 · 分清写死固定租金与跳动二手报价", "老雷拆暗账 · 降息看懂机构抢筹，震荡绝不白送好筹码"),
+        },
+        "p07_poster": {
+            "ribbon": "★ 建议收藏 · 直接转给家里管存款的爸妈 ★",
+            "stamp_sub": "家庭珍藏原表",
+            "poster_title": "家庭买国债 & 纯债理财 · 三行防割速查表",
+            "poster_sub": "去银行柜台或打开手机买理财前 · 先花 10 秒分清「死契约」还是「活车位」",
+            "rows": [
+                (
+                    "① 储蓄国债",
+                    "银行柜台买",
+                    "柜台【储蓄国债】 = 锁抽屉死契约",
+                    "不上市倒卖，看不见涨跌，持有到期最省心",
+                    "★ 到期最省心",
+                    GREEN,
+                ),
+                (
+                    "② 记账式国债",
+                    "市场可交易",
+                    "市场【记账式国债】 = 可转手活车位",
+                    "降息转手能多赚差价，半路急卖会随行就市",
+                    "★ 随行就市",
+                    GOLD,
+                ),
+                (
+                    "③ 纯债理财",
+                    "手机银行买",
+                    "手机【纯债理财】 = 每天按二手价报账",
+                    "净值小绿先看是不是利率晃了，别盲目割肉",
+                    "★ 别乱割肉",
+                    CYAN,
+                ),
+            ],
+            "mantra_1": "图省心不看涨跌 >> 认准银行柜台「储蓄国债」，锁进抽屉拿满到期！",
+            "mantra_2": "买「记账式国债 / 纯债理财」遇短期小绿 >> 先看是不是利率晃了，别盲目割肉！",
+            "share_hint": "现在直接截屏发进家庭群 · 爸妈买债买理财一秒看懂不踩坑",
+        },
+        "p08": {
+            "photo": "u_family_bank_peace.jpg",
+            "badge": "老雷拆暗账 · 家庭买债底账",
+            "cap": "写死的固定死租金 vs 每天跳动的二手挂牌价",
+            "maxim": ["分清写死的固定租金与每天跳动的二手报价", "降息看懂机构抢什么 · 震荡绝不白送好筹码"],
+            "cta1": "★ 建议把上页【三行家庭速查表】截屏留给爸妈 ★",
+            "cta2": "买债买理财前先对清死契约与活车位 · 稳稳守住一家人血汗钱",
+        },
+    },
 }
+
+
+def draw_u_custom_pages(
+    ep_dir: Path,
+    frame: Image.Image,
+    page: str,
+    t: float,
+    beat: dict,
+    beats_by_id: Dict[str, dict],
+    b_prog: float,
+    is_16x9: bool,
+    cx0: int,
+    cx1: int,
+    cy0: int,
+    cy1: int,
+) -> None:
+    """Bespoke v3 retention-upgraded pages (P01, P02, P03, P04) for EP14 scheme_U (Old Parking Spot Metaphor)."""
+    d = ImageDraw.Draw(frame, "RGBA")
+    cw = cx1 - cx0
+
+    if page == "P01":
+        # Rule 1: 0.0s First-Frame Single Number Visual Hammer (+1,110元) + Rigorous MOF 202/219 Footnote
+        t_rev = beat["start_s"] + 0.66 * beat["duration_s"]
+        if not is_16x9:
+            h_top = 356
+            top_box = (cx0, cy0, cx1, cy0 + h_top)
+            d.rounded_rectangle(top_box, radius=22, fill=(17, 23, 39, 250), outline=GOLD, width=3)
+            d.rounded_rectangle((cx0, cy0 + 22, cx0 + 10, cy0 + h_top - 22), radius=4, fill=RED)
+
+            kp_txt = "同一只十年期国债 · 晚买二十四天（十万本金）"
+            kp_w = min(cw - 48, int(d.textlength(kp_txt, font=load_font(21, True))) + 40)
+            kpx0 = cx0 + (cw - kp_w) // 2
+            d.rounded_rectangle((kpx0, cy0 + 16, kpx0 + kp_w, cy0 + 54), radius=19, fill=(58, 16, 22, 245), outline=RED, width=2)
+            draw_text_fit(d, (kpx0 + 16, cy0 + 23), kp_txt, kp_w - 32, base_size=21, bold=True, fill=GOLD_BRIGHT, align_center=True)
+
+            # Single dominant core number hammer: +1,110元
+            draw_text_fit(d, (cx0 + 24, cy0 + 68), "多掏 +1,110元", cw - 48, base_size=82, bold=True, fill=GOLD, align_center=True)
+            draw_text_fit(d, (cx0 + 24, cy0 + 174), "半年利息一分没多？", cw - 48, base_size=56, bold=True, fill=WHITE, align_center=True)
+
+            d.line([(cx0 + 28, cy0 + 258), (cx1 - 28, cy0 + 258)], fill=(255, 180, 42, 105), width=1)
+            fn1 = "据财政部2026年第202/219号同一期10年国债"
+            fn2 = "百元续发行价 100.07→101.18元折算"
+            draw_text_fit(d, (cx0 + 24, cy0 + 272), fn1, cw - 48, base_size=19, bold=True, fill=GOLD_SOFT, align_center=True)
+            draw_text_fit(d, (cx0 + 24, cy0 + 306), fn2, cw - 48, base_size=19, bold=False, fill=MUTED, align_center=True)
+
+            low_y0 = cy0 + h_top + 20
+            low_box = (cx0, low_y0, cx1, cy1)
+            d.rounded_rectangle(low_box, radius=22, fill=CARD_BG, outline=(255, 180, 42, 200), width=2)
+            draw_live_badge(d, cx0 + 20, low_y0 + 16, "十万本金国债真账 · 机构抢筹实况", t, RED)
+
+            mon_box = (cx0 + 18, low_y0 + 58, cx1 - 18, cy1 - 284)
+            draw_photo_monitor(
+                ep_dir, frame, mon_box, "u_trading_rush.jpg",
+                "债市抢筹现场", "买贵一千多块，为什么专业大机构还在排队疯抢？", b_prog, t, accent=GOLD,
+            )
+
+            py0, py1 = cy1 - 264, cy1 - 186
+            p_l = (cx0 + 18, py0, cx0 + cw // 2 - 8, py1)
+            p_r = (cx0 + cw // 2 + 8, py0, cx1 - 18, py1)
+            d.rounded_rectangle(p_l, radius=13, fill=(*RED, 48), outline=RED, width=2)
+            draw_text_fit(d, (p_l[0] + 14, py0 + 22), "晚买多掏 +1,110元", (p_l[2] - p_l[0]) - 28, base_size=27, bold=True, fill=RED, align_center=True)
+            d.rounded_rectangle(p_r, radius=13, fill=(*CYAN, 48), outline=CYAN, width=2)
+            draw_text_fit(d, (p_r[0] + 14, py0 + 22), "每半年死利息分文未涨", (p_r[2] - p_r[0]) - 28, base_size=26, bold=True, fill=CYAN, align_center=True)
+
+            rev_box = (cx0 + 18, cy1 - 168, cx1 - 18, cy1 - 18)
+            mid_ry = (rev_box[1] + rev_box[3]) // 2
+            if t < t_rev:
+                d.rounded_rectangle(rev_box, radius=15, fill=(20, 28, 46, 244), outline=(56, 194, 252, 185), width=2)
+                draw_text_fit(d, (cx0 + 34, mid_ry - 38), "？第一眼反常：多花钱却没多拿利息，谁会买？", cw - 68, base_size=26, bold=True, fill=CYAN, align_center=True)
+                draw_text_fit(d, (cx0 + 34, mid_ry + 10), "普通人嫌贵不敢碰 · 真正的大买家却在暗中扫货", cw - 68, base_size=21, bold=True, fill=MUTED, align_center=True)
+            else:
+                pop = ease_out((t - t_rev) / 0.26)
+                ry_off = int((1.0 - pop) * 14)
+                r_anim = (rev_box[0], rev_box[1] + ry_off, rev_box[2], rev_box[3] + ry_off)
+                d.rounded_rectangle(r_anim, radius=15, fill=(46, 26, 10, 248), outline=GOLD, width=3)
+                draw_text_fit(d, (cx0 + 34, mid_ry - 40 + ry_off), "★ 反常冲突：买贵 +1,110元，大机构却在疯抢！", cw - 68, base_size=28, bold=True, fill=GOLD_BRIGHT, align_center=True)
+                draw_text_fit(d, (cx0 + 34, mid_ry + 10 + ry_off), "零金融黑话 · 用一个「十万老车位」一秒算清真账 >>", cw - 68, base_size=22, bold=True, fill=WHITE, align_center=True)
+            assert_no_overlap([("u_p1_top", top_box), ("u_p1_low", low_box)])
+        else:
+            mid = (cx0 + cx1) // 2
+            lw = (mid - 14) - cx0
+            d.rounded_rectangle((cx0, cy0, mid - 14, cy1), radius=22, fill=(17, 23, 39, 250), outline=GOLD, width=3)
+            kp_txt = "同一只十年期国债 · 晚买二十四天（十万本金）"
+            kp_w = min(lw - 48, int(d.textlength(kp_txt, font=load_font(20, True))) + 36)
+            kpx0 = cx0 + (lw - kp_w) // 2
+            d.rounded_rectangle((kpx0, cy0 + 20, kpx0 + kp_w, cy0 + 56), radius=18, fill=(58, 16, 22, 245), outline=RED, width=2)
+            draw_text_fit(d, (kpx0 + 14, cy0 + 26), kp_txt, kp_w - 28, base_size=20, bold=True, fill=GOLD_BRIGHT, align_center=True)
+
+            draw_text_fit(d, (cx0 + 24, cy0 + 88), "多掏 +1,110元", lw - 48, base_size=76, bold=True, fill=GOLD, align_center=True)
+            draw_text_fit(d, (cx0 + 24, cy0 + 194), "半年利息一分没多？", lw - 48, base_size=52, bold=True, fill=WHITE, align_center=True)
+            d.line([(cx0 + 28, cy0 + 280), (mid - 42, cy0 + 280)], fill=(255, 180, 42, 105), width=1)
+            draw_text_fit(d, (cx0 + 24, cy0 + 298), "据财政部2026年第202/219号同一期10年国债", lw - 48, base_size=19, bold=True, fill=GOLD_SOFT, align_center=True)
+            draw_text_fit(d, (cx0 + 24, cy0 + 332), "百元续发行价 100.07→101.18元折算", lw - 48, base_size=19, bold=False, fill=MUTED, align_center=True)
+
+            d.rounded_rectangle((cx0 + 24, cy0 + 392, cx0 + lw // 2 - 8, cy0 + 474), radius=12, fill=(*RED, 48), outline=RED, width=2)
+            draw_text_fit(d, (cx0 + 34, cy0 + 418), "晚买多掏 +1,110元", lw // 2 - 52, base_size=25, bold=True, fill=RED, align_center=True)
+            d.rounded_rectangle((cx0 + lw // 2 + 8, cy0 + 392, mid - 38, cy0 + 474), radius=12, fill=(*CYAN, 48), outline=CYAN, width=2)
+            draw_text_fit(d, (cx0 + lw // 2 + 18, cy0 + 418), "每半年死利息分文未涨", lw // 2 - 52, base_size=24, bold=True, fill=CYAN, align_center=True)
+
+            rev_16 = (cx0 + 24, cy0 + 506, mid - 38, cy1 - 24)
+            mid_ry16 = (rev_16[1] + rev_16[3]) // 2
+            if t < t_rev:
+                d.rounded_rectangle(rev_16, radius=16, fill=(20, 28, 46, 244), outline=CYAN, width=2)
+                draw_text_fit(d, (cx0 + 40, mid_ry16 - 44), "？第一眼反常：多花钱却没多拿利息，谁会买？", lw - 80, base_size=25, bold=True, fill=CYAN, align_center=True)
+                draw_text_fit(d, (cx0 + 40, mid_ry16 + 12), "普通人嫌贵不敢碰 · 真正的大买家却在暗中扫货", lw - 80, base_size=21, bold=True, fill=MUTED, align_center=True)
+            else:
+                d.rounded_rectangle(rev_16, radius=16, fill=(46, 26, 10, 248), outline=GOLD, width=3)
+                draw_text_fit(d, (cx0 + 40, mid_ry16 - 44), "★ 反常冲突：买贵 +1,110元，大机构却在疯抢！", lw - 80, base_size=26, bold=True, fill=GOLD_BRIGHT, align_center=True)
+                draw_text_fit(d, (cx0 + 40, mid_ry16 + 12), "零金融黑话 · 用一个「十万老车位」一秒算清真账 >>", lw - 80, base_size=21, bold=True, fill=WHITE, align_center=True)
+
+            draw_photo_monitor(
+                ep_dir, frame, (mid + 14, cy0, cx1, cy1), "u_trading_rush.jpg",
+                "十万本金国债真账 · 机构抢筹实况", "买贵一千多块，为什么专业大机构还在排队疯抢？", b_prog, t, accent=GOLD,
+            )
+
+    elif page == "P02":
+        # B02 (13.4s-23.3s): Dual MOF Official Vouchers + Golden Parking Spot Metaphor
+        # B03 (23.9s-34.0s): Pops in the 25-30s First High-Value Screenshot Law Card (Zero premature spoiler in B02!)
+        b3_start = beats_by_id["B03"]["start_s"]
+        t_card = b3_start + 0.25  # Pops cleanly at ~24.15s, held 100% crisp across 25-34s!
+        in_b3 = t >= b3_start - 0.08
+        show_law_card = t >= t_card
+
+        cap_parking = (
+            "★ 车位算例锁死：花 10万 买下 · 每年死收租 3,000元 · 到期原价退 10万 ★"
+            if in_b3
+            else "把买国债 = 当成花 10万 买一个签死固定租金的黄金老车位！"
+        )
+
+        laws = [
+            ("定律 ①", "合同死利息不变，变的是二手转让价", "就像老车位签死每年收租 3,000 元，到期原价退 10 万", GOLD),
+            ("定律 ②", "外面利息往下跌 ↓ = 手里的老国债更值钱 ↑", "街上新租金越便宜，你手里锁死高租的老车位越抢手", GREEN),
+            ("定律 ③", "二手报价晃一晃 ↓ = 纯债理财没暴雷也会绿", "账面按每日二手挂牌价报账，绝不等于底层国债违约", CYAN),
+        ]
+
+        if not is_16x9:
+            top_h = 568
+            top_rect = (cx0, cy0, cx1, cy0 + top_h)
+            d.rounded_rectangle(top_rect, radius=18, fill=CARD_BG, outline=(*GOLD, 210), width=2)
+            pw = int(d.textlength("财政部双单据", font=F_TAG)) + 26
+            d.rounded_rectangle((cx0 + 16, cy0 + 14, cx0 + 16 + pw, cy0 + 50), radius=9, fill=(*GOLD, 52), outline=GOLD, width=2)
+            d.text((cx0 + 29, cy0 + 19), "财政部双单据", font=F_TAG, fill=GOLD)
+            draw_text_fit(d, (cx0 + 28 + pw, cy0 + 18), "同一期10年国债（10万面值折算）>> 黄金老车位", (cx1 - 16) - (cx0 + 28 + pw), base_size=25, bold=True, fill=WHITE)
+
+            # Dual MOF Announcement Voucher Boxes
+            vy0, vy1 = cy0 + 62, cy0 + 228
+            v1_rect = (cx0 + 16, vy0, cx0 + cw // 2 - 8, vy1)
+            v2_rect = (cx0 + cw // 2 + 8, vy0, cx1 - 16, vy1)
+            d.rounded_rectangle(v1_rect, radius=14, fill=(14, 21, 36, 245), outline=(168, 184, 206, 175), width=2)
+            draw_text_fit(d, (v1_rect[0] + 16, vy0 + 14), "财政部 2026年第202号公告", (v1_rect[2] - v1_rect[0]) - 32, base_size=20, bold=True, fill=MUTED)
+            draw_text_fit(d, (v1_rect[0] + 16, vy0 + 54), "掏 100,070 元", (v1_rect[2] - v1_rect[0]) - 32, base_size=40, bold=True, fill=WHITE)
+            draw_text_fit(d, (v1_rect[0] + 16, vy1 - 38), "票面死利息：每半年 780元", (v1_rect[2] - v1_rect[0]) - 32, base_size=19, bold=True, fill=CYAN)
+
+            d.rounded_rectangle(v2_rect, radius=14, fill=(38, 24, 10, 248), outline=GOLD, width=2)
+            draw_text_fit(d, (v2_rect[0] + 16, vy0 + 14), "24天后续发 · 第219号(+1110)", (v2_rect[2] - v2_rect[0]) - 32, base_size=20, bold=True, fill=GOLD_BRIGHT)
+            draw_text_fit(d, (v2_rect[0] + 16, vy0 + 54), "掏 101,180 元", (v2_rect[2] - v2_rect[0]) - 32, base_size=40, bold=True, fill=GOLD)
+            draw_text_fit(d, (v2_rect[0] + 16, vy1 - 38), "票面死利息：照样半年 780元", (v2_rect[2] - v2_rect[0]) - 32, base_size=19, bold=True, fill=GOLD_SOFT)
+
+            # Vivid Golden Parking Spot Viewport
+            draw_photo_monitor(
+                ep_dir, frame, (cx0 + 16, vy1 + 14, cx1 - 16, cy0 + top_h - 16),
+                "u_golden_parking_deed.jpg", "形象翻译 · 签死租约的黄金老车位", cap_parking, b_prog, t, accent=GOLD,
+            )
+
+            if show_law_card:
+                pop = ease_out((t - t_card) / 0.28)
+                y_off = int((1.0 - pop) * 22)
+                ly0, ly1 = cy0 + top_h + 20 + y_off, cy1 + y_off
+                d.rounded_rectangle((cx0, ly0, cx1, ly1), radius=20, fill=(17, 20, 32, 250), outline=GOLD, width=3)
+                d.rounded_rectangle((cx0 + 8, ly0 + 8, cx1 - 8, ly1 - 8), radius=15, outline=(255, 215, 110, 95), width=1)
+
+                # Top Gold Foil Ribbon
+                d.rounded_rectangle((cx0 + 26, ly0 + 18, cx1 - 26, ly0 + 64), radius=23, fill=GOLD, outline=GOLD_BRIGHT, width=2)
+                draw_text_fit(d, (cx0 + 44, ly0 + 28), "★ 先截屏存好 · 三句话看透国债与理财涨跌真账 ★", cw - 88, base_size=22, bold=True, fill=(20, 10, 4), align_center=True)
+
+                ry_start = ly0 + 80
+                avail_h = (ly1 - 56) - ry_start
+                rgap = 12
+                rh_l = (avail_h - 2 * rgap) // 3
+                for li_idx, (l_tag, l_main, l_sub, l_col) in enumerate(laws):
+                    ry0_l = ry_start + li_idx * (rh_l + rgap)
+                    ry1_l = ry0_l + rh_l
+                    d.rounded_rectangle((cx0 + 22, ry0_l, cx1 - 22, ry1_l), radius=13, fill=(13, 19, 33, 244), outline=(*l_col, 215), width=2)
+                    d.rounded_rectangle((cx0 + 22, ry0_l + 10, cx0 + 29, ry1_l - 10), radius=3, fill=l_col)
+                    bw_l = 114
+                    d.rounded_rectangle((cx0 + 38, ry0_l + 16, cx0 + 38 + bw_l, ry1_l - 16), radius=10, fill=(*l_col, 52), outline=l_col, width=2)
+                    draw_text_fit(d, (cx0 + 44, (ry0_l + ry1_l) // 2 - 14), l_tag, bw_l - 12, base_size=24, bold=True, fill=l_col, align_center=True)
+
+                    tx0 = cx0 + 38 + bw_l + 16
+                    tw_max = (cx1 - 36) - tx0
+                    draw_text_fit(d, (tx0, ry0_l + 18), l_main, tw_max, base_size=27, bold=True, fill=WHITE)
+                    draw_text_fit(d, (tx0, ry1_l - 42), l_sub, tw_max, base_size=19, bold=True, fill=GOLD_SOFT)
+
+                draw_text_fit(
+                    d, (cx0 + 28, ly1 - 40),
+                    "边界核验：上方100,070→101,180元为财政部公告实数；老车位年租3,000元为整数教学算例",
+                    cw - 56, base_size=18, bold=False, fill=MUTED, align_center=True,
+                )
+        else:
+            mid = (cx0 + cx1) // 2
+            lw = (mid - 14) - cx0
+            d.rounded_rectangle((cx0, cy0, mid - 14, cy1), radius=18, fill=CARD_BG, outline=GOLD, width=2)
+            draw_text_fit(d, (cx0 + 20, cy0 + 18), "财政部同一期10年国债双原件（10万面值）", lw - 40, base_size=26, bold=True, fill=GOLD)
+            vy0, vy1 = cy0 + 62, cy0 + 226
+            v1_16 = (cx0 + 18, vy0, cx0 + lw // 2 - 8, vy1)
+            v2_16 = (cx0 + lw // 2 + 8, vy0, mid - 32, vy1)
+            d.rounded_rectangle(v1_16, radius=13, fill=(14, 21, 36, 245), outline=(168, 184, 206, 175), width=2)
+            draw_text_fit(d, (v1_16[0] + 14, vy0 + 14), "第202号 · 首次续发", (v1_16[2] - v1_16[0]) - 28, base_size=19, bold=True, fill=MUTED)
+            draw_text_fit(d, (v1_16[0] + 14, vy0 + 54), "100,070 元", (v1_16[2] - v1_16[0]) - 28, base_size=38, bold=True, fill=WHITE)
+            draw_text_fit(d, (v1_16[0] + 14, vy1 - 36), "每半年死利息 780元", (v1_16[2] - v1_16[0]) - 28, base_size=18, bold=True, fill=CYAN)
+
+            d.rounded_rectangle(v2_16, radius=13, fill=(38, 24, 10, 248), outline=GOLD, width=2)
+            draw_text_fit(d, (v2_16[0] + 14, vy0 + 14), "第219号 · 24天后(+1110)", (v2_16[2] - v2_16[0]) - 28, base_size=19, bold=True, fill=GOLD_BRIGHT)
+            draw_text_fit(d, (v2_16[0] + 14, vy0 + 54), "101,180 元", (v2_16[2] - v2_16[0]) - 28, base_size=38, bold=True, fill=GOLD)
+            draw_text_fit(d, (v2_16[0] + 14, vy1 - 36), "照样每半年 780元", (v2_16[2] - v2_16[0]) - 28, base_size=18, bold=True, fill=GOLD_SOFT)
+
+            draw_photo_monitor(
+                ep_dir, frame, (cx0 + 18, vy1 + 16, mid - 32, cy1 - 18),
+                "u_golden_parking_deed.jpg", "签死租约的黄金老车位", cap_parking, b_prog, t, accent=GOLD,
+            )
+
+            if show_law_card:
+                rx0 = mid + 14
+                rw = cx1 - rx0
+                d.rounded_rectangle((rx0, cy0, cx1, cy1), radius=20, fill=(17, 20, 32, 250), outline=GOLD, width=3)
+                d.rounded_rectangle((rx0 + 24, cy0 + 20, cx1 - 24, cy0 + 68), radius=24, fill=GOLD, outline=GOLD_BRIGHT, width=2)
+                draw_text_fit(d, (rx0 + 40, cy0 + 31), "★ 先截屏存好 · 三句话看透国债与理财涨跌真账 ★", rw - 80, base_size=22, bold=True, fill=(20, 10, 4), align_center=True)
+                ry_start = cy0 + 90
+                avail_h = (cy1 - 56) - ry_start
+                rh_l = (avail_h - 28) // 3
+                for li_idx, (l_tag, l_main, l_sub, l_col) in enumerate(laws):
+                    ry0_l = ry_start + li_idx * (rh_l + 14)
+                    ry1_l = ry0_l + rh_l
+                    d.rounded_rectangle((rx0 + 22, ry0_l, cx1 - 22, ry1_l), radius=14, fill=(13, 19, 33, 244), outline=(*l_col, 215), width=2)
+                    bw_l = 114
+                    d.rounded_rectangle((rx0 + 38, ry0_l + 22, rx0 + 38 + bw_l, ry1_l - 22), radius=10, fill=(*l_col, 52), outline=l_col, width=2)
+                    draw_text_fit(d, (rx0 + 44, (ry0_l + ry1_l) // 2 - 14), l_tag, bw_l - 12, base_size=24, bold=True, fill=l_col, align_center=True)
+                    tx0 = rx0 + 38 + bw_l + 18
+                    tw_max = (cx1 - 36) - tx0
+                    draw_text_fit(d, (tx0, ry0_l + 28), l_main, tw_max, base_size=27, bold=True, fill=WHITE)
+                    draw_text_fit(d, (tx0, ry1_l - 50), l_sub, tw_max, base_size=20, bold=True, fill=GOLD_SOFT)
+                draw_text_fit(d, (rx0 + 26, cy1 - 38), "老车位年收租3,000元为整数教学算例 · 助你一秒看穿定价逻辑", rw - 52, base_size=18, bold=False, fill=MUTED, align_center=True)
+
+    elif page == "P03":
+        # B04 (34.95s-45.50s): Old Parking Spot (3,000 rent) vs New Parking Spot (1,500 rent)
+        # B05 (46.12s-57.76s): Bidding 103k-105k + Animated Golden Seesaw (Zero spoiler in B04!)
+        b5_start = beats_by_id["B05"]["start_s"]
+        show_b5 = t >= b5_start - 0.06
+
+        def draw_seesaw_box(box_rect: Tuple[int, int, int, int], tilt_p: float) -> None:
+            sx0, sy0, sx1, sy1 = box_rect
+            sw_b, sh_b = sx1 - sx0, sy1 - sy0
+            d.rounded_rectangle(box_rect, radius=14, fill=(12, 18, 32, 246), outline=(255, 180, 42, 185), width=2)
+            draw_text_fit(d, (sx0 + 14, sy0 + 10), "债券价格 vs 市场新利率「反向跷跷板」", sw_b - 28, base_size=19, bold=True, fill=GOLD_BRIGHT, align_center=True)
+
+            mcx = (sx0 + sx1) // 2
+            base_y = sy1 - 18
+            piv_y = base_y - 44
+            # Fulcrum triangle
+            d.polygon([(mcx, piv_y), (mcx - 22, base_y), (mcx + 22, base_y)], fill=(255, 180, 42, 210), outline=GOLD_BRIGHT)
+            d.line([(sx0 + 24, base_y), (sx1 - 24, base_y)], fill=(120, 140, 170, 120), width=2)
+
+            # Tilted beam: left goes DOWN (new yield drops), right goes UP (old bond price rises!)
+            arm = int(sw_b * 0.33)
+            dy_tilt = int(20 * tilt_p)
+            lx_b, ly_b = mcx - arm, piv_y + dy_tilt
+            rx_b, ry_b = mcx + arm, piv_y - dy_tilt
+            d.line([(lx_b, ly_b), (rx_b, ry_b)], fill=(255, 180, 42, 95), width=11)
+            d.line([(lx_b, ly_b), (rx_b, ry_b)], fill=GOLD_BRIGHT, width=5)
+            d.ellipse((mcx - 7, piv_y - 7, mcx + 7, piv_y + 7), fill=WHITE, outline=GOLD, width=2)
+
+            # Left & Right floating weight pills positioned cleanly ABOVE beam endpoints (zero beam-box overlap!)
+            lw_p = min(168, sw_b // 2 - 22)
+            l_pill = (sx0 + 14, ly_b - 68, sx0 + 14 + lw_p, ly_b - 14)
+            r_pill = (sx1 - 14 - lw_p, ry_b - 68, sx1 - 14, ry_b - 14)
+            d.rounded_rectangle(l_pill, radius=10, fill=(56, 16, 22, 245), outline=RED, width=2)
+            draw_text_fit(d, (l_pill[0] + 8, l_pill[1] + 6), "外面新租金 ↓", lw_p - 16, base_size=18, bold=True, fill=RED, align_center=True)
+            draw_text_fit(d, (l_pill[0] + 8, l_pill[1] + 30), "跌到 1,500元", lw_p - 16, base_size=17, bold=True, fill=WHITE, align_center=True)
+
+            d.rounded_rectangle(r_pill, radius=10, fill=(14, 48, 34, 245), outline=GREEN, width=2)
+            draw_text_fit(d, (r_pill[0] + 8, r_pill[1] + 6), "老车位身价 ↑", lw_p - 16, base_size=18, bold=True, fill=GREEN, align_center=True)
+            draw_text_fit(d, (r_pill[0] + 8, r_pill[1] + 30), "抢到 10.5万!", lw_p - 16, base_size=17, bold=True, fill=GOLD_BRIGHT, align_center=True)
+
+        if not is_16x9:
+            top_h = 568
+            d.rounded_rectangle((cx0, cy0, cx1, cy0 + top_h), radius=18, fill=CARD_BG, outline=(*GOLD, 205), width=2)
+            pw = int(d.textlength("降租对比", font=F_TAG)) + 26
+            d.rounded_rectangle((cx0 + 16, cy0 + 14, cx0 + 16 + pw, cy0 + 50), radius=9, fill=(*GOLD, 52), outline=GOLD, width=2)
+            d.text((cx0 + 29, cy0 + 19), "降租对比", font=F_TAG, fill=GOLD)
+            draw_text_fit(d, (cx0 + 28 + pw, cy0 + 18), "同样 10万 本金：黄金老车位 vs 降息后新车位", (cx1 - 16) - (cx0 + 28 + pw), base_size=26, bold=True, fill=WHITE)
+
+            draw_photo_monitor(
+                ep_dir, frame, (cx0 + 16, cy0 + 60, cx1 - 16, cy0 + 324),
+                "u_new_dim_parking.jpg", "车位收益冰火两重天", "左边锁死高租成了香饽饽 · 右边新买租金直接腰斩", b_prog, t, accent=GOLD,
+            )
+
+            cy_c0, cy_c1 = cy0 + 338, cy0 + top_h - 16
+            c_left = (cx0 + 16, cy_c0, cx0 + cw // 2 - 8, cy_c1)
+            c_right = (cx0 + cw // 2 + 8, cy_c0, cx1 - 16, cy_c1)
+
+            d.rounded_rectangle(c_left, radius=15, fill=(14, 34, 28, 246), outline=GREEN, width=2)
+            draw_text_fit(d, (c_left[0] + 16, cy_c0 + 14), "★ 你的黄金老车位", (c_left[2] - c_left[0]) - 32, base_size=23, bold=True, fill=GOLD_BRIGHT)
+            draw_text_fit(d, (c_left[0] + 16, cy_c0 + 48), "去年10万买 · 死合同锁死", (c_left[2] - c_left[0]) - 32, base_size=18, bold=True, fill=MUTED)
+            draw_text_fit(d, (c_left[0] + 16, cy_c0 + 86), "年租 3,000元", (c_left[2] - c_left[0]) - 32, base_size=44, bold=True, fill=GREEN)
+            draw_text_fit(d, (c_left[0] + 16, cy_c1 - 38), "每年稳拿高租 + 到期退10万", (c_left[2] - c_left[0]) - 32, base_size=19, bold=True, fill=GOLD_SOFT)
+
+            d.rounded_rectangle(c_right, radius=15, fill=(36, 18, 24, 246), outline=RED, width=2)
+            draw_text_fit(d, (c_right[0] + 16, cy_c0 + 14), "▼ 今年街边新车位", (c_right[2] - c_right[0]) - 32, base_size=23, bold=True, fill=RED)
+            draw_text_fit(d, (c_right[0] + 16, cy_c0 + 48), "同样掏10万 · 遇整条街降息", (c_right[2] - c_right[0]) - 32, base_size=18, bold=True, fill=MUTED)
+            draw_text_fit(d, (c_right[0] + 16, cy_c0 + 86), "年租 1,500元", (c_right[2] - c_right[0]) - 32, base_size=44, bold=True, fill=ORANGE)
+            draw_text_fit(d, (c_right[0] + 16, cy_c1 - 38), "租金砍半 · 每年少赚1,500!", (c_right[2] - c_right[0]) - 32, base_size=19, bold=True, fill=WHITE)
+
+            if show_b5:
+                pop5 = ease_out((t - b5_start) / 0.28)
+                y_off = int((1.0 - pop5) * 22)
+                by0, by1 = cy0 + top_h + 20 + y_off, cy1 + y_off
+                d.rounded_rectangle((cx0, by0, cx1, by1), radius=18, fill=CARD_BG_ALT, outline=GOLD, width=3)
+
+                pw5 = int(d.textlength("加价抢筹", font=F_TAG)) + 26
+                d.rounded_rectangle((cx0 + 16, by0 + 14, cx0 + 16 + pw5, by0 + 50), radius=9, fill=(*GREEN, 52), outline=GREEN, width=2)
+                d.text((cx0 + 29, by0 + 19), "加价抢筹", font=F_TAG, fill=GREEN)
+                draw_text_fit(d, (cx0 + 28 + pw5, by0 + 18), "每年多收 1,500元 → 别人直接加钱疯抢！", (cx1 - 16) - (cx0 + 28 + pw5), base_size=26, bold=True, fill=WHITE)
+
+                split_x = cx0 + 372
+                draw_photo_monitor(
+                    ep_dir, frame, (cx0 + 16, by0 + 62, split_x, by1 - 78),
+                    "u_bidders_parking.jpg", "买家加价抢接盘", "抢着出高价收你的老车位", b_prog, t, accent=GOLD, zoom_out=True,
+                )
+
+                rx0 = split_x + 16
+                rw5 = (cx1 - 16) - rx0
+                bid_box = (rx0, by0 + 62, cx1 - 16, by0 + 236)
+                d.rounded_rectangle(bid_box, radius=14, fill=(44, 28, 10, 248), outline=GOLD, width=2)
+                draw_text_fit(d, (rx0 + 16, by0 + 76), "老车位二手抢购价（原价10万）", rw5 - 32, base_size=20, bold=True, fill=GOLD_SOFT)
+                draw_text_fit(d, (rx0 + 16, by0 + 116), "10.3万 ~ 10.5万!", rw5 - 32, base_size=44, bold=True, fill=GOLD_BRIGHT)
+                draw_text_fit(d, (rx0 + 16, by0 + 190), "死租金没涨 · 新租金跌了身价就涨", rw5 - 32, base_size=19, bold=True, fill=GREEN)
+
+                tilt_p = ease_out((t - b5_start) / 1.1)
+                draw_seesaw_box((rx0, by0 + 250, cx1 - 16, by1 - 78), tilt_p)
+
+                d.rounded_rectangle((cx0 + 16, by1 - 64, cx1 - 16, by1 - 14), radius=11, fill=(48, 26, 10, 246), outline=GOLD, width=2)
+                draw_text_fit(
+                    d, (cx0 + 28, by1 - 51),
+                    "★ 这就是老国债涨价真账：外面新利息越跌 ↓ = 手里锁死高息的老国债越值钱 ↑",
+                    cw - 56, base_size=21, bold=True, fill=GOLD_BRIGHT, align_center=True,
+                )
+        else:
+            mid = (cx0 + cx1) // 2
+            lw = (mid - 14) - cx0
+            d.rounded_rectangle((cx0, cy0, mid - 14, cy1), radius=18, fill=CARD_BG, outline=GOLD, width=2)
+            draw_text_fit(d, (cx0 + 20, cy0 + 18), "同样 10万 本金：黄金老车位 vs 降息新车位", lw - 40, base_size=26, bold=True, fill=GOLD)
+            draw_photo_monitor(
+                ep_dir, frame, (cx0 + 18, cy0 + 62, mid - 32, cy0 + 444),
+                "u_new_dim_parking.jpg", "车位收益冰火两重天", "老车位锁死3,000高租 · 新车位降息只租1,500", b_prog, t, accent=GOLD,
+            )
+            c_l16 = (cx0 + 18, cy0 + 460, cx0 + lw // 2 - 8, cy1 - 18)
+            c_r16 = (cx0 + lw // 2 + 8, cy0 + 460, mid - 32, cy1 - 18)
+            d.rounded_rectangle(c_l16, radius=14, fill=(14, 34, 28, 246), outline=GREEN, width=2)
+            draw_text_fit(d, (c_l16[0] + 16, c_l16[1] + 18), "★ 你的黄金老车位", (c_l16[2] - c_l16[0]) - 32, base_size=23, bold=True, fill=GOLD_BRIGHT)
+            draw_text_fit(d, (c_l16[0] + 16, c_l16[1] + 76), "年租 3,000元", (c_l16[2] - c_l16[0]) - 32, base_size=42, bold=True, fill=GREEN)
+            draw_text_fit(d, (c_l16[0] + 16, c_l16[3] - 44), "死合同锁死 · 到期退10万", (c_l16[2] - c_l16[0]) - 32, base_size=19, bold=True, fill=GOLD_SOFT)
+
+            d.rounded_rectangle(c_r16, radius=14, fill=(36, 18, 24, 246), outline=RED, width=2)
+            draw_text_fit(d, (c_r16[0] + 16, c_r16[1] + 18), "▼ 今年降息新车位", (c_r16[2] - c_r16[0]) - 32, base_size=23, bold=True, fill=RED)
+            draw_text_fit(d, (c_r16[0] + 16, c_r16[1] + 76), "年租 1,500元", (c_r16[2] - c_r16[0]) - 32, base_size=42, bold=True, fill=ORANGE)
+            draw_text_fit(d, (c_r16[0] + 16, c_r16[3] - 44), "租金腰斩 · 年少赚1,500", (c_r16[2] - c_r16[0]) - 32, base_size=19, bold=True, fill=WHITE)
+
+            if show_b5:
+                rx0 = mid + 14
+                rw = cx1 - rx0
+                d.rounded_rectangle((rx0, cy0, cx1, cy1), radius=18, fill=CARD_BG_ALT, outline=GOLD, width=3)
+                draw_text_fit(d, (rx0 + 22, cy0 + 18), "加价疯抢破案：别人出 10.3万 ~ 10.5万 抢着买！", rw - 44, base_size=26, bold=True, fill=GOLD_BRIGHT)
+                draw_photo_monitor(
+                    ep_dir, frame, (rx0 + 18, cy0 + 62, rx0 + 388, cy1 - 78),
+                    "u_bidders_parking.jpg", "买家加价抢筹", "高租老车位身价水涨船高", b_prog, t, accent=GOLD, zoom_out=True,
+                )
+                sx0_16 = rx0 + 404
+                d.rounded_rectangle((sx0_16, cy0 + 62, cx1 - 18, cy0 + 266), radius=14, fill=(44, 28, 10, 248), outline=GOLD, width=2)
+                draw_text_fit(d, (sx0_16 + 16, cy0 + 80), "二手转手抢购出价（原价10万）", (cx1 - 34) - sx0_16, base_size=20, bold=True, fill=GOLD_SOFT)
+                draw_text_fit(d, (sx0_16 + 16, cy0 + 128), "10.3万 ~ 10.5万!", (cx1 - 34) - sx0_16, base_size=44, bold=True, fill=GOLD_BRIGHT)
+                draw_text_fit(d, (sx0_16 + 16, cy0 + 212), "死利息没涨 · 新利息跌了身价就涨", (cx1 - 34) - sx0_16, base_size=19, bold=True, fill=GREEN)
+
+                draw_seesaw_box((sx0_16, cy0 + 282, cx1 - 18, cy1 - 78), ease_out((t - b5_start) / 1.1))
+                d.rounded_rectangle((rx0 + 18, cy1 - 62, cx1 - 18, cy1 - 14), radius=10, fill=(48, 26, 10, 246), outline=GOLD, width=2)
+                draw_text_fit(d, (rx0 + 30, cy1 - 50), "★ 外面新利息越跌 ↓ = 手里锁死高息的老国债越值钱 ↑", rw - 60, base_size=21, bold=True, fill=GOLD_BRIGHT, align_center=True)
+
+    elif page == "P04":
+        # B06 (58.72s-69.16s): Mobile Pure-Bond Wealth App Turning Green Despite Zero Default
+        # B07 (69.78s-83.04s): Daily Community Secondhand Parking Listing SMS Mark-to-Market + Institutional Scoop
+        b7 = beats_by_id["B07"]
+        b7_start = b7["start_s"]
+        show_b7 = t >= b7_start - 0.06
+        c1_spec = (
+            "扎心痛点", "底层全是好国债，没违约咋还变绿亏钱？",
+            "底层国债 0 违约", "玄机在每日报账规矩",
+            "u_phone_green_dip.jpg", "手机稳健纯债理财 · 账面变绿",
+            "国家零违约、死利息每天照算 · 为什么账面还会绿两天？", CYAN,
+        )
+        sms_steps = [
+            (0.0, "① 固定收租底账不变", "车位好好的，每天死租金照常进账 ★", GREEN),
+            (3.2, "② 二手挂牌短信报账", "隔壁急用钱便宜挂两天 >> 你账面跟绿两天", CYAN),
+            (7.4, "③ 坑底割肉真亏本金", "吓得贱卖 = 高租老车位被大机构便宜捡走！", RED),
+        ]
+
+        if not is_16x9:
+            top_h = 562
+            draw_bento_card(ep_dir, frame, (cx0, cy0, cx1, cy0 + top_h), *c1_spec[:7], b_prog, t, accent=c1_spec[7])
+            if show_b7:
+                pop7 = ease_out((t - b7_start) / 0.28)
+                y_off = int((1.0 - pop7) * 22)
+                by0, by1 = cy0 + top_h + 20 + y_off, cy1 + y_off
+                d.rounded_rectangle((cx0, by0, cx1, by1), radius=18, fill=CARD_BG_ALT, outline=GOLD, width=3)
+
+                pw7 = int(d.textlength("短信报账暗账", font=F_TAG)) + 26
+                d.rounded_rectangle((cx0 + 16, by0 + 14, cx0 + 16 + pw7, by0 + 50), radius=9, fill=(*GOLD, 52), outline=GOLD, width=2)
+                d.text((cx0 + 29, by0 + 19), "短信报账暗账", font=F_TAG, fill=GOLD)
+                draw_text_fit(d, (cx0 + 28 + pw7, by0 + 18), "每天按「小区二手车位挂牌价」给你报账！", (cx1 - 16) - (cx0 + 28 + pw7), base_size=25, bold=True, fill=WHITE)
+
+                split_x = cx0 + 364
+                draw_photo_monitor(
+                    ep_dir, frame, (cx0 + 16, by0 + 62, split_x, by1 - 76),
+                    "u_sms_scoop_parking.jpg", "坑底贱卖 = 送机构", "别把高租好车位便宜交出去", b_prog, t, accent=ORANGE, zoom_out=True,
+                )
+
+                rx0 = split_x + 16
+                rw7 = (cx1 - 16) - rx0
+                avail_s = (by1 - 76) - (by0 + 62)
+                sh_card = (avail_s - 24) // 3
+                el7 = max(0.0, t - b7_start)
+                for si, (trig_off, s_title, s_desc, s_col) in enumerate(sms_steps):
+                    if el7 < trig_off:
+                        continue
+                    spop = ease_out((el7 - trig_off) / 0.26)
+                    sy_off = int((1.0 - spop) * 14)
+                    sy0_c = by0 + 62 + si * (sh_card + 12) + sy_off
+                    sy1_c = sy0_c + sh_card
+                    d.rounded_rectangle((rx0, sy0_c, cx1 - 16, sy1_c), radius=13, fill=(15, 22, 38, 246), outline=(*s_col, 220), width=2)
+                    d.rounded_rectangle((rx0 + 2, sy0_c + 12, rx0 + 8, sy1_c - 12), radius=3, fill=s_col)
+                    draw_text_fit(d, (rx0 + 18, sy0_c + 14), s_title, rw7 - 32, base_size=23, bold=True, fill=s_col)
+                    s_lines = wrap_text(d, s_desc, load_font(20, True), rw7 - 32)[:2]
+                    for sli, sln in enumerate(s_lines):
+                        d.text((rx0 + 18, sy0_c + 52 + sli * 28), sln, font=load_font(20, True), fill=WHITE)
+
+                d.rounded_rectangle((cx0 + 16, by1 - 62, cx1 - 16, by1 - 14), radius=11, fill=(48, 26, 10, 246), outline=GOLD, width=2)
+                draw_text_fit(
+                    d, (cx0 + 28, by1 - 49),
+                    "★ 没卖就只是「二手参考报价晃动」，坑底一割肉才真把好筹码白送机构！",
+                    cw - 56, base_size=21, bold=True, fill=GOLD_BRIGHT, align_center=True,
+                )
+        else:
+            mid = (cx0 + cx1) // 2
+            draw_bento_card(ep_dir, frame, (cx0, cy0, mid - 14, cy1), *c1_spec[:7], b_prog, t, accent=c1_spec[7])
+            if show_b7:
+                rx0 = mid + 14
+                rw = cx1 - rx0
+                d.rounded_rectangle((rx0, cy0, cx1, cy1), radius=18, fill=CARD_BG_ALT, outline=GOLD, width=3)
+                draw_text_fit(d, (rx0 + 22, cy0 + 18), "市值法真相：每天按「小区二手挂牌价」短信报账！", rw - 44, base_size=26, bold=True, fill=GOLD_BRIGHT)
+                draw_photo_monitor(
+                    ep_dir, frame, (rx0 + 18, cy0 + 62, rx0 + 378, cy1 - 76),
+                    "u_sms_scoop_parking.jpg", "坑底割肉 = 送机构", "散户恐慌抛售 · 机构低价捡走", b_prog, t, accent=ORANGE, zoom_out=True,
+                )
+                sx0_16 = rx0 + 394
+                rw7_16 = (cx1 - 18) - sx0_16
+                avail_s = (cy1 - 76) - (cy0 + 62)
+                sh_card = (avail_s - 28) // 3
+                el7 = max(0.0, t - b7_start)
+                for si, (trig_off, s_title, s_desc, s_col) in enumerate(sms_steps):
+                    if el7 < trig_off:
+                        continue
+                    sy0_c = cy0 + 62 + si * (sh_card + 14)
+                    sy1_c = sy0_c + sh_card
+                    d.rounded_rectangle((sx0_16, sy0_c, cx1 - 18, sy1_c), radius=14, fill=(15, 22, 38, 246), outline=(*s_col, 220), width=2)
+                    draw_text_fit(d, (sx0_16 + 20, sy0_c + 22), s_title, rw7_16 - 40, base_size=25, bold=True, fill=s_col)
+                    s_lines = wrap_text(d, s_desc, load_font(21, True), rw7_16 - 40)[:2]
+                    for sli, sln in enumerate(s_lines):
+                        d.text((sx0_16 + 20, sy0_c + 68 + sli * 30), sln, font=load_font(21, True), fill=WHITE)
+                d.rounded_rectangle((rx0 + 18, cy1 - 62, cx1 - 18, cy1 - 14), radius=10, fill=(48, 26, 10, 246), outline=GOLD, width=2)
+                draw_text_fit(d, (rx0 + 30, cy1 - 50), "★ 没卖只是二手挂牌价晃动 · 坑底割肉才真把高租老车位白送机构！", rw - 60, base_size=20, bold=True, fill=GOLD_BRIGHT, align_center=True)
 
 
 def render_frame(
@@ -2000,11 +2566,13 @@ def render_frame(
         bg_cache[ck] = make_bg_plate(ep_dir, bg_photo, w, h)
     frame = bg_cache[ck].copy()
 
-    show_persona = (bid == "B02") and (0.0 <= (t - beat["start_s"]) <= 3.2)
-    is_giant_p01 = (page == "P01") and ("p01_giant" in spec)
+    is_custom_u = spec.get("total_pages") == 6
+    show_persona = (not spec.get("disable_persona_banner")) and (bid == "B02") and (0.0 <= (t - beat["start_s"]) <= 3.2)
+    is_giant_p01 = (page == "P01") and (("p01_giant" in spec) or is_custom_u)
     hide_hdr = is_giant_p01 or (page == "P07")
     draw_header_and_subtitle(
-        frame, is_16x9, spec["stamp"], p_num, p_title, p_kick, beat["subtitle"], show_persona, hide_title=hide_hdr
+        frame, is_16x9, spec["stamp"], p_num, p_title, p_kick, beat["subtitle"],
+        show_persona, hide_title=hide_hdr, total_pages=spec.get("total_pages", 8),
     )
     d = ImageDraw.Draw(frame, "RGBA")
 
@@ -2020,6 +2588,10 @@ def render_frame(
         cy0 = 90 if hide_hdr else 160
         cy1 = 896
     cw = cx1 - cx0
+
+    if is_custom_u and page in ("P01", "P02", "P03", "P04"):
+        draw_u_custom_pages(ep_dir, frame, page, t, beat, beats_by_id, b_prog, is_16x9, cx0, cx1, cy0, cy1)
+        return frame
 
     if page == "P01":
         if is_giant_p01:

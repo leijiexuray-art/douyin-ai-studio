@@ -387,19 +387,24 @@ console.log("PUBLISHED_OK");
         js_comment = f"""
 const task = await useTaskSpace({json.dumps(space_name)});
 const dy = task.page("p1");
-await dy.goto("https://www.douyin.com/user/self?showTab=post");
-await dy.waitForFunction(
-  (kw) => [...document.querySelectorAll('a[href*="/video/"]')].some(a => (a.innerText || "").includes(kw)),
-  {json.dumps(title_key, ensure_ascii=False)},
-  {{ timeout: 25000 }}
-).catch(() => {{}});
-const hit = await dy.evaluate((kw) => {{
-  const links = [...document.querySelectorAll('a[href*="/video/"]')].map(a => ({{
-    href: a.href.split("?")[0],
-    text: (a.innerText || "").trim(),
-  }}));
-  return links.find(x => x.text.includes(kw)) || links[0] || null;
-}}, {json.dumps(title_key, ensure_ascii=False)});
+const kw = {json.dumps(title_key, ensure_ascii=False)};
+let hit = null;
+for (let round = 0; round < 4 && !hit; round++) {{
+  await dy.goto("https://www.douyin.com/user/self?showTab=post");
+  await dy.waitForFunction(
+    (k) => [...document.querySelectorAll('a[href*="/video/"]')].some(a => (a.innerText || "").includes(k)),
+    kw,
+    {{ timeout: 15000 }}
+  ).catch(() => {{}});
+  hit = await dy.evaluate((k) => {{
+    const links = [...document.querySelectorAll('a[href*="/video/"]')].map(a => ({{
+      href: a.href.split("?")[0],
+      text: (a.innerText || "").trim(),
+    }}));
+    return links.find(x => x.text.includes(k)) || null;
+  }}, kw);
+  if (!hit) await new Promise(r => setTimeout(r, 4000));
+}}
 if (hit && hit.href) {{
   console.log("LIVE_VIDEO_URL=" + hit.href);
   const cmt = {json.dumps(pinned_comment, ensure_ascii=False)};
@@ -415,14 +420,18 @@ if (hit && hit.href) {{
     await dy.keyboard.paste(cmt);
     await dy.keyboard.press("Enter");
     await dy.waitForFunction(
-      (frag) => (document.body.innerText || "").includes(frag),
+      (frag) => {{
+        const items = [...document.querySelectorAll('[data-e2e="comment-item"], div')];
+        return items.some(el => !el.closest('.comment-input-inner-container') && (el.innerText || "").includes(frag));
+      }},
       cmt.slice(0, 10),
       {{ timeout: 15000 }}
     ).catch(() => {{}});
+    await new Promise(r => setTimeout(r, 2000));
   }}
 }}
 """
-        r3 = run_ego(js_comment, timeout_s=60)
+        r3 = run_ego(js_comment, timeout_s=100)
         for ln in (r3.stdout or "").splitlines():
             if ln.startswith("LIVE_VIDEO_URL="):
                 video_url = ln.split("=", 1)[1].strip()

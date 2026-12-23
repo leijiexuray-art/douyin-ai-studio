@@ -164,16 +164,22 @@ def main() -> int:
 
     data = json.loads(draft_json.read_text(encoding="utf-8"))
     beats = data["beats"]
+    existing_tr = data.get("timing_rules") or {}
+    intro_pad_s = float(existing_tr.get("intro_pad_s", MIN_INTRO_PAD_S))
+    intra_gap_s = max(MIN_INTRA_PAGE_GAP_S, float(existing_tr.get("intra_page_gap_s", MIN_INTRA_PAGE_GAP_S)))
+    page_gap_s = max(MIN_PAGE_TRANSITION_GAP_S, float(existing_tr.get("page_transition_gap_s", MIN_PAGE_TRANSITION_GAP_S)))
+    tail_pad_s = float(existing_tr.get("tail_pad_s", MIN_TAIL_PAD_S))
     data["timing_rules"] = {
-        "intro_pad_s": MIN_INTRO_PAD_S,
-        "intra_page_gap_s": MIN_INTRA_PAGE_GAP_S,
-        "page_transition_gap_s": MIN_PAGE_TRANSITION_GAP_S,
-        "tail_pad_s": MIN_TAIL_PAD_S,
+        "intro_pad_s": intro_pad_s,
+        "intra_page_gap_s": intra_gap_s,
+        "page_transition_gap_s": page_gap_s,
+        "tail_pad_s": tail_pad_s,
     }
 
     beat_files = []
-    cur = MIN_INTRO_PAD_S
+    cur = intro_pad_s
     prev_page = None
+    prev_post_gap = 0.0
     beat_start_map = {}
 
     preferred_model = data.get("voice_model") or "gemini-3.8-flash-tts"
@@ -185,7 +191,8 @@ def main() -> int:
         clean_wav = work_dir / f"{bid}_clean.wav"
         dur = synthesize_beat(api_key, text, raw_wav, clean_wav, work_dir, preferred_model=preferred_model)
         if idx > 0:
-            cur += MIN_PAGE_TRANSITION_GAP_S if page != prev_page else MIN_INTRA_PAGE_GAP_S
+            default_gap = page_gap_s if page != prev_page else intra_gap_s
+            cur += max(default_gap, prev_post_gap)
         start_s = round(cur, 3)
         end_s = round(cur + dur, 3)
         b["start_s"], b["end_s"], b["duration_s"] = start_s, end_s, round(dur, 3)
@@ -193,13 +200,14 @@ def main() -> int:
         beat_files.append((bid, clean_wav, start_s, dur))
         cur = end_s
         prev_page = page
+        prev_post_gap = float(b.get("post_gap_s") or 0.0)
 
     # Rule 5 Automated Assertion: verify every single inter-beat gap >= 0.55s
     for i in range(len(beat_files) - 1):
         gap = beat_files[i + 1][2] - (beat_files[i][2] + beat_files[i][3])
         assert gap >= 0.55, f"Gap too short after {beat_files[i][0]}: {gap:.3f}s"
 
-    total_dur = round(cur + MIN_TAIL_PAD_S, 3)
+    total_dur = round(cur + max(tail_pad_s, prev_post_gap), 3)
     data["total_duration_s"] = total_dur
     data["version"] = "v1_real_deaccent_fulltail_natural_breath"
 
