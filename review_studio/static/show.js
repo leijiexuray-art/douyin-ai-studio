@@ -33,7 +33,6 @@ const shots=[
   ['旁白与混音',4,10.5,'给重音留出空间','「一瞬间，世界有了引力。」旁白从 4.42 秒进入，低频冲击在 7 秒落下。播放镜头可听到原片混音。','gemini-3.8-flash-tts · “Quiet power. Short dramatic pause at each comma.”\n48 kHz 立体声 · 实测 −15.1 LUFS','07'],
   ['多端交付',25.5,34.5,'同一幕，两种构图','横版左右排布，竖版上下重排。33 张组件封面分排滑入，再汇聚成矩阵。此处播放竖版，片首可切换对照。','＃23 FilmWall · H.264 / AAC · 30 fps\n1920 × 1080 与 1080 × 1920','23']
 ]
-let end
 function button(text,fn){
   const el=document.createElement('button')
   el.textContent=text
@@ -47,28 +46,29 @@ shots.forEach(([title,start,stop,name,desc,settings,id],i)=>{
   const step=button('0'+(i+1)+'　'+title,()=>{
     activate($('steps'),step)
     scene.pause()
-    scene.src=i===3?tall:wide
-    scene.preload='metadata'
-    scene.removeAttribute('poster')
-    scene.currentTime=start+.8
-    end=stop
+    // Pages can return the entire MP4 for a range request, so each shot starts at zero.
+    scene.poster='/film/shot-'+(i+1)+'.jpg'
+    scene.src='/film/shot-'+(i+1)+'.mp4'
     $('time').textContent='IN  '+start.toFixed(2)+'s　—　OUT  '+stop.toFixed(2)+'s'
     $('shot').textContent=name
     $('process').textContent=desc
     $('params').textContent=settings
-    $('seek').onclick=()=>{film.pause();scene.currentTime=start;scene.muted=false;scene.play().catch(()=>scene.focus())}
+    $('seek').onclick=()=>{film.pause();scene.currentTime=0;scene.muted=false;scene.play().catch(()=>scene.focus())}
     $('try').textContent='试用 ＃'+id+' ↓'
     $('try').onclick=()=>{scene.pause();selectId(id)}
   })
   $('steps').append(step)
 })
-scene.ontimeupdate=()=>{if(scene.currentTime>=end&&!scene.paused)scene.pause()}
 scene.onplay=()=>film.pause()
 $('steps').firstChild.click()
 
 const engine=window.OrenCutRenderer, source=$('source'),canvas=$('canvas')
 let catalog=[],selected,raf,group=''
 const chosen=new Set()
+const samples=new Map()
+function motionName(item){
+  return item.id==='27'?'斜体滚数与副标题':item.title
+}
 function props(){
   const amount=$('amount')
   return {title:$('title').value.trim(),caption:$('subtitle').value.trim(),
@@ -96,7 +96,7 @@ function select(item,el){
   selected=item
   activate($('list'),el)
   $('spec').textContent='#'+item.id+'　/　'+item.width+' × '+item.height
-  $('name').textContent=item.title
+  $('name').textContent=motionName(item)
   $('duration').textContent=item.durationSeconds.toFixed(2)+'s'
   $('pack').href='/motion/downloads/orencut-'+item.id+'.zip'
   canvas.width=item.width
@@ -110,7 +110,7 @@ function list(id){
   $('list').replaceChildren()
   const items=catalog.filter(item=>!group||item.group===group)
   for(const item of items){
-    const b=button('#'+item.id+'  '+item.title,()=>select(item,b))
+    const b=button('#'+item.id+'  '+motionName(item),()=>select(item,b))
     const img=new Image()
     img.src='/motion/'+item.posterPath
     img.alt=''
@@ -165,7 +165,7 @@ function checkbox(where,text,value,checked=false){
 function sync(){
   const f=form.elements
   const types=[...$('types').querySelectorAll(':checked')].map(x=>x.value)
-  const names=catalog.filter(x=>chosen.has(x.id)).map(x=>'#'+x.id+' '+x.title)
+  const names=catalog.filter(x=>chosen.has(x.id)).map(x=>'#'+x.id+' '+motionName(x)+(samples.get(x.id)||''))
   const extra=(f.format.selectedIndex===2?2:0)+Math.max(0,types.length-1)+Math.floor(names.length/4)
   const days=[3,6,12][f.namedItem('length').selectedIndex]+extra
   const text=['丝光影像 SILKLAB · 定制制片方案单','品牌　'+(f.brand.value.trim()||'待确认'),'类型　'+(types.join('、')||'待沟通'),
@@ -178,7 +178,13 @@ function sync(){
 }
 form.oninput=sync
 form.onsubmit=e=>e.preventDefault()
-$('add').onclick=()=>{if(selected)$('choices').querySelector('[value="'+selected.id+'"]').click()}
+$('add').onclick=()=>{
+  if(!selected||!$('amount').reportValidity())return
+  const {title,endValue,caption}=props()
+  const sample=[title,endValue,caption].filter(x=>x!==null&&x!=='').join(' / ')
+  if(sample)samples.set(selected.id,'（'+sample+'）')
+  $('choices').querySelector('[value="'+selected.id+'"]').click()
+}
 $('copy').onclick=async()=>{
   try{
     await navigator.clipboard.writeText($('plan').textContent)
@@ -197,7 +203,11 @@ fetch('/motion/catalog.json').then(r=>r.json()).then(data=>{
   for(const item of catalog){
     const box=checkbox('choices','#'+item.id,item.id)
     box.parentNode.title=item.title
-    box.onchange=()=>{box.checked?chosen.add(item.id):chosen.delete(item.id);sync()}
+    box.onchange=()=>{
+      if(box.checked)chosen.add(item.id)
+      else{chosen.delete(item.id);samples.delete(item.id)}
+      sync()
+    }
   }
   const groups=['',...new Set(catalog.map(x=>x.group))]
   groups.forEach((g,i)=>{

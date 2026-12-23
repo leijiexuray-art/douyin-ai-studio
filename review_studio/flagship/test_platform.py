@@ -15,11 +15,20 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:8765/', wait_until='domcontentloaded')
     page.wait_for_selector('[data-id="27"]')
     assert page.locator('#list button').count() == 33
+    for i, seconds in enumerate([7, 4, 6.5, 9], 1):
+        page.click(f'#steps button:nth-child({i})')
+        assert page.evaluate('''async () => {
+            const video = document.getElementById('scene')
+            video.preload = 'metadata'
+            video.load()
+            await new Promise((resolve, reject) => {video.onloadedmetadata = resolve; video.onerror = reject})
+            return video.duration
+        }''') == seconds
     page.fill('#title', '测试品牌')
     page.fill('#amount', '873')
     page.click('#add')
     page.fill('[name=brand]', '测试品牌')
-    assert '#27' in page.inner_text('#plan') and '测试品牌' in page.inner_text('#plan')
+    assert '873' in page.inner_text('#plan') and '#27' in page.inner_text('#plan') and '测试品牌' in page.inner_text('#plan')
     for key in ('27', '09'):
         page.click(f'[data-id="{key}"]')
         with page.expect_download() as download:
