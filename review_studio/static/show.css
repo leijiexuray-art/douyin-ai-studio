@@ -98,3 +98,18 @@ footer{padding:30px 0}
  .block{padding:38px 0}canvas{height:280px}#filters{gap:6px}
 }
 @media(max-width:740px){.hero:not(.active){display:flex;align-items:flex-end}.hero:not(.active) .lead{margin:0 auto}.hero.active .ratios{flex-wrap:wrap}}
+.hero[data-reel="mech-battle"]:before{background:linear-gradient(90deg,#070a0e 8%,#070a0eed 24%,#070a0e88 36%,transparent 57%),url(/film/mech-battle.jpg) right 42%/72% auto no-repeat}
+#reels{gap:6px}
+#reels button{font-size:14px;letter-spacing:1px;padding:8px 16px;background:#080b10bb}
+#reels [aria-pressed=true]{border-color:var(--gold)}
+@media(max-width:1020px){
+ .hero[data-reel="mech-battle"]:before{background-size:auto,82% auto}
+}
+@media(max-width:740px){
+ .hero[data-reel="mech-battle"]:before{background:linear-gradient(0deg,#060709 0% 49%,transparent 67%),url(/film/mech-battle.jpg) center top/auto 49% no-repeat}
+ .lead .row{gap:5px}.lead button,.lead .action{padding:10px 7px;font-size:12px}
+ #reels button{padding:6px 10px;font-size:12px}
+}
+
+.hero.theater{position:fixed;inset:0;z-index:20;height:100dvh;min-height:0}
+body:has(.theater){overflow:hidden}

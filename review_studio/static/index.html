@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>丝光影像 SILKLAB · AI 影像与程序化动效定制</title>
-<meta name="description" content="观看 42 秒概念片《光的引力》，拆解光影、数字与声音，在线定制 33 款动效样片。">
+<meta name="description" content="观看机甲对决《怒潮》和概念片《光的引力》，拆解光影、数字与声音，在线定制 33 款动效样片。">
 <script>if (/^#(?:EP[0-9]|[A-Z](?:_|$))/.test(location.hash)) location.replace('/review.html'+location.hash)</script>
 <link rel="stylesheet" href="/show.css">
 <script defer src="/motion/studio-assets/renderer.js"></script><script defer src="/motion/studio-assets/mediabunny.js"></script>
@@ -16,12 +16,13 @@
 <a class="review" href="/review.html">老雷拆暗账 · 审片台 ↗</a>
 </nav></header>
 <main id="top">
-<section class="hero" aria-label="光的引力 放映厅">
-<video id="film" preload="none" playsinline controls poster="/film/poster-wide.jpg" src="/film/gravity-wide.mp4" aria-label="光的引力 横版"><track kind="captions" srclang="zh" label="简体中文" src="/film/gravity.vtt"></video>
-<div class="wrap lead"><div class="eyebrow">SILKLAB &nbsp; / &nbsp; CONCEPT FILM &nbsp; 01</div>
-<h1>光的引力</h1><div class="english">GRAVITY OF LIGHT</div>
-<p>电影级 AI 影像 × 程序化动效定制</p>
-<div class="row"><button class="gold" id="play">▶　播放全片　00:42</button><a class="action" href="#brief">定制我的影片 ↗</a></div>
+<section class="hero" data-reel="mech-battle" aria-label="旗舰放映厅">
+<video id="film" preload="none" playsinline controls poster="/film/mech-battle.jpg" src="/film/mech-battle-wide.mp4" aria-label="怒潮 横版"></video>
+<div class="wrap lead">
+<div class="row" id="reels"><button data-film="mech-battle" aria-pressed="true">01　怒潮</button><button data-film="gravity" aria-pressed="false">02　光的引力</button></div>
+<h1>怒潮</h1><div class="english">BREAKWATER</div>
+<p id="tagline">暴雨海港 · 重装机甲对决</p>
+<div class="row"><button class="gold" id="play">▶　播放全片　00:10</button><button id="full">⛶　有声全屏</button><a class="action" href="#brief">定制影片 ↗</a></div>
 </div>
 <div class="ratios"><button data-mode="wide" aria-pressed="true">16:9 横屏</button><button data-mode="tall" aria-pressed="false">9:16 竖屏</button><button hidden id="close">退出放映 ×</button></div>
 </section>
@@ -30,7 +31,7 @@
 <div><b>广播级声音制作</b>授权音色克隆 · 立体声混音</div><div><b>多语种母版交付</b>横竖重构 · 多端适配</div>
 </div>
 <section id="craft" class="wrap block">
-<div class="eyebrow">01　/　MAKING OF</div><h2>一束光，如何成为一部片</h2>
+<div class="eyebrow">01　/　MAKING OF</div><h2>《光的引力》制片拆解</h2>
 <div id="steps" class="row"></div>
 <div class="split panel">
 <div class="study"><video id="scene" controls playsinline preload="none" poster="/film/optics.jpg" aria-label="成片镜头回放"></video></div>

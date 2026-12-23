@@ -1,29 +1,63 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const film=$('film'), scene=$('scene'), hero=film.parentElement
-const wide='/film/gravity-wide.mp4', tall='/film/gravity-tall.mp4'
+const reels={
+  'mech-battle':['怒潮','BREAKWATER','暴雨海港 · 重装机甲对决','10'],
+  gravity:['光的引力','GRAVITY OF LIGHT','电影级 AI 影像 × 程序化动效定制','42']
+}
+function loadFilm(){
+  const reel=hero.dataset.reel, mode=hero.querySelector('[data-mode][aria-pressed=true]')
+  film.src='/film/'+reel+'-'+mode.dataset.mode+'.mp4'
+  film.poster=reel==='gravity'?'/film/poster-'+mode.dataset.mode+'.jpg':'/film/mech-battle.jpg'
+  film.ariaLabel=reels[reel][0]+' '+mode.textContent
+  film.replaceChildren()
+  if(reel==='gravity'){
+    const track=document.createElement('track')
+    Object.assign(track,{kind:'captions',srclang:'zh',label:'简体中文',src:'/film/gravity.vtt'})
+    film.append(track)
+  }
+}
+for(const tab of $('reels').children)tab.onclick=()=>{
+  hero.dataset.reel=tab.dataset.film
+  activate($('reels'),tab)
+  const [title,en,tag,seconds]=reels[tab.dataset.film]
+  hero.querySelector('h1').textContent=title
+  hero.querySelector('.english').textContent=en
+  $('tagline').textContent=tag
+  $('play').textContent='▶　播放全片　00:'+seconds
+  loadFilm()
+}
 function leave(){
   film.pause()
-  hero.classList.remove('active')
+  hero.classList.remove('active','theater')
   $('close').hidden=true
+  if(document.fullscreenElement===film)document.exitFullscreen()
 }
 $('close').onclick=leave
 film.onended=leave
-$('play').onclick=()=>{
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hero.classList.contains('theater'))leave()})
+function play(full){
   scene.pause()
   hero.classList.add('active')
   $('close').hidden=false
+  film.muted=false
+  film.currentTime=0
   film.play().catch(()=>film.focus())
+  if(full){
+    const maximize=()=>hero.classList.add('theater')
+    if(film.requestFullscreen)film.requestFullscreen().catch(maximize)
+    else if(film.webkitEnterFullscreen)film.webkitEnterFullscreen()
+    else maximize()
+  }
 }
+$('play').onclick=()=>play(false)
+$('full').onclick=()=>play(true)
 document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
   if(button.ariaPressed==='true')return
   const pos=film.currentTime, running=!film.paused
-  const vertical=button.dataset.mode==='tall'
-  document.querySelector('[data-mode][aria-pressed=true]').ariaPressed='false'
+  hero.querySelector('[data-mode][aria-pressed=true]').ariaPressed='false'
   button.ariaPressed='true'
-  film.src=vertical?tall:wide
-  film.poster='/film/poster-'+button.dataset.mode+'.jpg'
-  film.ariaLabel='光的引力 '+button.textContent
+  loadFilm()
   film.currentTime=pos
   if(running)film.play().catch(()=>film.focus())
 })
