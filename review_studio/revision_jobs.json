@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21 01:43:04",
+  "updated_at": "2026-12-23 10:22:27",
   "batch_status": "idle",
   "summary": "方案 T 已确认，正在后台自动发布至抖音（1080p30母版 + 竖/横双封面 + 零AI声明）",
   "schemes": {
@@ -93,6 +93,12 @@
       "stage": "✓ 已发布至抖音（竖3:4+横4:3双封面已核验） · https://www.douyin.com/video/7721443002492751114",
       "published_url": "https://www.douyin.com/video/7721443002492751114",
       "updated_at": "01:43:04"
+    },
+    "U": {
+      "status": "published",
+      "stage": "✓ 已发布至抖音 · https://www.douyin.com/video/7722319134230465811",
+      "updated_at": "10:22:27",
+      "published_url": "https://www.douyin.com/video/7722319134230465811"
     }
   }
 }
