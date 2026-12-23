@@ -12,7 +12,7 @@ REPO_ROOT = BASE_DIR.parent
 STATIC_DIR = BASE_DIR / "static"
 EPISODES_DIR = REPO_ROOT / "episodes"
 DIST_DIR = REPO_ROOT / "cloud_dist"
-MAX_CF_FILE_BYTES = 25 * 1024 * 1024  # Cloudflare Pages 25 MiB single-file limit
+MAX_CF_FILE_BYTES = 24 * 1024 * 1024
 
 
 def read_json(path: Path, default):
@@ -61,8 +61,11 @@ def build() -> None:
         shutil.rmtree(DIST_DIR)
     DIST_DIR.mkdir(parents=True, exist_ok=True)
 
-    for asset in ("index.html", "app.js", "styles.css"):
+    for asset in ("index.html", "show.css", "show.js", "review.html", "app.js", "styles.css"):
         shutil.copy2(STATIC_DIR / asset, DIST_DIR / asset)
+
+    for folder in ("film", "motion"):
+        shutil.copytree(STATIC_DIR / folder, DIST_DIR / folder)
 
     schemes_payload = read_json(BASE_DIR / "schemes_data.json", {"schemes": []})
     feedback_payload = read_json(BASE_DIR / "feedback.json", {})
@@ -144,7 +147,7 @@ def build() -> None:
     }
     (DIST_DIR / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Verify Cloudflare Pages 25 MiB limit per file
+    # Verify Cloudflare Pages 24 MiB limit per file
     oversized = []
     total_bytes = 0
     file_count = 0
@@ -156,9 +159,9 @@ def build() -> None:
             if sz >= MAX_CF_FILE_BYTES:
                 oversized.append((str(p.relative_to(DIST_DIR)), sz))
     if oversized:
-        raise RuntimeError(f"Files exceed 25 MiB Cloudflare Pages limit: {oversized}")
+        raise RuntimeError(f"Files exceed 24 MiB Cloudflare Pages limit: {oversized}")
 
-    print(f"Built {DIST_DIR}: {file_count} files, {total_bytes / (1024 * 1024):.2f} MiB total (all < 25 MiB)")
+    print(f"Built {DIST_DIR}: {file_count} files, {total_bytes / (1024 * 1024):.2f} MiB total (all < 24 MiB)")
 
 
 if __name__ == "__main__":

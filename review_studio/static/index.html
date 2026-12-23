@@ -1,133 +1,72 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>老雷拆暗账 · SilkLab</title>
-  <link rel="stylesheet" href="/styles.css" />
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>丝光影像 SILKLAB · AI 影像与程序化动效定制</title>
+<meta name="description" content="观看 42 秒概念片《光的引力》，拆解光影、数字与声音，在线定制 33 款动效样片。">
+<script>if (/^#(?:EP[0-9]|[A-Z](?:_|$))/.test(location.hash)) location.replace('/review.html'+location.hash)</script>
+<link rel="stylesheet" href="/show.css">
+<script defer src="/motion/studio-assets/renderer.js"></script><script defer src="/motion/studio-assets/mediabunny.js"></script>
+<script defer src="/show.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="dot"></span>
-      <h1>老雷拆暗账 · SilkLab</h1>
-      <span class="badge">审片工作台</span>
-    </div>
-    <div class="top-actions">
-      <span id="summaryBar" class="summary">加载中...</span>
-    </div>
-  </header>
-
-  <main class="layout">
-    <!-- Left: Episode List (Newest First) -->
-    <aside class="sidebar">
-      <div class="panel-title">作品库</div>
-      <div id="schemeList" class="scheme-list"></div>
-    </aside>
-
-    <!-- Center: Video Player (9:16 / 16:9 Toggle) + Scrub Bar -->
-    <section class="stage-col">
-      <div class="aspect-tabs">
-        <button id="tab9x16" class="btn-mini active" type="button">9:16 竖屏</button>
-        <button id="tab16x9" class="btn-mini" type="button">16:9 横屏</button>
-      </div>
-      <div id="playerFrame" class="phone-frame">
-        <video id="stageVideo" controls playsinline preload="metadata"></video>
-        <div id="captionPreview" hidden></div>
-        <div id="placeholderCard" class="placeholder-card hidden">
-          <h3 id="phTitle">大纲待确认</h3>
-          <p id="phDesc">确认右侧「大纲与最吸引人的亮点」没问题后，在聊天中告诉我开拍，即由云端生成视频；不满意直接删掉该选题。</p>
-        </div>
-      </div>
-      <div class="scrub-bar-wrap">
-        <button id="playPauseBtn" class="btn-mini" type="button">▶ 播放</button>
-        <input id="videoScrubBar" type="range" min="0" max="100" step="0.05" value="0" aria-label="视频进度条" />
-        <span id="scrubDurationTag">00:00</span>
-      </div>
-      <div class="video-meta-bar">
-        <span id="durationLabel">1080×1920 60fps</span>
-        <span id="currentTimeTag">00:00</span>
-      </div>
-      <a id="videoDownload" class="download" download>下载原版视频 ↓</a>
-    </section>
-
-    <!-- Right: Review Actions + Cover + Outline & Highlights + Publish Copy -->
-    <aside class="inspector">
-      <section class="card editor">
-        <div class="card-head">
-          <h2 id="editingTitle"></h2>
-          <span id="currentStatusBadge" class="status-badge"></span>
-        </div>
-        <div class="editor-tabs">
-          <button type="button" data-panel="scriptPanel">分镜口播</button>
-          <button type="button" data-panel="postPanel">发布文案</button>
-          <button type="button" data-panel="referencePanel">大纲与信源</button>
-        </div>
-        <div id="scriptPanel">
-          <p class="tip">点时间跳转，直接改口播。字幕随改随看，配音和原片保持不变。</p>
-          <div id="segments"></div>
-        </div>
-        <div id="postPanel" hidden>
-          <div id="postFields"></div>
-          <button id="copyAllMetaBtn" class="btn-mini" type="button">复制发布文案</button>
-        </div>
-        <div id="referencePanel" hidden>
-          <div id="outlineBox" class="outline-box"></div>
-          <h3>核实信源</h3>
-          <ul id="sourcesList" class="sources-list"></ul>
-          <a id="sourceLink" target="_blank" rel="noopener">阅读报道原文 ↗</a>
-        </div>
-        <div class="editor-footer">
-          <span id="saveState" role="status"></span>
-          <button id="resetDraft" type="button">恢复原稿</button>
-          <button id="exportDraft" class="btn-mini" type="button">导出草稿</button>
-          <button id="saveDraft" class="btn-mini active" type="button">保存草稿</button>
-        </div>
-      </section>
-      <div class="card review-card">
-        <div class="card-head">
-          <h2>审片与一键发抖音</h2>
-          <span id="bridgeTopDot" class="bridge-hint"></span>
-        </div>
-        <div class="action-row">
-          <button id="publishBtn" class="btn-primary btn-ok" type="button">✓ 确认没问题 · 一键发布到抖音</button>
-          <button id="toggleReviseBtn" class="btn-primary btn-warn" type="button">✎ 提修改意见</button>
-        </div>
-        <div id="revisePanel" class="revise-panel hidden">
-          <div class="revise-meta">
-            <span>当前卡点：<strong id="reviseTimecode">00:00</strong></span>
-            <label class="rule-check"><input id="addGlobalRuleChk" type="checkbox" /> 沉淀进全局规范</label>
-          </div>
-          <textarea id="reviseInput" rows="3" placeholder="输入修改意见，例如：04:28 标尺2不要提前出现 / 封面标题字再放大一点..."></textarea>
-          <div class="revise-actions">
-            <button id="submitReviseBtn" class="btn-mini active" type="button">🚀 立即发给 Gemini 修改</button>
-            <span id="bridgeStatusHint" class="bridge-hint"></span>
-          </div>
-        </div>
-        <div id="jobStatusLine" class="job-status-line hidden"></div>
-        <ul id="feedbackList" class="feedback-list"></ul>
-      </div>
-
-      <div id="coverCard" class="card hidden">
-        <div class="card-head">
-          <h2>封面预览</h2>
-        </div>
-        <div class="cover-grid">
-          <div id="cover9x16Wrap" class="cover-box hidden">
-            <div class="cover-label">竖版封面</div>
-            <img id="cover9x16Img" alt="竖版封面" />
-          </div>
-          <div id="cover16x9Wrap" class="cover-box hidden">
-            <div class="cover-label">B 站横版封面</div>
-            <img id="cover16x9Img" alt="横版封面" />
-          </div>
-        </div>
-      </div>
-
-    </aside>
-  </main>
-
-  <div id="toastStack" class="toast-stack"></div>
-  <script src="/app.js"></script>
-</body>
-</html>
+<header><nav class="wrap">
+<a class="logo" href="#top"><i></i>SILKLAB <small>丝光影像</small></a>
+<a href="#craft">制片拆解</a><a href="#lab">动效工坊</a><a href="#brief">定制方案</a>
+<a class="review" href="/review.html">老雷拆暗账 · 审片台 ↗</a>
+</nav></header>
+<main id="top">
+<section class="hero" aria-label="光的引力 放映厅">
+<video id="film" preload="none" playsinline controls poster="/film/poster-wide.jpg" src="/film/gravity-wide.mp4" aria-label="光的引力 横版"><track kind="captions" srclang="zh" label="简体中文" src="/film/gravity.vtt"></video>
+<div class="wrap lead"><div class="eyebrow">SILKLAB &nbsp; / &nbsp; CONCEPT FILM &nbsp; 01</div>
+<h1>光的引力</h1><div class="english">GRAVITY OF LIGHT</div>
+<p>电影级 AI 影像 × 程序化动效定制</p>
+<div class="row"><button class="gold" id="play">▶　播放全片　00:42</button><a class="action" href="#brief">定制我的影片 ↗</a></div>
+</div>
+<div class="ratios"><button data-mode="wide" aria-pressed="true">16:9 横屏</button><button data-mode="tall" aria-pressed="false">9:16 竖屏</button><button hidden id="close">退出放映 ×</button></div>
+</section>
+<div class="wrap skills">
+<div><b>商业电影叙事</b>AI 光影 · 三维产品</div><div><b>33 款精密动效</b>滚数 · 图表 · 空间定位</div>
+<div><b>广播级声音制作</b>授权音色克隆 · 立体声混音</div><div><b>多语种母版交付</b>横竖重构 · 多端适配</div>
+</div>
+<section id="craft" class="wrap block">
+<div class="eyebrow">01　/　MAKING OF</div><h2>一束光，如何成为一部片</h2>
+<div id="steps" class="row"></div>
+<div class="split panel">
+<div class="study"><video id="scene" controls playsinline preload="none" poster="/film/optics.jpg" aria-label="成片镜头回放"></video></div>
+<div class="notes"><small id="time"></small><h3 id="shot"></h3><p id="process"></p><pre id="params"></pre>
+<div class="row"><button id="seek" class="action">▶　播放此镜头</button><a href="#lab" id="try">试用动效 ↓</a></div></div></div>
+</section>
+<section id="lab" class="wrap block">
+<div class="eyebrow">02　/　MOTION STUDIO</div><h2>动效工坊 <sup>33</sup></h2>
+<div class="row" id="filters"></div>
+<div class="work panel"><div id="list" aria-label="选择动效"></div>
+<div class="stage"><canvas id="canvas" aria-label="动效实时预览"></canvas><video id="source" muted playsinline loop hidden></video>
+<div class="row"><button id="toggle">暂停</button><input id="scrub" type="range" aria-label="预览进度" min="0" max="1000" value="0"><small id="duration"></small></div></div>
+<div class="edit"><small id="spec"></small><h3 id="name"></h3>
+<label>品牌标题<input id="title" maxlength="24" placeholder="输入品牌名称"></label>
+<label>目标数字 / 金额<input id="amount" type="number" min="0" max="9999" placeholder="0 – 9999"></label>
+<label>副标题<input id="subtitle" maxlength="28" placeholder="输入一句品牌主张"></label>
+<button class="gold" id="save">导出定制 MP4 ↓</button><button class="action" id="add">＋ 加入需求单</button>
+<div class="row"><a id="pack">离线组件包 ↓</a><a href="#brief" id="count">需求单 (0)</a></div>
+</div></div>
+<p id="status" role="status"></p>
+<small>Powered by <a href="https://github.com/OrenFang/orencut">OrenCut</a>　·　<a href="/motion/LICENSE">MIT</a>　/　<a href="/motion/NOTICE">原场景授权</a>　/　<a href="/motion/studio-assets/THIRD-PARTY.md">媒体库</a>　·　静音样段在本机生成，建议使用新版桌面 Chrome 或 Edge。</small>
+</section>
+<section id="brief" class="wrap block">
+<div class="eyebrow">03　/　COMMISSION</div><h2>定制你的下一部片</h2>
+<div class="split panel"><form id="order">
+<label>品牌名称<input name="brand" maxlength="60" placeholder="你的品牌或项目"></label>
+<fieldset><legend>影片类型 · 可多选</legend><div id="types"></div></fieldset>
+<div class="row"><label>交付画幅<select name="format"><option>16:9 横屏</option><option>9:16 竖屏</option><option>横竖双版</option></select></label>
+<label>成片时长<select name="length"><option>15–30 秒</option><option>60–120 秒</option><option>3–5 分钟</option></select></label></div>
+<label>核心诉求<textarea rows="3" name="goal" maxlength="500" placeholder="希望观众记住什么？投放在哪里？"></textarea></label>
+<label>期望周期<input name="date" maxlength="60" placeholder="例如，十个工作日内"></label>
+<details><summary>选择动效组件编号</summary><div id="choices"></div></details>
+</form>
+<article><small>SILKLAB　 /　 PRODUCTION BRIEF</small><h3>定制制片方案单</h3>
+<pre id="plan" aria-live="polite"></pre>
+<button id="copy" class="gold">复制需求单</button><p id="notice" role="status">复制后经微信、BOSS 或邮件发给丝光影像商务对接人。资料仅在本页处理。</p>
+</article></div></section>
+</main><footer class="wrap"><a href="#top">SILKLAB　↑ 返回片首</a><a href="https://small-shop-stories.marveloushydrangea256.chatgpt.site/">开张片场 · 更多作品 ↗</a></footer>
+</body></html>
